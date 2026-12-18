@@ -12,7 +12,9 @@ any site, however it is built: it reads the site's pages, its source folder and 
 public address, and leaves what it writes (briefs and drafts of new pages, comparison
 pages included) on a branch for whoever builds the site. What it knows of each watched
 competitor is a **competitor record** in the site's repository, every line resting on a
-public page and the date it was read. Drafts of mentions on other sites stay outside git, for the
+public page and the date it was read. A fix to a page already on the site (a title, a
+link, a page refreshed or retired) leaves as a **tuning brief** on a branch, for whoever
+builds the site. Drafts of mentions on other sites stay outside git, for the
 owner to post: the plugin never posts anything.
 
 ## The settings file
@@ -305,6 +307,114 @@ date it was first written (`written …, refreshed …`), and no cap counts it;
 `brief draft-branch <slug> --refresh` puts it with its new draft on
 `discovery/refresh-<slug>-<date>`.
 
+## The tuning briefs
+
+A tuning brief (part 5) is one fix to a page already on the site: a new title and
+description for a page Google shows but people rarely click, links between pages, a
+quiet page retired with a redirect, or a page written from a brief refreshed where its
+facts, sources or question no longer hold. The plugin never makes the fix: the brief
+goes on a branch, `discovery/tune-<slug>`, and whoever builds the site makes the change
+once the owner merges it. It is kept at `discovery/tuning/<page>-<date>.md`, written by
+`discovery-harness tune write` alone:
+
+```markdown
+# Tune /features/word-counts: a new title and description
+
+Tuning brief for a page of Wordbill's site, written 2026-12-17. Language: en.
+
+- Page: /features/word-counts
+- Kind: title
+
+## Why
+
+- Shown 1,329 times in Google over the 4 weeks to Dec 13 at place 7.9 on average, and clicked 1.2% of the time; the site's 3 other pages at places 1 to 10 were clicked 4.5% of the time.
+
+## Searches it shows for
+
+- word count invoice — 883 shown, 45 clicks, place 4.1
+
+## Now
+
+- Title: Word counts for .docx, .xliff and .txt | Wordbill
+- Description: Wordbill counts the source words and attaches the count.
+
+## Change to
+
+- Title: Word count on every invoice: .docx, .xliff, .txt
+- Description: Wordbill counts the source words and attaches the count to each invoice.
+
+## What the words rest on
+
+- Counts the words of each source file: .docx, .xliff and .txt. [fact: What it does]
+```
+
+A `links` brief holds „Links to add" (`- On /blog/invoice-per-word, link "minimum fees
+for small jobs" to /blog/minimum-fees. Why: …`) in place of „Now" to „What the words rest
+on"; a `retire` brief „Redirect" (`- To: /`, `- Why: …` and how: a permanent redirect,
+the page out of the sitemap and the site's own links); a `refresh` brief „Refresh"
+(`- Brief: <the page brief's slug>`).
+
+`discovery-harness tune` gathers the week's evidence and gives each page its signals,
+each in plain words with the numbers it measured:
+
+- `title`: shown at least `tuneMinImpressions` times over the last `tuneWeeks` final
+  search weeks, at an average place of `tuneMaxPosition` or better, and clicked at less
+  than `tuneClickShare` of the rate of the site's other pages there. The rate compared
+  with is the site's own, never an industry figure; with fewer than two such pages
+  there is nothing to compare, and no signal.
+- `links`: no other page links to it (the homepage aside); a link its brief's „Links"
+  asks for is not on the site.
+- `refresh`, for a page written from a brief: a claim rests on a section of the product
+  record that is gone or no longer holds its numbers; its question was retired; with
+  `--fetch`, a source no longer answers or holds its numbers; it moved nothing (below).
+- `retire`: it moved nothing, or its question was retired. A page moved nothing when it
+  has been in the sitemap `pageQuietWeeks` weeks (by the index takes), Google showed it
+  not once in the last `pageQuietWeeks` search weeks, and, for a page with a question,
+  no answer this week names the product or cites it. The homepage is never retired. A
+  page the plugin has no brief for can be flagged only this way, because the plugin
+  cannot know what it claims.
+
+The JSON `tune write` takes, by kind:
+
+```json
+{ "route": "/features/word-counts", "kind": "title",
+  "title": "…", "description": "…",
+  "claims": [{ "text": "…", "fact": "What it does" }, { "text": "…", "page": "2026-12-17" }] }
+{ "route": "/blog/minimum-fees", "kind": "links",
+  "links": [{ "from": "/blog/invoice-per-word", "text": "minimum fees for small jobs", "to": "/blog/minimum-fees", "why": "…" }] }
+{ "route": "/about", "kind": "retire", "redirect": { "to": "/", "why": "…" } }
+{ "route": "/blog/minimum-fees", "kind": "refresh", "brief": "minimum-fees" }
+```
+
+The rules it holds every tuning brief to (`lib/tuning.mjs`):
+
+- the page and the kind are among the week's picks (`tune save`), so its „Why" and its
+  searches are the week's evidence, copied, and hold no number the history does not;
+  a `links` pick may rest on the run's judgment alone, and its links then say why;
+- at most `maxTuningPerWeek` tuning briefs a week, of every kind, and a page is tuned
+  once in `tuneRepeatWeeks` weeks, so a change can be judged before the next;
+- a title is at most `titleMaxChars` characters and a description `descriptionMaxChars`;
+  the title holds each word of four letters or more of the search the page shows for
+  most (or a word that starts as it does); every number in either is in a claim, and
+  every claim rests on the product record or on the page as served (`"page"`, the day
+  it was read); no rating, no quote, no ranking word („best", „the only") no claim says;
+- a link starts or ends at the page, joins two pages of the site that are not linked
+  already, its words state no number the target's title or heading does not, and its
+  why states no number; at most `maxLinksPerBrief` links;
+- a page is retired only to another page of the site, never itself retired, and
+  never the homepage;
+- a refresh names the page's own brief, which `brief write --refresh` writes again from
+  the product record as it stands before `tune draft-branch` puts both, with the page's
+  new text, on the branch.
+
+`tune check` reads the site weekly for each tuning brief: the new title served, the
+links in place, the redirect answering 301 or 308 to its page, a refresh's branch merged.
+The first week a fix is seen live, the report sets its page's numbers in the
+`tuneWeeks` weeks before against the `tuneWeeks` weeks from then on: "too early" until
+those weeks are final, "noise" for a change of fewer than `tuneNoiseClicks` clicks. A
+retired page is measured by the page it leads to. A refresh or retire not live
+`tuneWeeks` weeks after it was written is under „What needs you".
+
 ## The competitor records
 
 What the plugin knows of each watched competitor (part 4), one file each at
@@ -454,6 +564,15 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   `text`, `url`, `read`, `state`: `holds`, `changed` or `gone`, with the `missing`
   numbers or `why`, and `pageChanged`). Written by `competitors check`; the report and
   `brief list` read the newest.
+- `<week>/tuning.json` — the pages worth a fix that week (part 5): `searchWeeks`, `cap`,
+  `pages` (each page's `route`, `title`, `description`, `links`, `linkedFrom`,
+  `numbers`, `searches`, `brief`, `tuned` and `signals`, each `{ kind, why }`),
+  `comparisons` that need a refresh, and the run's `picks` (`route`, `kind`, `why`,
+  `searches`, `now`). Written by `tune`, its picks by `tune save`; `tune write` and the
+  report read it.
+- `<week>/tuned.json` — whether each tuning brief's change is live: `checkedAt` and
+  `tunings` (`slug`, `route`, `kind`, `live`, `detail`). Written by `tune check`; the
+  report finds the first week each fix was live from them.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -522,6 +641,24 @@ In `lib/defaults.mjs`, the same for every project:
 - **The competitor record's sections** (`COMPETITOR_SECTIONS` in the same file) and
   **the comparison kinds** (`COMPARISON_KINDS`): above, „The competitor records" and
   „Comparison pages".
+- `tuningPath` — where the tuning briefs go: `discovery/tuning/<page>-<date>.md`.
+- `maxTuningPerWeek` — `tune write` refuses a fourth tuning brief in one ISO week, and
+  `tune save` more picks than the week has left.
+- `tuneRepeatWeeks` — a page is tuned once in 8 weeks.
+- `tuneWeeks` — a title is judged over the last 4 final search weeks, a fix over the 4
+  weeks before it went live and the 4 after, and a refresh or retire not live 4 weeks
+  after it was written needs the owner.
+- `tuneMinImpressions` — a page shown fewer than 100 times over those weeks gets no
+  title signal.
+- `tuneMaxPosition` — nor one whose average place is past 10.
+- `tuneClickShare` — a page clicked at less than half its peers' rate is seen but not
+  clicked.
+- `titleMaxChars`, `descriptionMaxChars` — a suggested title takes at most 60
+  characters, a description 160: about what Google shows.
+- `maxLinksPerBrief` — a tuning brief adds 5 links at most.
+- `tuneNoiseClicks` — a change of fewer than 10 clicks between the weeks before a fix and
+  after is noise.
+- **The tuning kinds** (`TUNING_KINDS` in the same file): above, „The tuning briefs".
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
@@ -552,7 +689,7 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
-  `competitors`, `report`.
+  `competitors`, `tune`, `report`.
 
 ## What a project may rely on
 
@@ -566,12 +703,13 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `competitors`, `report`.
+  `places`, `mention`, `competitors`, `tune`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
   (above, „The product record"), a page brief's (above, „The page briefs", comparison
-  pages included), a mention draft's (above, „The mention drafts") and a competitor
-  record's (above, „The competitor records").
+  pages included), a mention draft's (above, „The mention drafts"), a competitor
+  record's (above, „The competitor records") and a tuning brief's (above, „The tuning
+  briefs").
 - **The history's files** and the fields named above (above, „The history").

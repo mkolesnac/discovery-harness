@@ -33,12 +33,42 @@ export function defaultSitemaps(siteUrl) {
 
 const strip = (s) => unescape(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 
-/** A served page's title, first <h1> and meta description. */
-export function readHtml(html) {
+/**
+ * The site's own pages a text links to, as paths ("/pricing"), each once, in order:
+ * relative links and links to `siteUrl`'s host, without their query or fragment; links
+ * to other sites, to files (an extension other than .html) and mailto: left out. Reads
+ * <a href> and Markdown links.
+ */
+export function readLinks(text, siteUrl = null) {
+  const host = siteUrl ? new URL(siteUrl).host : null;
+  const hrefs = [...(text || '').matchAll(/<a\s[^>]*href=["']([^"']+)["']/gi), ...(text || '').matchAll(/\]\((\/[^)\s]*)\)/g)].map((m) => unescape(m[1].trim()));
+  const out = [];
+  for (const h of hrefs) {
+    let path;
+    if (/^https?:\/\//i.test(h)) {
+      let u;
+      try {
+        u = new URL(h);
+      } catch {
+        continue;
+      }
+      if (!host || u.host !== host) continue;
+      path = u.pathname;
+    } else if (h.startsWith('/') && !h.startsWith('//')) path = h.split(/[?#]/)[0];
+    else continue;
+    if (/\.[a-z0-9]+$/i.test(path) && !/\.html?$/i.test(path)) continue;
+    path = path.replace(/\/index\.html?$/i, '/').replace(/\.html?$/i, '').replace(/(.)\/+$/, '$1') || '/';
+    if (!out.includes(path)) out.push(path);
+  }
+  return out;
+}
+
+/** A served page's title, first <h1>, meta description and the site's pages it links to. */
+export function readHtml(html, siteUrl = null) {
   const title = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1];
   const h1 = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1];
   const desc = /<meta\s+[^>]*name=["']description["'][^>]*content=["']([^"']*)["']/i.exec(html)?.[1] ?? /<meta\s+[^>]*content=["']([^"']*)["'][^>]*name=["']description["']/i.exec(html)?.[1];
-  return { title: title ? strip(title) : null, h1: h1 ? strip(h1) : null, description: desc ? strip(desc) : null };
+  return { title: title ? strip(title) : null, h1: h1 ? strip(h1) : null, description: desc ? strip(desc) : null, links: readLinks(html, siteUrl) };
 }
 
 /** A source file's title and main heading: frontmatter `title:`, <title>, <h1>, or a Markdown `# ` heading. */
@@ -47,12 +77,14 @@ export function readSource(text) {
   const fmTitle = /^title:\s*["']?(.+?)["']?\s*$/m.exec(front)?.[1] ?? null;
   const fmDesc = /^description:\s*["']?(.+?)["']?\s*$/m.exec(front)?.[1] ?? null;
   const html = readHtml(text);
+  const links = readLinks(text);
   const md = /^#\s+(.+)$/m.exec(text.replace(/^---\n[\s\S]*?\n---/, ''))?.[1] ?? null;
   const looksLikeExpr = (s) => s && /[{}]/.test(s);
   return {
     title: fmTitle ?? (looksLikeExpr(html.title) ? null : html.title),
     h1: (looksLikeExpr(html.h1) ? null : html.h1) ?? md,
     description: fmDesc ?? html.description,
+    links,
   };
 }
 
@@ -68,7 +100,7 @@ export function routeOf(file) {
 const PAGE_EXT = new Set(['.md', '.mdx', '.astro', '.html', '.svelte', '.vue', '.njk', '.hbs']);
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', '.git', '.astro', '.next', '.svelte-kit', 'public', 'components', 'layouts']);
 
-/** The pages of a source folder: [{ route, file, title, h1, description }], those with neither title nor heading left out. */
+/** The pages of a source folder: [{ route, file, title, h1, description, links }], those with neither title nor heading left out. */
 export function sourcePages(root, max) {
   const out = [];
   const walk = (dir) => {
@@ -119,13 +151,13 @@ export async function sitemapUrls(siteUrl, env = process.env) {
   return { sitemaps, urls: [...urls], looked };
 }
 
-/** The live site's pages, each read: [{ url, route, title, h1, description }]. */
+/** The live site's pages, each read: [{ url, route, title, h1, description, links }]. */
 export async function livePages(siteUrl, max, env = process.env) {
   const { urls } = await sitemapUrls(siteUrl, env);
   const out = [];
   for (const url of urls.slice(0, max)) {
     const html = await fetchText(url, env);
-    out.push({ url, route: new URL(url).pathname, ...(html ? readHtml(html) : { title: null, h1: null, description: null }) });
+    out.push({ url, route: new URL(url).pathname, ...(html ? readHtml(html, siteUrl) : { title: null, h1: null, description: null, links: [] }), served: !!html });
   }
   return out;
 }

@@ -207,8 +207,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 241,
-          "clicks": 8,
-          "ctr": 0.03319502074688797,
+          "clicks": 3,
+          "ctr": 0.012448132780082987,
           "position": 7.9
         },
         {
@@ -550,8 +550,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 250,
-          "clicks": 9,
-          "ctr": 0.036,
+          "clicks": 3,
+          "ctr": 0.012,
           "position": 7.9
         },
         {
@@ -893,8 +893,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 260,
-          "clicks": 9,
-          "ctr": 0.03461538461538462,
+          "clicks": 3,
+          "ctr": 0.011538461538461539,
           "position": 7.9
         },
         {
@@ -1236,8 +1236,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 269,
-          "clicks": 9,
-          "ctr": 0.03345724907063197,
+          "clicks": 3,
+          "ctr": 0.011152416356877323,
           "position": 7.9
         },
         {
@@ -1579,8 +1579,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 278,
-          "clicks": 9,
-          "ctr": 0.03237410071942446,
+          "clicks": 3,
+          "ctr": 0.01079136690647482,
           "position": 7.9
         },
         {
@@ -1922,8 +1922,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 287,
-          "clicks": 10,
-          "ctr": 0.03484320557491289,
+          "clicks": 3,
+          "ctr": 0.010452961672473868,
           "position": 7.9
         },
         {
@@ -2265,8 +2265,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 297,
-          "clicks": 10,
-          "ctr": 0.03367003367003367,
+          "clicks": 3,
+          "ctr": 0.010101010101010102,
           "position": 7.9
         },
         {
@@ -2608,8 +2608,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 306,
-          "clicks": 11,
-          "ctr": 0.03594771241830065,
+          "clicks": 3,
+          "ctr": 0.00980392156862745,
           "position": 7.9
         },
         {
@@ -2960,8 +2960,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 323,
-          "clicks": 12,
-          "ctr": 0.03715170278637771,
+          "clicks": 4,
+          "ctr": 0.01238390092879257,
           "position": 7.9
         },
         {
@@ -3322,8 +3322,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 332,
-          "clicks": 12,
-          "ctr": 0.03614457831325301,
+          "clicks": 4,
+          "ctr": 0.012048192771084338,
           "position": 7.9
         },
         {
@@ -3693,8 +3693,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 348,
-          "clicks": 12,
-          "ctr": 0.034482758620689655,
+          "clicks": 4,
+          "ctr": 0.011494252873563218,
           "position": 7.9
         },
         {
@@ -4074,8 +4074,8 @@
             "https://wordbill.example/features/word-counts"
           ],
           "impressions": 326,
-          "clicks": 12,
-          "ctr": 0.03680981595092025,
+          "clicks": 4,
+          "ctr": 0.012269938650306749,
           "position": 7.9
         },
         {

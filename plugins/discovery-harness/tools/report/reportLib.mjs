@@ -12,6 +12,7 @@ const num = (n) => (n === null || n === undefined ? '–' : nf.format(Math.round
 const pct = (n) => `${(n * 100).toFixed(1)}%`;
 const label = (a) => ASSISTANTS[a]?.label ?? a;
 const cell = (s) => String(s).replace(/\|/g, '\\|');
+const FIX = { title: 'new title and description', links: 'links', retire: 'retire with a redirect', refresh: 'refresh' };
 
 /** A short date: 2026-12-07 → Dec 7. */
 export function shortDate(d) {
@@ -154,7 +155,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -170,6 +171,12 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
   }
   for (const c of competitors?.comparisons || []) {
     if (c.live && c.stale) out.push(`The page ${c.route} compares ${product} with ${c.competitor} on lines that no longer hold (${c.reasons.join('; ')}). The weekly run you type reads ${c.competitor}'s pages again and writes a refreshed brief and draft on a branch.`);
+  }
+  for (const t of tuning?.briefs || []) {
+    if (!t.waiting || !['refresh', 'retire'].includes(t.kind)) continue;
+    out.push(t.kind === 'retire'
+      ? `The brief to retire ${t.route} (a redirect to ${t.redirectTo}) was written on ${t.written} and the redirect is not in place yet. Merge its branch, discovery/tune-${t.slug}, or tell the weekly run to drop it.`
+      : `The refresh of ${t.route} was written on ${t.written} and its branch, discovery/tune-${t.slug}, is not merged yet. The page still says what no longer holds.`);
   }
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);
   return out;
@@ -199,7 +206,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -249,6 +256,28 @@ export function buildReport(data, d = DEFAULTS.report) {
     L.push('');
     const quiet = data.pagesAdded.filter((p) => p.quiet);
     if (quiet.length) L.push(`**Moved nothing in ${d.quietWeeks ?? DEFAULTS.pageQuietWeeks} weeks:** ${quiet.map((p) => p.route).join(', ')}. Worth reworking or retiring.`, '');
+  }
+
+  const tu = data.tuning;
+  if (tu) {
+    L.push('## Tuning', '');
+    L.push(`Fixes to the pages already on the site. Each leaves as a brief on a branch, and whoever builds the site makes the change once you merge it. A fix is judged by its page's numbers in the ${DEFAULTS.tuneWeeks} weeks before it went live against the ${DEFAULTS.tuneWeeks} weeks after.`, '');
+    if (tu.picks.length) {
+      L.push('**Worth a fix this week:**', '', '| Page | Fix | Why |', '| --- | --- | --- |');
+      for (const p of tu.picks) L.push(`| ${cell(p.route)} | ${FIX[p.kind]} | ${cell(p.why.join(' '))} |`);
+      L.push('');
+    }
+    if (tu.briefs.length) {
+      L.push('| Page | Fix | Written | Live | Shown: before, after | Clicks: before, after | Click rate: before, after | What it shows |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
+      for (const t of tu.briefs) {
+        const live = t.liveSince ? `since ${t.liveSince}` : t.live === null ? 'not checked yet' : `not yet (${cell(t.detail)})`;
+        const two = (f, fmt) => (t.before || t.after ? `${t.before ? fmt(t.before[f]) : '–'}, ${t.after ? fmt(t.after[f]) : '–'}` : '–');
+        const shows = !t.liveSince ? '–' : t.state === 'too early' ? `too early: ${t.weeksAfter} of ${DEFAULTS.tuneWeeks} weeks after` : t.state === 'noise' ? 'no change beyond noise' : t.state === 'no numbers before' ? 'no numbers from before' : t.state === 'up' ? 'more clicks' : 'fewer clicks';
+        L.push(`| ${cell(t.route)}${t.kind === 'retire' ? ` → ${cell(t.redirectTo)}` : ''} | ${FIX[t.kind]} | ${t.written} | ${live} | ${two('impressions', num)} | ${two('clicks', num)} | ${two('ctr', pct)} | ${shows} |`);
+      }
+      L.push('');
+      L.push(`A retired page is measured by the page it now leads to. A change of fewer than ${DEFAULTS.tuneNoiseClicks} clicks is noise.`, '');
+    }
   }
 
   const ms = data.mentions;

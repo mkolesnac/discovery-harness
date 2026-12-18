@@ -54,6 +54,7 @@ async function main() {
       `AI check: ${yes(status.aiDue)}`,
       `page suggestions: ${yes(status.candidatesDue)}`,
       `places worth a mention: ${yes(status.placesDue)}`,
+      `pages worth a fix: ${yes(status.tuningDue)}`,
       `competitors' pages: ${status.competitorsDue ? 'due' : 'done, or no record yet'}`,
       `report: ${yes(status.reportDue)}`,
       `baseline: ${status.baseline ? status.baseline.week : 'not taken yet'}`,

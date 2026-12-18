@@ -39,6 +39,8 @@ import { scoringContext } from '../ai-check/aiCheckLib.mjs';
 import { namedNotWatched } from '../competitors/competitorsLib.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
 import { buildReport, competitorRows, headline, mentionRows } from './reportLib.mjs';
+import { beforeAfter, urlOf } from '../tune/tuneLib.mjs';
+import { listTunings, liveWeeks, newestTuned } from '../tune/tuneStore.mjs';
 
 /** The newest week before or at `upTo` that holds `kind`, or null. */
 function newest(historyDir, weeks, kind, upTo) {
@@ -138,7 +140,32 @@ async function main() {
         daysBetween,
       })
     : null;
+  // Part 5: each tuning brief, whether its change is live, and its page's numbers before and after.
+  const tuned = newestTuned(h, week);
+  const firstLive = liveWeeks(h);
+  const lastFinal = lastFinalSearchWeek(today, DEFAULTS.searchLagDays);
+  const byWeek = new Map(weeks.map((w) => [w, readWeek(h, w, 'search')]).filter(([, s]) => s?.final));
+  const tuningList = listTunings(cfg.projectRoot).map((t) => {
+    const c = tuned?.tunings.find((x) => x.slug === t.slug);
+    const liveSince = firstLive.get(t.slug) ?? null;
+    const route = t.kind === 'retire' ? t.redirect?.to : t.route;
+    return {
+      slug: t.slug,
+      route: t.route,
+      kind: t.kind,
+      written: t.written,
+      redirectTo: t.redirect?.to ?? null,
+      live: c ? c.live : null,
+      detail: c?.detail ?? null,
+      liveSince,
+      measured: route,
+      ...(liveSince && cfg.siteUrl && route ? beforeAfter(byWeek, urlOf(cfg.siteUrl, route), liveSince, lastFinal) : {}),
+      waiting: !c?.live && daysBetween(t.written, today) >= DEFAULTS.tuneWeeks * 7,
+    };
+  });
+  const tuningPicks = readWeek(h, week, 'tuning')?.picks ?? null;
   const { markdown, summary } = buildReport({
+    tuning: tuningList.length || tuningPicks?.length ? { picks: tuningPicks ?? [], briefs: tuningList } : null,
     competitors,
     places: readWeek(h, week, 'places')?.places ?? null,
     mentions: mentions.length ? mentionRows(mentions, ai, ai ? readAnswers(h, week) : [], placeKey) : null,

@@ -11,8 +11,9 @@
  *       each, and a week past `maxPagesPerWeek`. A comparison page's brief adds
  *       "compare" (lib/comparison.mjs says its form): its rows rest on the product record
  *       and on the competitor's record, and a week takes `maxComparisonsPerWeek` of them.
- *       With --refresh, replaces the comparison brief at that route, keeping the date it
- *       was first written: a refresh is no new page, and no cap counts it
+ *       With --refresh, replaces the brief at that route, keeping the date it was first
+ *       written: a refresh is no new page, and no cap counts it (part 4 refreshes a
+ *       comparison whose lines changed, part 5 a page whose facts or sources did)
  *   discovery-harness brief list [--json]
  *       every brief, with its question, route, date and whether its page is live (the
  *       newest index status lists its address); a comparison's also whether it needs a
@@ -79,8 +80,8 @@ async function main() {
     const slug = slugOf(b.route, b.question);
     const existing = briefs.find((x) => x.slug === slug);
     if (existing && !flags.refresh) throw new HarnessError(`there is a brief for ${b.route} already (${DEFAULTS.briefsPath}/${slug}.md)`);
-    if (flags.refresh && !existing?.compare) throw new HarnessError(`--refresh replaces a comparison brief, and ${b.route} has none`);
-    if (flags.refresh && !b.compare) throw new HarnessError('a refreshed comparison brief keeps its comparison');
+    if (flags.refresh && !existing) throw new HarnessError(`--refresh replaces a brief, and ${b.route} has none`);
+    if (flags.refresh && existing.compare && !b.compare) throw new HarnessError('a refreshed comparison brief keeps its comparison');
     const week = weekOf(today);
     const factSections = factSectionsOf(resolveSite(cfg));
     const errors = checkBrief(b, {

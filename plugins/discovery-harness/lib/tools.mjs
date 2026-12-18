@@ -92,6 +92,12 @@ export const TOOLS = [
     summary: 'the competitor records (every line with its page and the date it was read): show, write, re-read their pages weekly, and list the products the answers name that nobody watches',
   },
   {
+    name: 'tune',
+    run: 'node',
+    path: 'tools/tune/tune.mjs',
+    summary: 'fixes to the pages already on the site (titles seen but not clicked, links between pages, stale pages refreshed or retired): the evidence, the week\'s picks, checked tuning briefs on a branch, and whether each fix is live',
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

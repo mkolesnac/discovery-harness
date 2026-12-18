@@ -9,7 +9,8 @@
  *     "status": 200, "body": { … } | "text" }
  *
  * `url` matches exactly, or as a prefix where it ends in `*`. `body`, where given, must
- * occur in the request's body as sent. The first recording that matches answers; a
+ * occur in the request's body as sent. A recorded redirect gives its target as
+ * `"location"`. The first recording that matches answers; a
  * request none matches fails, naming it, so a fixture never answers by accident.
  */
 import { readdirSync, readFileSync } from 'node:fs';
@@ -48,7 +49,7 @@ function replay(dir, req) {
   const found = findRecording(cache.get(dir), req);
   if (!found) throw new HarnessError(`no recorded response for ${req.method} ${req.url}${req.body ? ` (body ${req.body.slice(0, 120)}…)` : ''} in ${dir}`);
   const text = typeof found.body === 'string' ? found.body : JSON.stringify(found.body);
-  return { status: found.status ?? 200, text, json: typeof found.body === 'string' ? tryJson(found.body) : found.body };
+  return { status: found.status ?? 200, text, json: typeof found.body === 'string' ? tryJson(found.body) : found.body, location: found.location ?? null };
 }
 
 function tryJson(text) {
@@ -60,21 +61,22 @@ function tryJson(text) {
 }
 
 /**
- * One HTTP request: { method, url, headers, body (an object is sent as JSON) } →
- * { status, text, json }. A network failure throws a HarnessError naming the host.
+ * One HTTP request: { method, url, headers, body (an object is sent as JSON), follow
+ * (false: a redirect is returned, not followed) } → { status, text, json, location }.
+ * A network failure throws a HarnessError naming the host.
  */
-export async function request({ method = 'GET', url, headers = {}, body, timeoutSeconds = DEFAULTS.requestTimeoutSeconds }, env = process.env) {
+export async function request({ method = 'GET', url, headers = {}, body, follow = true, timeoutSeconds = DEFAULTS.requestTimeoutSeconds }, env = process.env) {
   const payload = body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body);
   const sendHeaders = body !== undefined && typeof body !== 'string' ? { 'content-type': 'application/json', ...headers } : headers;
   if (env.DISCOVERY_HARNESS_REPLAY) return replay(env.DISCOVERY_HARNESS_REPLAY, { method, url, body: payload });
   let res;
   try {
-    res = await fetch(url, { method, headers: sendHeaders, body: payload, signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+    res = await fetch(url, { method, headers: sendHeaders, body: payload, redirect: follow ? 'follow' : 'manual', signal: AbortSignal.timeout(timeoutSeconds * 1000) });
   } catch (err) {
     throw new HarnessError(`could not reach ${new URL(url).host}: ${err.cause?.message || err.message}`);
   }
   const text = await res.text();
-  return { status: res.status, text, json: tryJson(text) };
+  return { status: res.status, text, json: tryJson(text), location: res.headers.get('location') };
 }
 
 /** The message an API's error body carries, for a one-line failure. */

@@ -5,8 +5,8 @@ cite it, and keeps what the site says true as the product changes, with as littl
 from you as it can manage.
 
 This version measures, adds the pages buyers are looking for, drafts mentions of your
-product for the other sites AI assistants cite, and watches your competitors. Once a
-week it tells you:
+product for the other sites AI assistants cite, watches your competitors, and suggests
+fixes to the pages you already have. Once a week it tells you:
 
 - **how Google sees the site**: which searches it shows up for, how often people click,
   and which pages Google has left out of its results, with Google's reason in plain words;
@@ -22,14 +22,18 @@ week it tells you:
   answer without naming your product;
 - **what your competitors offer, and what changed**: how often the assistants name
   each one, what their own pages said when last read, and which of those lines no
-  longer hold.
+  longer hold;
+- **which pages are worth a fix**: up to three a week, among titles Google shows but
+  people rarely click, pages no other page links to, and pages that say what no longer
+  holds or that nobody finds.
 
 You pick which pages to write. For each, it writes a brief (what the page must answer
 and what it may say, every claim resting on a product fact or a dated source) and a
 draft of the page's text, both on a branch for you to merge. For each place worth a
 mention, it writes a draft for you to post under your own name: a forum reply, a
 directory listing, or a short note to an article's author. It never publishes or posts
-anything itself, and it never changes your existing pages. Later versions add more of the work
+anything itself, and it never changes your existing pages: a fix to one leaves as a
+brief for whoever builds your site. Later versions add more of the work
 that moves the numbers (see "What comes next").
 
 It works with any site, however you build it. It needs only a short product record
@@ -137,9 +141,36 @@ and the next run you type reads the page again, updates the record, and puts a
 refreshed brief and draft on a branch, `discovery/refresh-<name>-<date>`, for you to
 merge.
 
+### Fixes to the pages you already have
+
+New pages are not the only way to be found. Each week the run also looks at the pages
+already on your site and suggests up to three fixes, strongest first:
+
+- **a new title and description** for a page Google shows on its first page but that
+  people rarely click. "Rarely" is measured against your own site's other first-page
+  pages, never against an industry average. The new title holds the words of the
+  search the page shows for most, and says nothing your product record or the page
+  itself does not;
+- **links** to add: to a page no other page links to, a link a page brief asked for
+  that was never built, or between two pages that answer one reader's next question;
+- **a refresh** of a page written from a brief, where a fact it rests on changed (a
+  price, a feature), a source no longer says what it said, or its buyer question was
+  retired: the brief and the page's text are written again from the product record as
+  it stands;
+- **retiring a page** that nobody has found for eight weeks, with a permanent redirect
+  to the page that now answers its question, so any link to it keeps working.
+
+Each fix you choose becomes a short **tuning brief**, saying exactly what to change and
+why, on a branch, `discovery/tune-<page>-<date>`, for whoever builds your site. The
+plugin changes no page itself. A page is tuned once in eight weeks, so each change has
+time to show. Once the change is live (the run sees the new title served, the links in
+place, the redirect answering), the report sets the page's numbers in the four weeks
+before against the four weeks after, and says "too early" until those weeks are in.
+
 You can also tell it what you want in the same command's conversation: "change the
 buyer questions", "watch Ledgerly too", "write the first suggested page", "compare us
-with Ledgerly", "I posted the forum reply at …", or "the site is live now".
+with Ledgerly", "I posted the forum reply at …", "write the title fix", or "the site is
+live now".
 
 ### What you do once
 
@@ -185,6 +216,9 @@ Then:
 - **Competitors**: how often each is named this week, last week and at the baseline;
   the lines of their records their pages no longer hold; the products named that you
   don't watch; and each comparison page, with whether it needs a refresh.
+- **Tuning**: the fixes worth making this week, and each fix written: whether it is
+  live, and its page's views, clicks and click rate in the four weeks before against
+  the four weeks after.
 - **What changed on the site** since last week, from its commits, so a rise or a fall
   can be set beside its cause.
 - **How far to trust it**: Google's data lags two or three days, and AI answers vary
@@ -258,8 +292,8 @@ competitor or another spelling of your product's name.
 
 - **In your site's repository**, committed: the settings file `discovery-harness.json`,
   the product record `discovery/product.md`, the question set `discovery/questions.md`,
-  the page briefs `discovery/briefs/` and the competitor records
-  `discovery/competitors/`. They are decisions, so a change to any of them shows in the
+  the page briefs `discovery/briefs/`, the competitor records
+  `discovery/competitors/` and the tuning briefs `discovery/tuning/`. They are decisions, so a change to any of them shows in the
   history of your repository. The plugin writes them; you never edit them by hand.
 - **In your project folder, never committed**: the measurement history, in
   `.discovery-harness/history/`, one folder per week, and the mention drafts with where
@@ -291,7 +325,8 @@ The parts come in the order they are expected to move the measurements most:
    date. Built: the competitor records, the weekly re-read of their pages, the
    comparison briefs and drafts, and their refresh.
 5. **Tuning what is published**: titles that are seen but not clicked, links between
-   pages, stale pages refreshed or retired.
+   pages, stale pages refreshed or retired. Built: the weekly evidence, the checked
+   tuning briefs on a branch, and the before-and-after measurement of each fix.
 6. **An article and a changelog entry for each notable app change**, written from the
    real code change, with real screenshots.
 
@@ -331,6 +366,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness places` | Ranks the pages on other sites cited where the product is not named; saves the week's picks; sets a place aside |
 | `discovery-harness mention` | Writes a checked draft for another site, lists and shows the drafts, records where one was posted, checks posts are still up |
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
+| `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
@@ -338,8 +374,8 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
-(comparison pages included), a mention draft's and a competitor record's forms and
-rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+(comparison pages included), a mention draft's, a competitor record's and a tuning
+brief's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

@@ -27,6 +27,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/mention.mjs                   a mention draft's form and its rules (checkMention), place keys
   lib/competitor.mjs                a competitor record's form and rules (checkRecord), what a re-read found, a comparison's staleness
   lib/comparison.mjs                a comparison page's rules against the competitor's record (checkComparison)
+  lib/tuning.mjs                    a tuning brief's form and rules (checkTuning): one fix to a page already on the site
   lib/sources.mjs                   reading the outside pages claims rest on, and whether they still hold their numbers
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
@@ -54,7 +55,9 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
 - **Its lane.** discovery-harness decides which questions the site should answer, holds
   what a page may claim to a brief, and measures whether the site is found. It never
   edits a site's existing pages, their design or their markup: a new page leaves as a
-  brief and a draft of its text, on a branch, for whatever builds the site.
+  brief and a draft of its text, on a branch, for whatever builds the site, and a fix
+  to a page already there (a title, a link, a refresh, a redirect) as a tuning brief on
+  a branch.
 - **What a project may rely on is the plugin's interface.** Consuming projects name only
   what `docs/settings.md` → „What a project may rely on" lists. A rename, removal or
   change of meaning there waits for a release whose first number moves, which adds a
@@ -102,8 +105,8 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   `.git/info/exclude`), user state and secrets under
   `~/.cache/discovery-harness/<project-slug>/`, never in the repository. The settings
   file and the question set are the exception: they are the owner's decisions, kept in
-  the site's repository, and so are the product record, the page briefs and the
-  competitor records.
+  the site's repository, and so are the product record, the page briefs, the
+  competitor records and the tuning briefs.
 
 ## Writing docs for people
 

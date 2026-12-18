@@ -231,6 +231,9 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
   other sites and does nothing where there are none.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
   competitor records rest on; step 10d brings what changed up to date.
+- Always: `discovery-harness tune check`. It reads the site for each fix a tuning brief
+  asked for (the new title, the links, the redirect, a refresh's branch merged) and does
+  nothing where there are none.
 
 A command that fails: say what it said, in plain words, in the last message, and go on
 with the next one.
@@ -262,6 +265,11 @@ Where the owner's message asked for something besides the weekly run:
   mention dropped <slug> --why <their reason, in a few words>`.
 - **Draft the mentions** a scheduled run picked: step 10c from its third item.
 - **Refresh a comparison page**: step 10d for that page.
+- **Fix a page** ("write the title fix", "retire the about page", "suggest fixes"): step
+  10e, from its third item for the picks they name, or from its first for new ones.
+- **Drop a fix** ("I won't merge the title change"): tell the owner they delete its
+  branch, `discovery/tune-<slug>`; the brief stays in the working tree until they do,
+  and the page may be tuned again `tuneRepeatWeeks` weeks after it was written.
 
 A changed settings file or question set is committed as in step 8, with the owner's
 yes. A scheduled run changes neither.
@@ -418,6 +426,57 @@ refresh.
    no new page, so no cap counts it.
 3. **Tell the owner** in one line per page: what changed at the competitor, and the
    branch where the refreshed page waits for them to merge.
+
+## 10e — Pages worth a fix
+
+Skip this step where `history --json` said `tuningDue: false`, unless the owner asked
+for fixes. The plugin never changes a page: each fix leaves as a tuning brief on a
+branch (`settings` → „The tuning briefs").
+
+1. Run `discovery-harness tune --fetch`. It prints, as JSON, every page of the site
+   with its title, description, links in and out, its numbers in Google over the last
+   weeks, the searches it shows for, its page brief, when it was last tuned, and its
+   **signals**: `title` (seen but rarely clicked, against the site's own pages),
+   `links` (no page links to it; a link its brief asked for is missing), `refresh` (a
+   page brief whose facts, sources or question no longer hold, or that moved nothing),
+   `retire` (moved nothing, or its question was retired). Its `comparisons` are step
+   10d's, not this step's.
+2. **Pick** at most `cap.max` less `cap.writtenThisWeek`, strongest first: a title
+   whose page is shown most, a refresh whose page says what no longer holds, then links
+   and retires. For a page with both a `refresh` and a `retire` signal: refresh where
+   the question still has buyers (searches the page shows for, assistants answering it
+   without the product), retire where it has none or another page answers it better.
+   A `links` pick may also join two pages the run judges answer one reader's next
+   question (one buyer question leading to the next, or Google showing one page for a
+   search the other answers), with no signal behind it. Save the picks:
+   `discovery-harness tune save`, a JSON list of `{"route", "kind"}`. A scheduled run
+   stops here: the report lists the picks, and the next run the owner types writes them.
+   Where the owner typed the command, show the picks in one message with their why and
+   ask (AskUserQuestion, multiSelect, one option each): "Which fixes should I write?",
+   with "None this week" last.
+3. **Write** each fix chosen, in the buyers' language, with `discovery-harness tune
+   write < <the JSON>` (`settings` → „The tuning briefs" gives its form); it refuses a
+   brief that breaks a rule, naming each problem. Fix and write again.
+   - a **title**: read the page (WebFetch) today. The new title holds the words of the
+     search it shows for most, says what the page answers as a buyer would search it,
+     and claims nothing the product record or the page does not; the description says
+     what the reader gets from the page. Each claim names its basis: a section of the
+     record, or `"page"` with today's date for what the page itself says;
+   - **links**: for each, the page to link from, a few words of that page's own text
+     to link, the page to link to, and why a reader there wants it, in plain words with
+     no number;
+   - a **retire**: the page of the site that now answers the retired page's question
+     best (the homepage where none does), and why;
+   - a **refresh**: write the page brief again first (step 10b, first item, from the
+     record as it now stands), with `discovery-harness brief write --refresh`, check it
+     with `brief-check <slug> --fetch`, and draft the page's text again from it into the
+     session's scratch folder.
+   Then `discovery-harness tune draft-branch <slug>` (for a refresh, with `--draft
+   <that file>`): it puts the tuning brief, and for a refresh the page brief and its
+   new text, on `discovery/tune-<slug>`, without touching the owner's checkout.
+4. **Tell the owner** in one line per fix: what changes on which page and why, and the
+   branch where it waits. Whoever builds the site makes the change once they merge it;
+   the report then sets the page's numbers before the fix against those after.
 
 ## 11 — The report
 

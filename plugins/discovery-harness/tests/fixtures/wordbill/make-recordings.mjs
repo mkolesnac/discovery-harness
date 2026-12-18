@@ -82,7 +82,8 @@ weeks.forEach((week, i) => {
   });
   const pages = PAGES.map((p, k) => {
     const impressions = Math.round((totalImp / PAGES.length) * [1.6, 1.1, 0.9, 1.0, 0.4][k]);
-    const clicks = Math.round((totalClicks / PAGES.length) * [2.0, 1.2, 0.8, 0.9, 0.1][k]);
+    // The word-counts page shows on Google's first page but is rarely clicked: part 5's title fix.
+    const clicks = Math.round((totalClicks / PAGES.length) * [2.0, 1.2, 0.25, 0.9, 0.1][k]);
     return { keys: [`${SITE}${p}`], impressions, clicks, ctr: impressions ? clicks / impressions : 0, position: [3.1, 6.4, 7.9, 8.2, 19.5][k] };
   });
   const meta = { firstIncompleteDate: '2026-12-15' };
@@ -115,7 +116,9 @@ write('site.json', [
     body: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(PAGE_STATES).map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>`,
   },
 ]);
-// Each page's served HTML: what `gaps` reads of the live site.
+// Each page's served HTML: what `gaps` and `tune` read of the live site. No page links
+// to /blog/minimum-fees or /about, and the per-word article does not link to the word
+// counts, so `tune` has links to suggest.
 const PAGE_HTML = {
   '/': ['Wordbill: invoicing for freelance translators', 'Bill a translation job in a minute', 'Wordbill counts the words, applies the rate and sends the invoice.'],
   '/pricing': ['Pricing | Wordbill', 'One plan, $12 a month', 'Unlimited clients and invoices.'],
@@ -124,12 +127,20 @@ const PAGE_HTML = {
   '/blog/minimum-fees': ['Minimum fees for small jobs | Wordbill', 'Minimum fees for small translation jobs', 'When a job is too small for its word count.'],
   '/about': ['About | Wordbill', 'Made by a translator', null],
 };
+const PAGE_LINKS = {
+  '/': ['/pricing', '/features/word-counts', '/blog/invoice-per-word'],
+  '/pricing': ['/features/word-counts'],
+  '/features/word-counts': ['/pricing', 'https://wordbill.example/'],
+  '/blog/invoice-per-word': ['/pricing?plan=year', 'https://ledgerly.example/'],
+  '/blog/minimum-fees': [],
+  '/about': [],
+};
 write(
   'pages.json',
   Object.entries(PAGE_HTML).map(([p, [t, h, d]]) => ({
     match: { method: 'GET', url: `${SITE}${p}` },
     status: 200,
-    body: `<!doctype html><html lang="en"><head><title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}</head><body><header><a href="/">Wordbill</a></header><main><h1>${h}</h1><p>…</p></main></body></html>`,
+    body: `<!doctype html><html lang="en"><head><title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}</head><body><header><a href="/">Wordbill</a></header><main><h1>${h}</h1><p>…</p>${PAGE_LINKS[p].map((l) => `<a href="${l}">more</a>`).join(' ')}</main></body></html>`,
   })),
 );
 write(

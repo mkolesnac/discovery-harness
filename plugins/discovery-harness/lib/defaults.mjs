@@ -56,6 +56,12 @@ export const COMPETITOR_SECTIONS = ['What it is', 'What it offers', 'What it doe
 /** The kinds of comparison page: one against one ("Wordbill vs Ledgerly"), or "alternatives to Ledgerly". */
 export const COMPARISON_KINDS = ['vs', 'alternatives'];
 
+/**
+ * The kinds of fix a tuning brief holds (part 5): a new title and description, links
+ * between pages, a page retired with a redirect, a page refreshed from its brief.
+ */
+export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh'];
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -112,6 +118,27 @@ export const DEFAULTS = {
   maxComparisonsPerWeek: 1,
   /** Rows a comparison holds at least. */
   comparisonMinRows: 3,
+  /** Where the tuning briefs go, relative to the project root (part 5; tracked). */
+  tuningPath: 'discovery/tuning',
+  /** Tuning briefs written in one ISO week at most, of every kind. */
+  maxTuningPerWeek: 3,
+  /** Weeks before a page tuned once may be tuned again, so a change can be judged first. */
+  tuneRepeatWeeks: 8,
+  /** Search weeks a title is judged over, and a change compared over: this many before it went live and after. */
+  tuneWeeks: 4,
+  /** A page shown fewer times than this over `tuneWeeks` gets no title suggestion: too few to judge. */
+  tuneMinImpressions: 100,
+  /** A page whose average place is past this gets no title suggestion: a title cannot win clicks below the first page. */
+  tuneMaxPosition: 10,
+  /** A page clicked at less than this share of its peers' click rate (the site's other pages at places 1 to `tuneMaxPosition`) is seen but not clicked. */
+  tuneClickShare: 0.5,
+  /** The longest a suggested title and description may be, in characters: about what Google shows. */
+  titleMaxChars: 60,
+  descriptionMaxChars: 160,
+  /** Links one tuning brief adds at most. */
+  maxLinksPerBrief: 5,
+  /** A change of fewer clicks than this between the weeks before and after a fix is noise. */
+  tuneNoiseClicks: 10,
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */
