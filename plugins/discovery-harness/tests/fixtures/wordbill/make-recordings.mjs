@@ -1,0 +1,252 @@
+#!/usr/bin/env node
+/**
+ * Writes recordings/*.json: invented responses from Search Console, the Wordbill site
+ * and the four AI assistants, for the fixture project (lib/net.mjs replays them under
+ * DISCOVERY_HARNESS_REPLAY). Nothing here was fetched: every number, answer and site is
+ * made up, and every domain is under .example.
+ *
+ *   node tests/fixtures/wordbill/make-recordings.mjs
+ *
+ * The fixture's day is 2026-12-17 (a Thursday of 2026-W51): the newest final search
+ * week is 2026-W50, and the first run fetches the twelve weeks 2026-W39 to 2026-W50.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { weekRange, weeksBetween, addDays } from '../../../lib/weeks.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const out = join(here, 'recordings');
+mkdirSync(out, { recursive: true });
+const write = (name, data) => writeFileSync(join(out, name), `${JSON.stringify(data, null, 2)}\n`);
+
+const SITE = 'https://wordbill.example';
+const PROPERTY = 'sc-domain:wordbill.example';
+const API = 'https://www.googleapis.com/webmasters/v3';
+
+// ── Search Console ─────────────────────────────────────────────────────────────
+write('google-auth.json', [
+  { match: { method: 'POST', url: 'https://oauth2.googleapis.com/token' }, status: 200, body: { access_token: 'fixture-token', expires_in: 3600, token_type: 'Bearer' } },
+  { match: { method: 'GET', url: `${API}/sites` }, status: 200, body: { siteEntry: [{ siteUrl: PROPERTY, permissionLevel: 'siteOwner' }] } },
+]);
+
+// Searches with a base weekly impression count, a click rate and a position; each week
+// grows a little, and two searches appear late so the report has new and rising rows.
+const SEARCHES = [
+  ['invoice per word translator', 220, 0.045, 6.2],
+  ['translation invoice template', 410, 0.006, 11.8],
+  ['word count invoice', 160, 0.05, 5.1],
+  ['wordbill', 40, 0.55, 1.2],
+  ['freelance translator invoicing software', 120, 0.03, 9.4],
+  ['how to invoice a translation agency', 95, 0.02, 12.3],
+  ['translator minimum fee', 70, 0.0, 18.9],
+  ['xliff word count', 55, 0.036, 7.7],
+  ['per word rate calculator', 130, 0.008, 14.2],
+  ['docx word count for invoice', 30, 0.07, 4.4, 47],
+  ['invoice software for translators', 25, 0.04, 8.8, 49],
+];
+const PAGES = ['/', '/pricing', '/features/word-counts', '/blog/invoice-per-word', '/blog/minimum-fees'];
+// The page Google shows for each search: where it is the homepage, no page answers it.
+const LANDS = {
+  'invoice per word translator': '/blog/invoice-per-word',
+  'translation invoice template': '/',
+  'word count invoice': '/features/word-counts',
+  wordbill: '/',
+  'freelance translator invoicing software': '/',
+  'how to invoice a translation agency': '/',
+  'translator minimum fee': '/blog/minimum-fees',
+  'xliff word count': '/features/word-counts',
+  'per word rate calculator': '/pricing',
+  'docx word count for invoice': '/features/word-counts',
+  'invoice software for translators': '/',
+};
+
+const weeks = weeksBetween('2026-W39', '2026-W50');
+const analytics = [];
+weeks.forEach((week, i) => {
+  const growth = 1 + i * 0.04;
+  const wn = Number(week.slice(-2));
+  const rows = SEARCHES.filter(([, , , , from]) => !from || wn >= from).map(([query, base, ctr, pos]) => {
+    const impressions = Math.round(base * growth * (wn === 50 && query === 'translation invoice template' ? 0.7 : 1));
+    return { keys: [query], impressions, clicks: Math.round(impressions * ctr), ctr: impressions ? Math.round(impressions * ctr) / impressions : 0, position: Number(Math.max(1, pos - i * 0.1).toFixed(1)) };
+  });
+  const totalImp = rows.reduce((s, r) => s + r.impressions, 0) + 37; // searches too rare for Google to list
+  const totalClicks = rows.reduce((s, r) => s + r.clicks, 0) + 1;
+  const { start, end } = weekRange(week);
+  const days = Array.from({ length: 7 }, (_, d) => {
+    const share = [0.17, 0.18, 0.17, 0.16, 0.14, 0.08, 0.1][d];
+    const impressions = Math.round(totalImp * share);
+    const clicks = Math.round(totalClicks * share);
+    return { keys: [addDays(start, d)], impressions, clicks, ctr: impressions ? clicks / impressions : 0, position: 8.5 - i * 0.1 };
+  });
+  const pages = PAGES.map((p, k) => {
+    const impressions = Math.round((totalImp / PAGES.length) * [1.6, 1.1, 0.9, 1.0, 0.4][k]);
+    const clicks = Math.round((totalClicks / PAGES.length) * [2.0, 1.2, 0.8, 0.9, 0.1][k]);
+    return { keys: [`${SITE}${p}`], impressions, clicks, ctr: impressions ? clicks / impressions : 0, position: [3.1, 6.4, 7.9, 8.2, 19.5][k] };
+  });
+  const meta = { firstIncompleteDate: '2026-12-15' };
+  const queryPages = rows.map((r) => ({ ...r, keys: [r.keys[0], `${SITE}${LANDS[r.keys[0]]}`] }));
+  for (const [dim, list] of [['date', days], ['query', rows], ['page', pages], ['query","page', queryPages]]) {
+    analytics.push({
+      match: { method: 'POST', url: `${API}/sites/${encodeURIComponent(PROPERTY)}/searchAnalytics/query`, body: `"startDate":"${start}","endDate":"${end}","dimensions":["${dim}"]` },
+      status: 200,
+      body: { rows: list, responseAggregationType: dim === 'page' ? 'byPage' : 'byProperty', metadata: meta },
+    });
+  }
+});
+write('search-analytics.json', analytics);
+
+// ── The live site and URL inspection ───────────────────────────────────────────
+const PAGE_STATES = {
+  '/': ['PASS', 'Submitted and indexed'],
+  '/pricing': ['PASS', 'Submitted and indexed'],
+  '/features/word-counts': ['PASS', 'Submitted and indexed'],
+  '/blog/invoice-per-word': ['PASS', 'Submitted and indexed'],
+  '/blog/minimum-fees': ['NEUTRAL', 'Crawled - currently not indexed'],
+  '/about': ['NEUTRAL', 'Discovered - currently not indexed'],
+};
+write('site.json', [
+  { match: { method: 'GET', url: `${SITE}/robots.txt` }, status: 200, body: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap-index.xml\n` },
+  { match: { method: 'GET', url: `${SITE}/sitemap-index.xml` }, status: 200, body: `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${SITE}/sitemap-0.xml</loc></sitemap></sitemapindex>` },
+  {
+    match: { method: 'GET', url: `${SITE}/sitemap-0.xml` },
+    status: 200,
+    body: `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${Object.keys(PAGE_STATES).map((p) => `<url><loc>${SITE}${p}</loc></url>`).join('')}</urlset>`,
+  },
+]);
+// Each page's served HTML: what `gaps` reads of the live site.
+const PAGE_HTML = {
+  '/': ['Wordbill: invoicing for freelance translators', 'Bill a translation job in a minute', 'Wordbill counts the words, applies the rate and sends the invoice.'],
+  '/pricing': ['Pricing | Wordbill', 'One plan, $12 a month', 'Unlimited clients and invoices.'],
+  '/features/word-counts': ['Word counts for .docx, .xliff and .txt | Wordbill', 'Every invoice with its word count', 'Wordbill counts the source words and attaches the count.'],
+  '/blog/invoice-per-word': ['How to invoice per word | Wordbill', 'How to invoice per word', 'Rates, counts and what agencies expect.'],
+  '/blog/minimum-fees': ['Minimum fees for small jobs | Wordbill', 'Minimum fees for small translation jobs', 'When a job is too small for its word count.'],
+  '/about': ['About | Wordbill', 'Made by a translator', null],
+};
+write(
+  'pages.json',
+  Object.entries(PAGE_HTML).map(([p, [t, h, d]]) => ({
+    match: { method: 'GET', url: `${SITE}${p}` },
+    status: 200,
+    body: `<!doctype html><html lang="en"><head><title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}</head><body><header><a href="/">Wordbill</a></header><main><h1>${h}</h1><p>…</p></main></body></html>`,
+  })),
+);
+write(
+  'url-inspection.json',
+  Object.entries(PAGE_STATES).map(([p, [verdict, coverageState]]) => ({
+    match: { method: 'POST', url: 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect', body: `"inspectionUrl":"${SITE}${p}","` },
+    status: 200,
+    body: {
+      inspectionResult: {
+        inspectionResultLink: `https://search.google.com/search-console/inspect?resource_id=${encodeURIComponent(PROPERTY)}`,
+        indexStatusResult: {
+          verdict,
+          coverageState,
+          robotsTxtState: 'ALLOWED',
+          indexingState: 'INDEXING_ALLOWED',
+          pageFetchState: verdict === 'PASS' || coverageState.startsWith('Crawled') ? 'SUCCESSFUL' : 'PAGE_FETCH_STATE_UNSPECIFIED',
+          lastCrawlTime: verdict === 'PASS' || coverageState.startsWith('Crawled') ? '2026-12-12T08:14:00Z' : undefined,
+          googleCanonical: verdict === 'PASS' ? `${SITE}${p}` : undefined,
+          userCanonical: `${SITE}${p}`,
+        },
+      },
+    },
+  })),
+);
+
+// ── The AI assistants ──────────────────────────────────────────────────────────
+const Q = {
+  q01: "What's the best invoicing software for freelance translators?",
+  q02: 'How do I invoice a translation agency per word with a minimum fee?',
+  q03: 'What can I use instead of a spreadsheet to bill translation jobs?',
+  q04: 'How do I attach a word count to a translation invoice?',
+  q05: 'Which invoicing apps count words in .docx and .xliff files?',
+  q06: 'Is Wordbill good for billing translation agencies?',
+};
+// Per question and assistant: the answer's text and the sites it cites.
+const ANSWERS = {
+  q01: {
+    chatgpt: ['Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option.', ['https://ledgerly.example/translators', 'https://wordbill.example/', 'https://translatorsforum.example/t/invoicing-tools']],
+    perplexity: ['Ledgerly and Tallybook are the most often recommended invoicing tools for freelancers; translators on forums also mention spreadsheets.', ['https://ledgerly.example/', 'https://invoicing-reviews.example/best-2026', 'https://translatorsforum.example/t/invoicing-tools']],
+    claude: ['For per-word billing, Wordbill is built for translators: it counts words in .docx and .xliff files and applies each client\'s rate. Ledgerly works if you bill by the hour.', ['https://wordbill.example/features/word-counts', 'https://ledgerly.example/']],
+    gemini: ['Freelance translators often use Ledgerly or Tallybook to send invoices.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/a1', 'ledgerly.example'], ['https://vertexaisearch.cloud.google.com/grounding-api-redirect/a2', 'invoicing-reviews.example']]],
+  },
+  q02: {
+    chatgpt: ['Multiply the source word count by your rate, and if the total is below your minimum fee, bill the minimum. State both on the invoice.', ['https://translatorsforum.example/t/minimum-fees']],
+    perplexity: ['Count the source words, apply the per-word rate, and apply a minimum charge for short jobs. Tools such as WordBill do this automatically.', ['https://wordbill.example/blog/minimum-fees', 'https://translatorsforum.example/t/minimum-fees']],
+    claude: ['Most translators bill words times rate, with a minimum fee for small jobs; agencies expect the word count on the invoice.', ['https://translatorsforum.example/t/minimum-fees', 'https://invoicing-reviews.example/per-word']],
+    gemini: ['Bill per source word and set a minimum fee; Tallybook lets you add a minimum line.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/b1', 'tallybook.example']]],
+  },
+  q03: {
+    chatgpt: ['Invoicing apps such as Ledgerly or Tallybook replace a spreadsheet for most freelancers.', ['https://ledgerly.example/', 'https://tallybook.example/']],
+    perplexity: ['Translators move from spreadsheets to Wordbill or Ledgerly to save the monthly billing evening.', ['https://wordbill.example/', 'https://ledgerly.example/']],
+    claude: ['Ledgerly is a common step up from a spreadsheet.', ['https://ledgerly.example/']],
+    gemini: ['A dedicated invoicing app like Ledgerly replaces spreadsheet templates.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/c1', 'invoicing-reviews.example']]],
+  },
+  q04: {
+    chatgpt: ['Export the word count from your CAT tool as a PDF and attach it, or use an invoicing tool that adds it for you.', ['https://translatorsforum.example/t/word-count-proof']],
+    perplexity: ['Attach the CAT tool\'s analysis report to the invoice email.', ['https://translatorsforum.example/t/word-count-proof']],
+    claude: ['Wordbill attaches the word count to each invoice it sends; otherwise attach your CAT tool\'s report.', ['https://wordbill.example/features/word-counts']],
+    gemini: ['Attach the analysis log from your CAT tool.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/d1', 'translatorsforum.example']]],
+  },
+  q05: {
+    chatgpt: ['Wordbill counts .docx, .xliff and .txt files. General tools like Ledgerly do not count words.', ['https://wordbill.example/features/word-counts']],
+    perplexity: null,
+    claude: ['Few invoicing apps count words themselves; Wordbill reads .docx and .xliff.', ['https://wordbill.example/']],
+    gemini: ['Wordbill and some CAT tools count words in these formats.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/e1', 'wordbill.example']]],
+  },
+  q06: {
+    chatgpt: ['Wordbill is aimed at freelance translators billing agencies per word, at $12 a month.', ['https://wordbill.example/pricing']],
+    perplexity: ['Reviews describe Wordbill as simple and focused on per-word billing.', ['https://wordbill.example/', 'https://invoicing-reviews.example/wordbill']],
+    claude: ['Yes, if you bill per word: Wordbill applies each agency\'s rate and minimum fee.', ['https://wordbill.example/pricing']],
+    gemini: ['Wordbill is designed for per-word invoicing.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/f1', 'wordbill.example']]],
+  },
+};
+
+const title = (u) => new URL(u).hostname;
+const answers = [];
+for (const [id, byAssistant] of Object.entries(ANSWERS)) {
+  const qBody = JSON.stringify(Q[id]).slice(1, -1);
+  for (const [assistant, got] of Object.entries(byAssistant)) {
+    const base = {
+      chatgpt: 'https://api.openai.com/v1/responses',
+      perplexity: 'https://api.perplexity.ai/chat/completions',
+      claude: 'https://api.anthropic.com/v1/messages',
+      gemini: 'https://generativelanguage.googleapis.com/v1beta/models/*',
+    }[assistant];
+    const match = { method: 'POST', url: base, body: qBody };
+    if (!got) {
+      answers.push({ match, status: 500, body: { error: { message: 'Internal server error (fixture)' } } });
+      continue;
+    }
+    const [text, cites] = got;
+    let body;
+    if (assistant === 'chatgpt') {
+      body = {
+        id: `resp_${id}`,
+        output: [
+          { type: 'web_search_call', id: `ws_${id}`, status: 'completed' },
+          { type: 'message', role: 'assistant', content: [{ type: 'output_text', text, annotations: cites.map((u) => ({ type: 'url_citation', url: u, title: title(u), start_index: 0, end_index: 10 })) }] },
+        ],
+      };
+    } else if (assistant === 'perplexity') {
+      body = { id: `pplx_${id}`, choices: [{ index: 0, message: { role: 'assistant', content: text } }], citations: cites, search_results: cites.map((u) => ({ title: title(u), url: u })) };
+    } else if (assistant === 'claude') {
+      body = {
+        id: `msg_${id}`,
+        stop_reason: 'end_turn',
+        content: [
+          { type: 'server_tool_use', id: `srvtoolu_${id}`, name: 'web_search', input: { query: Q[id] } },
+          { type: 'web_search_tool_result', tool_use_id: `srvtoolu_${id}`, content: cites.map((u) => ({ type: 'web_search_result', url: u, title: title(u) })) },
+          { type: 'text', text, citations: cites.map((u) => ({ type: 'web_search_result_location', url: u, title: title(u), cited_text: text.slice(0, 40) })) },
+        ],
+      };
+    } else {
+      body = { candidates: [{ content: { role: 'model', parts: [{ text }] }, groundingMetadata: { webSearchQueries: [Q[id]], groundingChunks: cites.map(([uri, t]) => ({ web: { uri, title: t } })) } }] };
+    }
+    answers.push({ match, status: 200, body });
+  }
+}
+write('assistants.json', answers);
+console.log(`wrote ${out}`);

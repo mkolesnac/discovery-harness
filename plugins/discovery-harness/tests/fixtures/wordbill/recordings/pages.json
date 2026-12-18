@@ -1,0 +1,50 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Wordbill: invoicing for freelance translators</title><meta name=\"description\" content=\"Wordbill counts the words, applies the rate and sends the invoice.\"></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>Bill a translation job in a minute</h1><p>…</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/pricing"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Pricing | Wordbill</title><meta name=\"description\" content=\"Unlimited clients and invoices.\"></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>One plan, $12 a month</h1><p>…</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/features/word-counts"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Word counts for .docx, .xliff and .txt | Wordbill</title><meta name=\"description\" content=\"Wordbill counts the source words and attaches the count.\"></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>Every invoice with its word count</h1><p>…</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/blog/invoice-per-word"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>How to invoice per word | Wordbill</title><meta name=\"description\" content=\"Rates, counts and what agencies expect.\"></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>How to invoice per word</h1><p>…</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/blog/minimum-fees"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Minimum fees for small jobs | Wordbill</title><meta name=\"description\" content=\"When a job is too small for its word count.\"></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>Minimum fees for small translation jobs</h1><p>…</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/about"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>About | Wordbill</title></head><body><header><a href=\"/\">Wordbill</a></header><main><h1>Made by a translator</h1><p>…</p></main></body></html>"
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/robots.txt"
+    },
+    "status": 200,
+    "body": "User-agent: *\nAllow: /\n\nSitemap: https://wordbill.example/sitemap-index.xml\n"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/sitemap-index.xml"
+    },
+    "status": 200,
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><sitemapindex xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><sitemap><loc>https://wordbill.example/sitemap-0.xml</loc></sitemap></sitemapindex>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/sitemap-0.xml"
+    },
+    "status": 200,
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>https://wordbill.example/</loc></url><url><loc>https://wordbill.example/pricing</loc></url><url><loc>https://wordbill.example/features/word-counts</loc></url><url><loc>https://wordbill.example/blog/invoice-per-word</loc></url><url><loc>https://wordbill.example/blog/minimum-fees</loc></url><url><loc>https://wordbill.example/about</loc></url></urlset>"
+  }
+]

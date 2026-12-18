@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/mkolesnac/discovery-harness/schema/discovery-harness.schema.json",
+  "title": "discovery-harness settings",
+  "description": "discovery-harness.json at the project root, written by `discovery-harness setup`. docs/settings.md describes every key.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "productRecord",
+    "siteRoot",
+    "siteUrl",
+    "searchConsole",
+    "product",
+    "language",
+    "market",
+    "assistants",
+    "questions",
+    "competitors"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "const": 1
+    },
+    "productRecord": {
+      "description": "The product record, relative to the project root: what the product does and for whom, which the buyer questions and the briefs rest on.",
+      "type": "string",
+      "minLength": 1
+    },
+    "siteRoot": {
+      "description": "The folder that holds the site's source, relative to the project root, whose pages and commits the plugin reads; null for none.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "siteUrl": {
+      "description": "The site's public address, with its scheme; null while the site has none.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https?://[^/\\s]+/?$"
+    },
+    "searchConsole": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "property"
+      ],
+      "properties": {
+        "property": {
+          "description": "The Search Console property: sc-domain:<domain> or a URL prefix; null while the site is not in Search Console.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^(sc-domain:[a-z0-9.-]+|https?://\\S+/)$"
+        }
+      }
+    },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "aliases",
+        "domains"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "domains": {
+          "description": "Domains that are the product's own (its site, its app): a cited source on one of them cites the product.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+          }
+        }
+      }
+    },
+    "language": {
+      "description": "The language buyers ask in (ISO 639-1): the one the site's pages declare, or the owner's answer.",
+      "type": "string",
+      "pattern": "^[a-z]{2}$"
+    },
+    "market": {
+      "description": "The country buyers ask from (ISO 3166-1 alpha-2), from the product record's buyers, which the assistants' web search is told; null for none.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[A-Z]{2}$"
+    },
+    "assistants": {
+      "description": "The assistants the AI check asks.",
+      "type": "array",
+      "items": {
+        "enum": [
+          "chatgpt",
+          "perplexity",
+          "claude",
+          "gemini"
+        ]
+      }
+    },
+    "questions": {
+      "description": "The question set's path, relative to the project root.",
+      "type": "string",
+      "minLength": 1
+    },
+    "competitors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "domain": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$"
+          }
+        }
+      }
+    }
+  }
+}

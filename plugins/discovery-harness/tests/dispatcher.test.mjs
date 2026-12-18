@@ -1,0 +1,190 @@
+/**
+ * The dispatcher and its built-ins: routing, help, a tool's --help, config show,
+ * docs path, doctor (which makes the key file), and setup (what it settles, what it
+ * asks, what it writes).
+ */
+import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { afterAll, describe, expect, test } from 'vitest';
+
+import { route, toolHeader } from '../lib/cli.mjs';
+import { decide, findSiteRoots, htmlLang, parseSets, sourceLanguage } from '../lib/setup.mjs';
+import { TOOLS } from '../lib/tools.mjs';
+import { PLUGIN_ROOT, cleanup, git, makeProject, run, tempDir } from './helpers.mjs';
+
+afterAll(cleanup);
+
+describe('routing', () => {
+  test('help, built-ins, tools, a tool\'s help, unknown', () => {
+    expect(route([])).toEqual({ kind: 'help', exitCode: 2 });
+    expect(route(['help'])).toEqual({ kind: 'help', exitCode: 0 });
+    expect(route(['doctor'])).toMatchObject({ kind: 'builtin', command: 'doctor' });
+    expect(route(['report', '--json'])).toMatchObject({ kind: 'tool', args: ['--json'] });
+    expect(route(['report', '--help'])).toMatchObject({ kind: 'toolHelp' });
+    expect(route(['nope'])).toEqual({ kind: 'unknown', name: 'nope' });
+  });
+
+  test('every tool row has its program, its usage in the header, and a test beside it', () => {
+    for (const t of TOOLS) {
+      const file = join(PLUGIN_ROOT, t.path);
+      expect(existsSync(file), t.path).toBe(true);
+      expect(toolHeader(readFileSync(file, 'utf8')), t.name).toMatch(new RegExp(`discovery-harness ${t.name}`));
+      expect(existsSync(file.replace(/\.mjs$/, '.test.mjs')), `${t.name} test`).toBe(true);
+    }
+  });
+
+  test('help lists every tool; an unknown command fails with 2', () => {
+    const h = run(['help']);
+    expect(h.status).toBe(0);
+    for (const t of TOOLS) expect(h.stdout).toContain(`  ${t.name}`);
+    const u = run(['nope']);
+    expect(u.status).toBe(2);
+    expect(u.stderr).toMatch(/unknown command "nope"/);
+  });
+
+  test("a tool's --help prints its header", () => {
+    expect(run(['history', '--help']).stdout).toMatch(/^history — what the weekly run has to do/);
+  });
+});
+
+describe('built-ins in the fixture', () => {
+  test('config show resolves the settings, without a secret, and has git ignore the state folder', () => {
+    const { dir, env } = makeProject();
+    const r = run(['config', 'show', '--json'], { cwd: dir, env });
+    expect(r.status).toBe(0);
+    const c = JSON.parse(r.stdout);
+    expect(c).toMatchObject({ productRecord: 'discovery/product.md', siteRoot: 'site', keysSet: { chatgpt: true, perplexity: true, claude: true, gemini: true }, searchConsoleKey: { state: 'ok' } });
+    expect(JSON.stringify(c)).not.toContain('test-openai');
+    expect(readFileSync(join(dir, '.git', 'info', 'exclude'), 'utf8')).toContain('/.discovery-harness/');
+  });
+
+  test('config show without settings: exit 3, pointing at the skill', () => {
+    const { dir, env } = makeProject({ settings: false });
+    const r = run(['config', 'show'], { cwd: dir, env });
+    expect(r.status).toBe(3);
+    expect(r.stderr).toMatch(/\/discovery-harness:weekly sets it up/);
+  });
+
+  test('config show without a product record warns and goes on', () => {
+    const { dir, env } = makeProject();
+    rmSync(join(dir, 'discovery', 'product.md'));
+    const r = run(['config', 'show'], { cwd: dir, env });
+    expect(r.status).toBe(0);
+    expect(r.stderr).toMatch(/warning: there is no product record yet/);
+  });
+
+  test('docs path', () => {
+    expect(run(['docs', 'path', 'weekly']).stdout.trim()).toBe(join(PLUGIN_ROOT, 'docs', 'weekly.md'));
+    expect(run(['docs', 'path', '../x']).status).toBe(2);
+  });
+
+  test('doctor makes the key file, private, and the keys in it reach the tools', () => {
+    const { dir, env, ctx } = makeProject({ keys: false, searchConsole: false });
+    const r = run(['doctor'], { cwd: dir, env });
+    expect(r.status).toBe(0);
+    const keys = join(ctx.userStateDir, 'keys.env');
+    expect(statSync(keys).mode & 0o777).toBe(0o600);
+    expect(r.stdout).toMatch(/LESS {2}key GEMINI_API_KEY +Gemini is left out of the AI check/);
+    expect(r.stdout).toMatch(/LESS {2}search console +no Search Console key file/);
+    writeFileSync(keys, 'GEMINI_API_KEY=from-file\n');
+    expect(run(['doctor'], { cwd: dir, env }).stdout).toMatch(/ok {4}key GEMINI_API_KEY +Gemini is checked \(key from the keys file\)/);
+    expect(JSON.parse(run(['config', 'show', '--json'], { cwd: dir, env }).stdout).keysSet.gemini).toBe(true);
+  });
+
+  test('doctor outside a repository fails on the settings line', () => {
+    const r = run(['doctor'], { cwd: tempDir(), env: { PATH: process.env.PATH, HOME: tempDir() } });
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/MISS {2}settings +not inside a git repository/);
+  });
+});
+
+describe('setup', () => {
+  test('--set values', () => {
+    expect(parseSets(['aliases=A, B', 'competitors=Ledgerly=www.Ledgerly.example;Tallybook', 'siteUrl=https://x.example/'])).toEqual({
+      aliases: ['A', 'B'],
+      competitors: [{ name: 'Ledgerly', domain: 'ledgerly.example' }, { name: 'Tallybook', domain: null }],
+      siteUrl: 'https://x.example',
+    });
+    expect(() => parseSets(['colour=red'])).toThrow(/unknown key "colour"/);
+  });
+
+  test('what it cannot settle it asks, with the options found', () => {
+    const { ask } = decide({
+      current: null,
+      recordText: '### A\nMarket: cz.\n### B\nMarket: uk.\n',
+      siteRoots: ['site', 'docs-site'],
+      properties: [{ property: 'sc-domain:a.example', permission: 'siteOwner' }, { property: 'https://b.example/', permission: 'siteFullUser' }],
+      keys: {},
+      sets: {},
+    });
+    expect(ask.map((a) => [a.key, a.options])).toEqual([
+      ['siteRoot', ['site', 'docs-site']],
+      ['property', ['sc-domain:a.example', 'https://b.example/']],
+      ['product', []],
+      ['language', []],
+      ['market', ['CZ', 'GB']],
+    ]);
+  });
+
+  test('a site not live yet: no address, no property, nothing asked about them', () => {
+    const { settings, ask } = decide({ current: null, recordText: '# What Wordbill does\n## Who buys it\n### A\n- Market: cz.\n', siteRoots: ['web'], detectedLanguage: 'cs', properties: null, keys: { claude: true }, sets: {} });
+    expect(ask).toEqual([]);
+    expect(settings).toMatchObject({ siteRoot: 'web', siteUrl: null, searchConsole: { property: null }, language: 'cs', market: 'CZ', assistants: ['claude'], product: { name: 'Wordbill', domains: [] } });
+  });
+
+  test('the site folder and its language are found in the repository', () => {
+    const { dir } = makeProject();
+    expect(findSiteRoots(dir)).toEqual([]);
+    writeFileSync(join(dir, 'site', 'astro.config.mjs'), 'export default {};\n');
+    expect(findSiteRoots(dir)).toEqual(['site']);
+    expect(sourceLanguage(join(dir, 'site'))).toBe('en');
+    expect(htmlLang('<html class="x" lang="cs-CZ">')).toBe('cs');
+  });
+
+  test('a first setup in the fixture writes the settings from what it reads', () => {
+    const { dir, env } = makeProject({ settings: false });
+    delete env.PERPLEXITY_API_KEY;
+    writeFileSync(join(dir, 'site', 'astro.config.mjs'), 'export default {};\n');
+    const dry = JSON.parse(run(['setup', '--dry-run', '--json'], { cwd: dir, env }).stdout);
+    expect(dry.ask).toEqual([]);
+    expect(dry.settings).toEqual({
+      version: 1,
+      productRecord: 'discovery/product.md',
+      siteRoot: 'site',
+      siteUrl: 'https://wordbill.example',
+      searchConsole: { property: 'sc-domain:wordbill.example' },
+      product: { name: 'Wordbill', aliases: [], domains: ['wordbill.example'] },
+      language: 'en',
+      market: 'US',
+      assistants: ['chatgpt', 'claude', 'gemini'],
+      questions: 'discovery/questions.md',
+      competitors: [],
+    });
+    const r = run(['setup', '--yes', '--set', 'competitors=Ledgerly=ledgerly.example'], { cwd: dir, env });
+    expect(r.status).toBe(0);
+    expect(JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8')).competitors).toEqual([{ name: 'Ledgerly', domain: 'ledgerly.example' }]);
+    expect(git(['status', '--porcelain'], dir).split('\n').sort()).toEqual(['?? discovery-harness.json', '?? site/astro.config.mjs']);
+  });
+
+  test('without Search Console it writes a site not live yet, and the address can come later', () => {
+    const { dir, env } = makeProject({ settings: false, searchConsole: false });
+    const r = run(['setup', '--yes'], { cwd: dir, env });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/language: nothing says which language the buyers ask in/);
+    expect(run(['setup', '--yes', '--set', 'language=en'], { cwd: dir, env }).status).toBe(0);
+    let s = JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8'));
+    expect(s).toMatchObject({ siteUrl: null, searchConsole: { property: null }, siteRoot: null, language: 'en', market: 'US' });
+    expect(run(['setup', '--yes', '--set', 'property=sc-domain:wordbill.example'], { cwd: dir, env }).status).toBe(0);
+    s = JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8'));
+    expect(s).toMatchObject({ siteUrl: 'https://wordbill.example', searchConsole: { property: 'sc-domain:wordbill.example' }, product: { domains: ['wordbill.example'] } });
+  });
+
+  test('a rerun keeps what was answered before', () => {
+    const { dir, env } = makeProject();
+    expect(run(['setup', '--yes'], { cwd: dir, env }).status).toBe(0);
+    const s = JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8'));
+    expect(s.product.aliases).toEqual(['WordBill']);
+    expect(s.competitors.map((c) => c.name)).toEqual(['Ledgerly', 'Tallybook']);
+  });
+});

@@ -1,0 +1,936 @@
+[
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "What's the best invoicing software for freelance translators?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q01",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q01",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://ledgerly.example/translators",
+                  "title": "ledgerly.example",
+                  "start_index": 0,
+                  "end_index": 10
+                },
+                {
+                  "type": "url_citation",
+                  "url": "https://wordbill.example/",
+                  "title": "wordbill.example",
+                  "start_index": 0,
+                  "end_index": 10
+                },
+                {
+                  "type": "url_citation",
+                  "url": "https://translatorsforum.example/t/invoicing-tools",
+                  "title": "translatorsforum.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "What's the best invoicing software for freelance translators?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q01",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Ledgerly and Tallybook are the most often recommended invoicing tools for freelancers; translators on forums also mention spreadsheets."
+          }
+        }
+      ],
+      "citations": [
+        "https://ledgerly.example/",
+        "https://invoicing-reviews.example/best-2026",
+        "https://translatorsforum.example/t/invoicing-tools"
+      ],
+      "search_results": [
+        {
+          "title": "ledgerly.example",
+          "url": "https://ledgerly.example/"
+        },
+        {
+          "title": "invoicing-reviews.example",
+          "url": "https://invoicing-reviews.example/best-2026"
+        },
+        {
+          "title": "translatorsforum.example",
+          "url": "https://translatorsforum.example/t/invoicing-tools"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "What's the best invoicing software for freelance translators?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q01",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q01",
+          "name": "web_search",
+          "input": {
+            "query": "What's the best invoicing software for freelance translators?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q01",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example"
+            },
+            {
+              "type": "web_search_result",
+              "url": "https://ledgerly.example/",
+              "title": "ledgerly.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For per-word billing, Wordbill is built for translators: it counts words in .docx and .xliff files and applies each client's rate. Ledgerly works if you bill by the hour.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example",
+              "cited_text": "For per-word billing, Wordbill is built "
+            },
+            {
+              "type": "web_search_result_location",
+              "url": "https://ledgerly.example/",
+              "title": "ledgerly.example",
+              "cited_text": "For per-word billing, Wordbill is built "
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "What's the best invoicing software for freelance translators?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Freelance translators often use Ledgerly or Tallybook to send invoices."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "What's the best invoicing software for freelance translators?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/a1",
+                  "title": "ledgerly.example"
+                }
+              },
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/a2",
+                  "title": "invoicing-reviews.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "How do I invoice a translation agency per word with a minimum fee?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q02",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q02",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Multiply the source word count by your rate, and if the total is below your minimum fee, bill the minimum. State both on the invoice.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://translatorsforum.example/t/minimum-fees",
+                  "title": "translatorsforum.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "How do I invoice a translation agency per word with a minimum fee?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q02",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Count the source words, apply the per-word rate, and apply a minimum charge for short jobs. Tools such as WordBill do this automatically."
+          }
+        }
+      ],
+      "citations": [
+        "https://wordbill.example/blog/minimum-fees",
+        "https://translatorsforum.example/t/minimum-fees"
+      ],
+      "search_results": [
+        {
+          "title": "wordbill.example",
+          "url": "https://wordbill.example/blog/minimum-fees"
+        },
+        {
+          "title": "translatorsforum.example",
+          "url": "https://translatorsforum.example/t/minimum-fees"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "How do I invoice a translation agency per word with a minimum fee?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q02",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q02",
+          "name": "web_search",
+          "input": {
+            "query": "How do I invoice a translation agency per word with a minimum fee?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q02",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://translatorsforum.example/t/minimum-fees",
+              "title": "translatorsforum.example"
+            },
+            {
+              "type": "web_search_result",
+              "url": "https://invoicing-reviews.example/per-word",
+              "title": "invoicing-reviews.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Most translators bill words times rate, with a minimum fee for small jobs; agencies expect the word count on the invoice.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://translatorsforum.example/t/minimum-fees",
+              "title": "translatorsforum.example",
+              "cited_text": "Most translators bill words times rate, "
+            },
+            {
+              "type": "web_search_result_location",
+              "url": "https://invoicing-reviews.example/per-word",
+              "title": "invoicing-reviews.example",
+              "cited_text": "Most translators bill words times rate, "
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "How do I invoice a translation agency per word with a minimum fee?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Bill per source word and set a minimum fee; Tallybook lets you add a minimum line."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "How do I invoice a translation agency per word with a minimum fee?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/b1",
+                  "title": "tallybook.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "What can I use instead of a spreadsheet to bill translation jobs?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q03",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q03",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Invoicing apps such as Ledgerly or Tallybook replace a spreadsheet for most freelancers.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://ledgerly.example/",
+                  "title": "ledgerly.example",
+                  "start_index": 0,
+                  "end_index": 10
+                },
+                {
+                  "type": "url_citation",
+                  "url": "https://tallybook.example/",
+                  "title": "tallybook.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "What can I use instead of a spreadsheet to bill translation jobs?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q03",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Translators move from spreadsheets to Wordbill or Ledgerly to save the monthly billing evening."
+          }
+        }
+      ],
+      "citations": [
+        "https://wordbill.example/",
+        "https://ledgerly.example/"
+      ],
+      "search_results": [
+        {
+          "title": "wordbill.example",
+          "url": "https://wordbill.example/"
+        },
+        {
+          "title": "ledgerly.example",
+          "url": "https://ledgerly.example/"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "What can I use instead of a spreadsheet to bill translation jobs?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q03",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q03",
+          "name": "web_search",
+          "input": {
+            "query": "What can I use instead of a spreadsheet to bill translation jobs?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q03",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://ledgerly.example/",
+              "title": "ledgerly.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Ledgerly is a common step up from a spreadsheet.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://ledgerly.example/",
+              "title": "ledgerly.example",
+              "cited_text": "Ledgerly is a common step up from a spre"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "What can I use instead of a spreadsheet to bill translation jobs?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "A dedicated invoicing app like Ledgerly replaces spreadsheet templates."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "What can I use instead of a spreadsheet to bill translation jobs?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/c1",
+                  "title": "invoicing-reviews.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "How do I attach a word count to a translation invoice?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q04",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q04",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Export the word count from your CAT tool as a PDF and attach it, or use an invoicing tool that adds it for you.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://translatorsforum.example/t/word-count-proof",
+                  "title": "translatorsforum.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "How do I attach a word count to a translation invoice?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q04",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Attach the CAT tool's analysis report to the invoice email."
+          }
+        }
+      ],
+      "citations": [
+        "https://translatorsforum.example/t/word-count-proof"
+      ],
+      "search_results": [
+        {
+          "title": "translatorsforum.example",
+          "url": "https://translatorsforum.example/t/word-count-proof"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "How do I attach a word count to a translation invoice?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q04",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q04",
+          "name": "web_search",
+          "input": {
+            "query": "How do I attach a word count to a translation invoice?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q04",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Wordbill attaches the word count to each invoice it sends; otherwise attach your CAT tool's report.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example",
+              "cited_text": "Wordbill attaches the word count to each"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "How do I attach a word count to a translation invoice?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Attach the analysis log from your CAT tool."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "How do I attach a word count to a translation invoice?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/d1",
+                  "title": "translatorsforum.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "Which invoicing apps count words in .docx and .xliff files?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q05",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q05",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Wordbill counts .docx, .xliff and .txt files. General tools like Ledgerly do not count words.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://wordbill.example/features/word-counts",
+                  "title": "wordbill.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "Which invoicing apps count words in .docx and .xliff files?"
+    },
+    "status": 500,
+    "body": {
+      "error": {
+        "message": "Internal server error (fixture)"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "Which invoicing apps count words in .docx and .xliff files?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q05",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q05",
+          "name": "web_search",
+          "input": {
+            "query": "Which invoicing apps count words in .docx and .xliff files?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q05",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/",
+              "title": "wordbill.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Few invoicing apps count words themselves; Wordbill reads .docx and .xliff.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/",
+              "title": "wordbill.example",
+              "cited_text": "Few invoicing apps count words themselve"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "Which invoicing apps count words in .docx and .xliff files?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Wordbill and some CAT tools count words in these formats."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "Which invoicing apps count words in .docx and .xliff files?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/e1",
+                  "title": "wordbill.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "Is Wordbill good for billing translation agencies?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q06",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q06",
+          "status": "completed"
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Wordbill is aimed at freelance translators billing agencies per word, at $12 a month.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://wordbill.example/pricing",
+                  "title": "wordbill.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "Is Wordbill good for billing translation agencies?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q06",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Reviews describe Wordbill as simple and focused on per-word billing."
+          }
+        }
+      ],
+      "citations": [
+        "https://wordbill.example/",
+        "https://invoicing-reviews.example/wordbill"
+      ],
+      "search_results": [
+        {
+          "title": "wordbill.example",
+          "url": "https://wordbill.example/"
+        },
+        {
+          "title": "invoicing-reviews.example",
+          "url": "https://invoicing-reviews.example/wordbill"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "Is Wordbill good for billing translation agencies?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q06",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q06",
+          "name": "web_search",
+          "input": {
+            "query": "Is Wordbill good for billing translation agencies?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q06",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/pricing",
+              "title": "wordbill.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Yes, if you bill per word: Wordbill applies each agency's rate and minimum fee.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/pricing",
+              "title": "wordbill.example",
+              "cited_text": "Yes, if you bill per word: Wordbill appl"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "Is Wordbill good for billing translation agencies?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Wordbill is designed for per-word invoicing."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "Is Wordbill good for billing translation agencies?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/f1",
+                  "title": "wordbill.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+]

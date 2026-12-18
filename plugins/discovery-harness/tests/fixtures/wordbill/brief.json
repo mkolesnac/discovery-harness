@@ -1,0 +1,22 @@
+{
+  "question": "How do I invoice a translation agency per word with a minimum fee?",
+  "questionId": "q02",
+  "buyer": "The freelance translator",
+  "route": "/blog/per-word-minimum-fee",
+  "searches": [
+    { "query": "how to invoice a translation agency", "impressions": 137, "page": "https://wordbill.example/", "position": 11.2 }
+  ],
+  "claims": [
+    { "text": "Multiply the source word count by the client's per-word rate.", "fact": "In one paragraph" },
+    { "text": "Agencies expect the word count on the invoice.", "source": { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17" } }
+  ],
+  "unique": [
+    { "text": "Wordbill applies each client's per-word rate and minimum fee.", "fact": "What it does" }
+  ],
+  "mustNot": [
+    { "text": "It does not translate anything.", "fact": "What it never does" }
+  ],
+  "links": { "to": ["/features/word-counts"], "from": ["/blog/invoice-per-word"] },
+  "title": "Invoice an agency per word, with a minimum fee",
+  "description": "What to bill when a job is small, and what to attach."
+}

@@ -1,0 +1,9 @@
+{
+  "name": "discovery-harness",
+  "description": "Makes a product's marketing site easy for people and AI assistants to find and cite: a weekly measurement of Google Search Console data and of AI assistants' answers to buyer questions, with a report, and the pages buyers look for, written from a checked brief and left on a branch, behind the discovery-harness dispatcher and one skill, weekly. Works with any site, however it is built.",
+  "author": {
+    "name": "discovery-harness maintainers"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/mkolesnac/discovery-harness"
+}

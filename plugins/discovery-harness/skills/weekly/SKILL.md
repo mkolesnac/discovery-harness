@@ -1,0 +1,41 @@
+---
+name: weekly
+description: "Use when the owner of a product's marketing site wants to know how people and AI assistants find it: how often Google shows the site and for which searches, which pages Google has not indexed and why, and whether ChatGPT, Perplexity, Claude and Gemini name the product when a buyer asks them. Typed with nothing after it, once a week or from a scheduled task: the first time it sets discovery-harness up (the product record, Search Console, the AI keys, the buyer questions) and takes a baseline; every later time it measures what is due, suggests pages worth adding, and writes the week's report. Also when the owner asks to set discovery-harness up, to see this week's report, to change the buyer questions, to watch other competitors, or to write a suggested page (a checked brief and a draft of the page, on a branch). Not for changing the site's pages, titles or design."
+argument-hint: ""
+---
+
+# /discovery-harness:weekly
+
+Measure how the product's site is found, in Google and in AI assistants' answers, and
+report it to the owner in plain words: what changed since last week and since the
+baseline, and whether anything needs them. The first run sets everything up. Every later
+run asks the owner nothing unless something broke.
+
+The procedure is the plugin's doc `weekly`. Get its path and read it whole before the
+first command:
+
+```
+discovery-harness docs path weekly
+```
+
+Then follow it from its first step. It names every command it runs; every command is
+`discovery-harness <command>`, never a path into the plugin. The settings file, the
+history and the secrets are described in the doc `settings`
+(`discovery-harness docs path settings`), which the procedure points to where needed.
+
+Rules that hold throughout:
+
+- **The owner runs this skill; Claude runs the commands.** Never hand the owner a
+  command to type. Ask the owner with AskUserQuestion, and only what the code, the
+  records and the history cannot answer.
+- **Never read or print a secret.** The key file and the Search Console key file are
+  the owner's to fill; `discovery-harness doctor` says whether each is set. Never ask
+  for a key in the conversation.
+- **Nothing is published.** A page the owner chose is left on a branch for them to
+  merge. The skill never edits the site's existing pages, titles, structured data or
+  sitemap; those belong to whatever builds the site.
+- **Every claim traces to a fact or a dated source.** No invented number, statistic,
+  review or quote; no page without something only this product can say; two pages a
+  week at most. `brief write` and `brief-check` hold every brief and page to it.
+- **Write to the owner in plain language**: what it means for them first, internal
+  names only in parentheses, and no paths or commands unless they act on them.

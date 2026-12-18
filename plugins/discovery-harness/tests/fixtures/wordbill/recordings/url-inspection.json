@@ -1,0 +1,137 @@
+[
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "SUCCESSFUL",
+          "lastCrawlTime": "2026-12-12T08:14:00Z",
+          "googleCanonical": "https://wordbill.example/",
+          "userCanonical": "https://wordbill.example/"
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/pricing\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "SUCCESSFUL",
+          "lastCrawlTime": "2026-12-12T08:14:00Z",
+          "googleCanonical": "https://wordbill.example/pricing",
+          "userCanonical": "https://wordbill.example/pricing"
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/features/word-counts\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "SUCCESSFUL",
+          "lastCrawlTime": "2026-12-12T08:14:00Z",
+          "googleCanonical": "https://wordbill.example/features/word-counts",
+          "userCanonical": "https://wordbill.example/features/word-counts"
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/blog/invoice-per-word\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "SUCCESSFUL",
+          "lastCrawlTime": "2026-12-12T08:14:00Z",
+          "googleCanonical": "https://wordbill.example/blog/invoice-per-word",
+          "userCanonical": "https://wordbill.example/blog/invoice-per-word"
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/blog/minimum-fees\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "NEUTRAL",
+          "coverageState": "Crawled - currently not indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "SUCCESSFUL",
+          "lastCrawlTime": "2026-12-12T08:14:00Z",
+          "userCanonical": "https://wordbill.example/blog/minimum-fees"
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://searchconsole.googleapis.com/v1/urlInspection/index:inspect",
+      "body": "\"inspectionUrl\":\"https://wordbill.example/about\",\""
+    },
+    "status": 200,
+    "body": {
+      "inspectionResult": {
+        "inspectionResultLink": "https://search.google.com/search-console/inspect?resource_id=sc-domain%3Awordbill.example",
+        "indexStatusResult": {
+          "verdict": "NEUTRAL",
+          "coverageState": "Discovered - currently not indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "pageFetchState": "PAGE_FETCH_STATE_UNSPECIFIED",
+          "userCanonical": "https://wordbill.example/about"
+        }
+      }
+    }
+  }
+]

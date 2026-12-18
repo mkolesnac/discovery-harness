@@ -1,0 +1,270 @@
+/**
+ * `discovery-harness setup`: works out the settings file, discovery-harness.json, from
+ * what it can read, and writes it.
+ *
+ *   discovery-harness setup --dry-run [--json] [--set <key>=<value>]…
+ *       what it detected, and what it could not settle and must ask (one entry each,
+ *       with the options it found); writes nothing
+ *   discovery-harness setup --yes [--set <key>=<value>]…
+ *       writes the file; fails, naming them, while anything is unsettled
+ *
+ * The keys `--set` takes: siteRoot (the folder holding the site's source, empty for
+ * none), property (the Search Console property; empty for none yet), siteUrl (empty while
+ * the site has no public address), aliases and domains (comma-separated), language
+ * (ISO 639-1), market (a country code, empty for none), competitors (`Name=domain` items,
+ * `;`-separated; a name alone where the product has no site of its own; empty for none),
+ * assistants (comma-separated). A value given wins over one detected, and one detected
+ * over the file as it stands.
+ *
+ * What it reads: the product record (lib/product.mjs) for the product's name and its
+ * buyers' market; the repository for a folder holding a site (a web framework's config
+ * file) and the language its pages declare (`<html lang>`), or the live homepage's; the
+ * properties the service account sees in Search Console (where its key file is in
+ * place); and which assistants have a key. A site with no public address and no Search
+ * Console property yet is settled as such: the AI check needs neither.
+ *
+ * Exit 0 written or printed · 1 something unsettled or a read failed · 2 used wrongly.
+ */
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+
+import { client, propertyUrl } from './apis/searchConsole.mjs';
+import { checkSettingsValue, keysSet, loadSchema, readSettings } from './config.mjs';
+import { ASSISTANTS, DEFAULTS } from './defaults.mjs';
+import { HarnessError, UsageError } from './errors.mjs';
+import { searchConsoleKeyStatus } from './keys.mjs';
+import { request } from './net.mjs';
+import { excludeStateDir, projectContext } from './projectRoot.mjs';
+import { buyersIn, productName } from './records.mjs';
+import { parseFlags } from './tool.mjs';
+
+const SET_KEYS = ['siteRoot', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
+
+/** `--set` values parsed into setting values. */
+export function parseSets(list = []) {
+  const out = {};
+  for (const item of list) {
+    const eq = item.indexOf('=');
+    if (eq < 1) throw new UsageError(`--set takes <key>=<value> (got "${item}")`);
+    const key = item.slice(0, eq);
+    const value = item.slice(eq + 1).trim();
+    if (!SET_KEYS.includes(key)) throw new UsageError(`--set: unknown key "${key}" (${SET_KEYS.join(', ')})`);
+    if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    else if (key === 'domains') out.domains = value ? value.split(',').map((s) => s.trim().toLowerCase().replace(/^www\./, '')).filter(Boolean) : [];
+    else if (key === 'competitors') {
+      out.competitors = value
+        ? value.split(';').map((c) => {
+            const [name, domain] = c.split('=').map((s) => s.trim());
+            return { name, domain: domain ? domain.toLowerCase().replace(/^www\./, '') : null };
+          })
+        : [];
+    } else if (key === 'siteUrl') out.siteUrl = value.replace(/\/+$/, '');
+    else if (key === 'language') out.language = value.toLowerCase();
+    else out[key] = value;
+  }
+  return out;
+}
+
+/** A buyer's market as a country code: `cz` → `CZ`, `uk` → `GB`. */
+export function countryOf(market) {
+  if (!market) return null;
+  const m = market.toUpperCase();
+  return m === 'UK' ? 'GB' : m;
+}
+
+const domainOfUrl = (url) => {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * The settings from what was found: { settings, ask: [{ key, why, options }] }. Pure:
+ * the arguments carry what the reads returned. A site with no public address yet, or not
+ * in Search Console yet, is settled as null: the AI check runs without it.
+ */
+export function decide({ current, recordText, siteRoots = [], detectedLanguage = null, properties, keys, sets }) {
+  const ask = [];
+  const has = (k) => Object.prototype.hasOwnProperty.call(sets, k);
+  const productRecord = current?.productRecord ?? DEFAULTS.productPath;
+
+  let siteRoot = has('siteRoot') ? sets.siteRoot || null : current && 'siteRoot' in current ? current.siteRoot : null;
+  if (!has('siteRoot') && !(current && 'siteRoot' in current)) {
+    if (siteRoots.length === 1) siteRoot = siteRoots[0];
+    else if (siteRoots.length > 1) ask.push({ key: 'siteRoot', why: 'several folders hold a website; which one is the product\'s site?', options: siteRoots });
+  }
+
+  let property = has('property') ? sets.property || null : null;
+  if (!has('property')) {
+    if (properties) {
+      const usable = properties.filter((p) => p.permission !== 'siteUnverifiedUser').map((p) => p.property);
+      if (current?.searchConsole?.property && usable.includes(current.searchConsole.property)) property = current.searchConsole.property;
+      else if (usable.length === 1) property = usable[0];
+      else if (usable.length > 1) ask.push({ key: 'property', why: 'the service account sees several Search Console properties', options: usable });
+    } else property = current?.searchConsole?.property ?? null;
+  }
+
+  const siteUrl = has('siteUrl') ? sets.siteUrl || null : property ? propertyUrl(property).replace(/\/+$/, '') : current?.siteUrl ?? null;
+
+  const name = productName(recordText);
+  if (!name) ask.push({ key: 'product', why: `there is no product record yet (${productRecord}): the weekly run drafts it with the owner (discovery-harness product write)`, options: [] });
+  const domains = [...new Set([...(sets.domains ?? current?.product?.domains ?? []), ...(siteUrl ? [domainOfUrl(siteUrl)] : [])].filter(Boolean))];
+
+  const language = sets.language ?? current?.language ?? detectedLanguage ?? null;
+  if (!language) ask.push({ key: 'language', why: 'nothing says which language the buyers ask in', options: [] });
+  let market = has('market') ? countryOf(sets.market) : null;
+  if (!has('market')) {
+    const markets = [...new Set(buyersIn(recordText).map((c) => c.market).filter(Boolean))];
+    if (current && 'market' in current) market = current.market;
+    else if (markets.length === 1) market = countryOf(markets[0]);
+    else if (markets.length > 1) ask.push({ key: 'market', why: 'the product record names buyers in several markets; which country do the buyers asked about live in?', options: markets.map(countryOf) });
+  }
+
+  const assistants = sets.assistants ?? Object.keys(ASSISTANTS).filter((a) => keys[a]);
+  return {
+    settings: {
+      version: 1,
+      productRecord,
+      siteRoot,
+      siteUrl,
+      searchConsole: { property },
+      product: { name, aliases: sets.aliases ?? current?.product?.aliases ?? [], domains },
+      language,
+      market,
+      assistants,
+      questions: current?.questions ?? DEFAULTS.questionsPath,
+      competitors: sets.competitors ?? current?.competitors ?? [],
+    },
+    ask,
+  };
+}
+
+/** The config files of web frameworks and site generators: a folder holding one holds a site. */
+export const SITE_MARKERS = [
+  /^astro\.config\.(m?js|ts)$/,
+  /^next\.config\.(m?js|ts)$/,
+  /^svelte\.config\.(m?js|ts)$/,
+  /^nuxt\.config\.(m?js|ts)$/,
+  /^gatsby-config\.(m?js|ts)$/,
+  /^docusaurus\.config\.(m?js|ts)$/,
+  /^(\.eleventy\.js|eleventy\.config\.(m?js|cjs))$/,
+  /^hugo\.(toml|yaml|json)$/,
+  /^_config\.yml$/,
+];
+const SKIP = new Set(['node_modules', '.git', 'dist', 'build', '.discovery-harness', 'vendor', 'tmp']);
+
+/** The folders holding a site, relative to the project root, three levels deep at most. */
+export function findSiteRoots(projectRoot, depth = 3) {
+  const out = [];
+  const walk = (dir, level) => {
+    let names;
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return;
+    }
+    if (names.some((n) => SITE_MARKERS.some((re) => re.test(n)))) out.push(relative(projectRoot, dir) || '.');
+    if (level >= depth) return;
+    for (const n of names.sort()) {
+      if (SKIP.has(n) || n.startsWith('.')) continue;
+      const full = join(dir, n);
+      if (statSync(full).isDirectory()) walk(full, level + 1);
+    }
+  };
+  walk(projectRoot, 0);
+  return out;
+}
+
+/** The language an HTML page declares (`<html lang="cs-CZ">` → `cs`), or null. */
+export function htmlLang(text) {
+  const m = /<html[^>]*\slang=["']?([a-zA-Z]{2})(?:[-_][a-zA-Z]+)?["']?/i.exec(text || '');
+  return m ? m[1].toLowerCase() : null;
+}
+
+/** The language the site's source declares, from the first page file that sets one. */
+export function sourceLanguage(root, depth = 4) {
+  const walk = (dir, level) => {
+    let names;
+    try {
+      names = readdirSync(dir).sort();
+    } catch {
+      return null;
+    }
+    for (const n of names) {
+      if (SKIP.has(n) || n.startsWith('.')) continue;
+      const full = join(dir, n);
+      const st = statSync(full);
+      if (st.isDirectory()) {
+        if (level < depth) {
+          const got = walk(full, level + 1);
+          if (got) return got;
+        }
+      } else if (/\.(astro|html|svelte|vue|njk|hbs|tsx|jsx)$/.test(n)) {
+        const got = htmlLang(readFileSync(full, 'utf8'));
+        if (got) return got;
+      }
+    }
+    return null;
+  };
+  return walk(root, 0);
+}
+
+/** Runs `setup` with the dispatcher's io; returns the exit code. */
+export async function runSetup(args, io) {
+  const { flags } = parseFlags(args, { 'dry-run': 'bool', yes: 'bool', json: 'bool', set: 'list' });
+  if (!!flags['dry-run'] === !!flags.yes) throw new UsageError('setup takes --dry-run or --yes');
+  const sets = parseSets(flags.set);
+  const ctx = projectContext(io.cwd, io.env);
+  const existing = readSettings(ctx.settingsPath, io.pluginRoot);
+  const current = existing.settings ?? null;
+
+  const notes = [];
+  const recordPath = resolve(ctx.projectRoot, current?.productRecord ?? DEFAULTS.productPath);
+  const recordText = existsSync(recordPath) ? readFileSync(recordPath, 'utf8') : '';
+  const siteRoots = findSiteRoots(ctx.projectRoot);
+  const root = sets.siteRoot ?? current?.siteRoot ?? (siteRoots.length === 1 ? siteRoots[0] : null);
+  let detectedLanguage = root ? sourceLanguage(resolve(ctx.projectRoot, root)) : null;
+
+  let properties = null;
+  const sc = searchConsoleKeyStatus(ctx.userStateDir, io.env);
+  if (sc.state === 'ok') {
+    try {
+      properties = await client({ keyPath: sc.path, env: io.env }).sites();
+    } catch (err) {
+      if (!(err instanceof HarnessError)) throw err;
+      notes.push(`Search Console: ${err.message}`);
+    }
+  } else notes.push(`Search Console: the key file is ${sc.state}; the site is measured in the AI check alone until it is in place`);
+
+  const liveUrl = sets.siteUrl || (properties?.length === 1 ? propertyUrl(properties[0].property) : current?.siteUrl);
+  if (!detectedLanguage && liveUrl) {
+    try {
+      const res = await request({ url: liveUrl.replace(/\/*$/, '/') }, io.env);
+      if (res.status === 200) detectedLanguage = htmlLang(res.text);
+    } catch (err) {
+      if (!(err instanceof HarnessError)) throw err;
+    }
+  }
+
+  const { settings, ask } = decide({ current, recordText, siteRoots, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, properties: properties?.map((p) => p.property) ?? null };
+
+  if (flags['dry-run']) {
+    if (flags.json) io.out(JSON.stringify(report, null, 2));
+    else {
+      io.out(JSON.stringify(settings, null, 2));
+      for (const a of ask) io.out(`to ask: ${a.key}: ${a.why}${a.options.length ? ` (${a.options.join(', ')})` : ''}`);
+      for (const n of notes) io.out(`note: ${n}`);
+    }
+    return 0;
+  }
+  if (ask.length) throw new HarnessError('setup cannot write the settings yet; these are unsettled:', { details: ask.map((a) => `${a.key}: ${a.why}`) });
+  const errors = checkSettingsValue(settings, loadSchema(io.pluginRoot));
+  if (errors.length) throw new HarnessError('the settings would not be valid:', { details: errors });
+  writeFileSync(ctx.settingsPath, `${JSON.stringify(settings, null, 2)}\n`);
+  if (excludeStateDir(io.cwd)) io.err('discovery-harness: git now ignores .discovery-harness/ in this clone (the measurement history stays out of the repository)');
+  io.out(`wrote ${ctx.settingsPath}`);
+  return 0;
+}

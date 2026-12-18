@@ -1,0 +1,16 @@
+{
+  "name": "discovery-harness",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Discovery for a product's marketing site, for Claude Code: the discovery-harness dispatcher, its measuring and reporting tools, setup and the settings loader, and the weekly skill.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^4"
+  }
+}

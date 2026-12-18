@@ -1,0 +1,32 @@
+/**
+ * The pure half of `discovery-harness history`: what the weekly run has to do this
+ * week, from what the history holds.
+ */
+import { lastFinalSearchWeek, shiftWeek, weekOf, weeksBetween } from '../../lib/weeks.mjs';
+import { weeksToFetch } from '../search-data/searchDataLib.mjs';
+
+/**
+ * { week, lastFinalSearchWeek, searchDue: [weeks], indexDue, aiDue, reportDue, baseline,
+ *   missedAiWeeks: [weeks] } — `missedAiWeeks` are the weeks since the baseline with no
+ *   AI check, which cannot be taken any more.
+ */
+export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasReport, searchConnected }) {
+  const week = weekOf(today);
+  const lastFinal = lastFinalSearchWeek(today, lagDays);
+  const here = inventory.find((w) => w.week === week);
+  const searchDue = searchConnected ? weeksToFetch({ inventory, lastFinal, backfill }) : [];
+  const aiWeeks = new Set(inventory.filter((w) => w.ai).map((w) => w.week));
+  const missedAiWeeks = baseline ? weeksBetween(shiftWeek(baseline.week, 1), shiftWeek(week, -1)).filter((w) => !aiWeeks.has(w)) : [];
+  return {
+    today,
+    week,
+    lastFinalSearchWeek: lastFinal,
+    searchDue,
+    indexDue: searchConnected && !here?.index,
+    aiDue: !here?.ai,
+    candidatesDue: !here?.candidates,
+    reportDue: !hasReport,
+    baseline,
+    missedAiWeeks,
+  };
+}

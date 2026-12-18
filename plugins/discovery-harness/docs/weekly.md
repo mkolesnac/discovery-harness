@@ -1,0 +1,316 @@
+# The weekly run
+
+What `/discovery-harness:weekly` does, step by step. The skill reads this doc whole
+before its first command. Every command below is `discovery-harness <command>`, run from
+the site's project; each prints its usage with `--help`. The settings, the history and
+the secrets are described in `settings` (`discovery-harness docs path settings`).
+
+A run is one of two kinds, and step 0 says which:
+
+- **The first run** sets the project up (steps 1 to 8) and takes the baseline. It may
+  ask the owner questions.
+- **A later run** (steps 9 to 11) measures what is due and reports. It asks the owner
+  nothing. When something broke, it says what, in the report and in its last message,
+  and does what it still can.
+
+A run started by a scheduled task is a later run, whoever started it; where a scheduled
+run finds the project not set up, it stops and says that the owner should type
+`/discovery-harness:weekly` once.
+
+## 0 — Which run
+
+Run `discovery-harness config show --json`.
+
+- Exit 3 (no settings file): the first run. Go to step 1.
+- Exit 0: a later run, unless the question set is missing (`questionsPath` does not
+  exist), in which case go to step 5 and on from there. Go to step 9 otherwise.
+- Any other exit: it printed what is wrong. Where the settings are invalid, go to step
+  1: setup writes them again.
+
+## 1 — The machine, and the product record
+
+Run `discovery-harness doctor`. It makes the owner's key file where there is none.
+
+- A `MISS` line on node or git stops the run: say what is missing in one line each and
+  how it is put right, and stop.
+- `LESS` lines are what steps 2 to 4 settle.
+
+Run `discovery-harness product show`. Where it says "no product record yet", step 3a
+writes it; the buyer questions and the page briefs rest on it alone.
+
+## 2 — Search Console
+
+Skip this step where doctor's `search console` line is `ok`.
+
+First ask the owner (AskUserQuestion) whether the site is live at a public address:
+"Not yet" or "Yes" (the owner gives the address in "Other"). Where it is not, skip the
+rest of this step: the settings record no address, and the weekly run measures the AI
+answers alone until the owner says the site is live (step 10). The AI check before
+launch is a useful baseline: it shows who the assistants name today.
+
+Search Console is Google's record of how the site shows in its results. The plugin reads
+it through a Google service account: a robot user with a key file, which the owner makes
+once and adds to the site's property as a restricted user. Tell the owner, in plain
+words, why (the searches the site shows for, the clicks, and which pages Google left
+out), then give them these steps one at a time, waiting for each:
+
+1. In the Google Cloud console (console.cloud.google.com), pick or create a project for
+   the site.
+2. Under "APIs & Services", then "Library", turn on the **Google Search Console API**.
+3. Under "IAM & Admin", then "Service accounts", create a service account. It needs no
+   role.
+4. Open it, then "Keys", "Add key", "Create new key", JSON. The browser saves a file.
+5. Ask the owner for the saved file's name (AskUserQuestion, with "It is in Downloads"
+   and "I'll say where" as options). Move it, without opening or reading it, to the
+   `search console` path doctor names, and make it readable by its owner alone
+   (`chmod 600`). Run doctor again: its line now names the service account's address.
+6. In Search Console (search.google.com/search-console), open the site's property, then
+   "Settings", "Users and permissions", "Add user": the address doctor printed, with
+   "Restricted" permission.
+
+Then run `discovery-harness search-data --properties`. Where it lists the property, the
+connection works. Where Google refuses, say what it said in plain words and repeat the
+step it points to. Where the owner's organization forbids service-account keys (step 4
+fails with a policy message), say that this version of the plugin can then measure only
+the AI answers, and go on without Search Console.
+
+## 3 — The AI assistants' keys
+
+Skip this step where doctor's four `key …` lines are `ok`.
+
+Tell the owner which assistants the weekly check can ask (ChatGPT, Perplexity, Claude,
+Gemini), that each needs an API key from its maker, and roughly what a week costs
+(about 25 questions to four assistants: a dollar or a few). Name the key file doctor
+printed and ask the owner to paste each key there after its `=`, then to say when it is
+done (AskUserQuestion: "Done", "Skip the assistants for now"). Run doctor again and say
+which assistants will be asked. An assistant without a key is simply left out.
+
+## 3a — The product record
+
+Skip this step where the record exists.
+
+The record says what the product does and for whom; the buyer questions are drafted
+from it alone. Run `discovery-harness product sources`: it prints the repository's
+README, its manifest's name and description, the docs by name, and the shape a record
+takes. Read the docs it names that describe the product (a file of product facts, a
+pitch, a pricing page's source, an app's own help), then draft the record:
+
+- **name**: the product as buyers know it;
+- **paragraph**: what it is and who it is for, in three to five sentences;
+- **does**: what it does today, one line each, as a buyer would say it; nothing
+  planned, nothing the repository does not show;
+- **never**: what a buyer might expect and it does not do;
+- **buyers**: each kind of buyer, their situation and what they use today, and their
+  market (two letters: `us`, `cz`, `gb`).
+
+Show the owner the draft in one message, then ask (AskUserQuestion): "Use it as it
+is" or "Change something" (they say what in "Other" or a follow-up). Apply what they
+say, then write it: `discovery-harness product write < <the JSON object>`. It refuses a
+record too thin to draft from, naming each gap. The file it writes is committed in
+step 8.
+
+## 4 — The settings
+
+Run `discovery-harness setup --dry-run --json`. Its `ask` list holds what it could not
+settle:
+
+- `siteRoot`: several folders hold a website (each has a web framework's config). Ask
+  which one is the product's site, with the folders as options.
+- `property`: the service account sees several properties, or none. Ask which, with the
+  properties as options; where there are none, go back to step 2's sixth item.
+- `market`: the product record's buyers are in several markets. Ask which country the
+  buyers asked about live in, with those as options.
+- `product`: the product record is missing: step 3a.
+- `language`: neither the site's pages nor the live homepage declare a language. Ask,
+  with the language the product's own copy is written in as the first option.
+
+Then `discovery-harness setup --yes` with a `--set <key>=<value>` for each answer, and
+`--set siteUrl=<address>` where the owner gave one in step 2 and Search Console gave
+none. Where the product has an app on a domain of its own, add it with
+`--set domains=<site domain>,<app domain>`: a cited source there cites the product.
+Where the site's source is in a folder setup did not find (no framework config), add
+`--set siteRoot=<folder>`: the report then lists the site's changes, and the page
+suggestions read its pages before launch. It writes
+`discovery-harness.json` at the project root; it is committed in step 8.
+
+## 5 — The search data
+
+Where Search Console is connected, run `discovery-harness search-data` (it does nothing
+for a site not live yet). On a first run it
+fetches the last twelve complete weeks, so the first report shows a trend and the
+question set can start from real searches.
+
+## 6 — The question set
+
+The question set is the 20 to 30 buyer questions the AI check asks every week
+(`settings` → „The question set"). Skip this step where the set exists and
+`discovery-harness questions check` passes.
+
+Run `discovery-harness questions sources`. It prints the product's name, the language
+and country the buyers ask in, every section of the product record and its buyers,
+the searches the site shows for most (none before it is live), the kinds a question can
+be, and how many a set may hold. Draft the set from it:
+
+- Write each question in the buyers' `language`, as a buyer in that `market` would type
+  it to an assistant, in the buyer's words,
+  about their problem, not about the product: "How do I invoice an agency per word with
+  a minimum fee?", not "Which tool applies minimum fees automatically?".
+- Mix the kinds: about a third `problem`, a third `category` ("what's the best … for …"),
+  then `alternative` ("what can I use instead of …"), `comparison` (between kinds of
+  tools or named competitors, never the product), and two or three `brand` questions,
+  the only ones that name the product.
+- Turn the strongest real searches into the questions behind them.
+- Ask only what the facts say the product is for. No question rests on a capability the
+  facts do not list.
+
+Show the owner the draft, grouped by kind, in one message (in the buyers' language, with
+a short English gloss after each question where the owner writes to you in English), then ask (AskUserQuestion):
+"Use these questions?", with "Use them as they are" and "Drop or change some" (the owner
+says which in "Other" or a follow-up). Apply what they say, then write the set:
+
+```
+discovery-harness questions write < <a JSON list of {"kind", "text"}>
+```
+
+It keeps the id of every question already in the set and refuses a set with problems,
+naming each. The file it writes is committed in step 8.
+
+## 7 — The baseline
+
+Run `discovery-harness index-status` (where Search Console is connected), then
+`discovery-harness ai-check`.
+
+Then settle the competitors, where the settings list none. Read this week's stored
+answers (the `answers` folder of this week under `historyDir` from config show) and
+list the products they name in place of this one. Ask the owner (AskUserQuestion,
+multiSelect) which to watch, the four named most as options; "Other" takes more. Find
+each one's own domain in the answers' cited sources where it is there. Where the
+answers name the product in another spelling, add that as an alias. Then
+`discovery-harness setup --yes --set competitors=<Name=domain;…> [--set aliases=…]` and
+`discovery-harness rescore`, which counts them in the answers already stored.
+
+The first report (step 11) sets the baseline: every later week is compared with this
+one.
+
+## 8 — Keep it, and make it weekly
+
+The settings file, the question set and the product record belong in the repository, so a change to any of them shows in its history; the
+measurement history stays out of git. Ask the owner (AskUserQuestion): "Commit the new
+files now, on the branch you're on" or "Leave them for me". On yes, commit those files
+alone, with a message that says what they are.
+
+Offer to run this every week (AskUserQuestion: "Every Thursday morning", "I'll type it
+myself"). Thursday, because Google's numbers for a week are final three days after it
+ends. Where the session has a scheduled-tasks tool, make a weekly task that runs
+`/discovery-harness:weekly` in this project; otherwise say that this session cannot make
+one and that the owner types the command weekly.
+
+Then go to step 10a.
+
+## 9 — What is due
+
+Run `discovery-harness doctor`, then `discovery-harness history --json`.
+
+- A key that was set and no longer is, or a Search Console key file gone: note it for
+  the report's message, and go on with the rest.
+- `searchDue`: run `discovery-harness search-data`.
+- `indexDue`: run `discovery-harness index-status`.
+- `aiDue`: run `discovery-harness ai-check`. Where it reports failed answers, run it once
+  more: it asks only those again.
+
+A command that fails: say what it said, in plain words, in the last message, and go on
+with the next one.
+
+## 10 — Requests the owner made
+
+Where the owner's message asked for something besides the weekly run:
+
+- **Change the questions**: steps 6's draft and write, with the current set as the
+  start; a changed set raises its version, and the report compares weeks of one
+  version.
+- **Watch other competitors**: step 7's competitors part, then `discovery-harness
+  rescore`.
+- **Change what the product record says**: step 3a's draft and write, from the record
+  as it stands.
+- **The site is live now**: step 2 from its second paragraph, then step 4 with
+  `--set siteUrl=<address>`; search data and index status start that week.
+- **Set something up again**: the step it belongs to.
+
+- **Write a suggested page** ("write the first one", "write the page about minimum
+  fees"): step 10b for the candidates they name.
+
+A changed settings file or question set is committed as in step 8, with the owner's
+yes. A scheduled run changes neither.
+
+## 10a — Pages worth adding
+
+Skip this step where `history --json` said `candidatesDue: false`, unless the owner asked
+for new suggestions.
+
+Run `discovery-harness gaps`. It prints, as JSON, the evidence a candidate rests on:
+each question of the set with this week's AI evidence (the assistants that answered
+without naming the product, the competitors named, the sites cited instead), the
+newest search week's searches with the page Google showed for each (`onHomepage`: no
+page answers it), the site's pages with their titles and headings, the briefs already
+written, and how many briefs this week still takes.
+
+Judge each question, and each strong search without a question behind it:
+
+- **Is it answered already?** Where a page's title or heading answers it, it is no gap,
+  however weak that page's numbers: that page is part 5's to tune, not a new one.
+- **Does it matter?** The stronger the evidence, the higher it ranks: assistants that
+  answer without naming the product, impressions of the searches behind it, the
+  homepage showing for it at a low place.
+- **What only this product can say?** Find the line of the product record that answers the question as no competitor's page could. No such line: drop
+  the question.
+
+Save at most three, strongest first, with `discovery-harness gaps save`, a JSON list of
+`{"questionId", "question", "route", "evidence", "unique"}`: `evidence` one line in plain
+words ("3 of 4 assistants answer without naming Wordbill; the homepage shows for 'how to
+invoice a translation agency' at 11"), `unique` the fact's line, `route` a short path
+under the site's articles or guides, in the site's language. A question asked in the
+question set keeps its id; a search without a question takes `null`.
+
+Where the owner typed this command themselves (a scheduled run never asks), show the
+candidates in one message and ask (AskUserQuestion, multiSelect, one option each):
+"Which pages should I write?", with "None this week" last. Step 10b writes those
+chosen, at most two a week (`brief write` refuses more). A scheduled run stops here: the
+report lists the candidates, and the owner picks the next time they type the command.
+
+## 10b — Write a page
+
+For each page the owner chose:
+
+1. **Draft the brief** in the buyers' language, from the product record, its buyers and
+   the candidate's evidence. Every claim names its basis: a section of the record, or an
+   outside source you read today, with its address and
+   today's date. Use an outside source only for what the record cannot say (how agencies
+   pay, what a regulation requires), and read it before you cite it. No number, rating,
+   review or quote that is not in the record or a source. "What only <product> can say"
+   holds the candidate's `unique` line at least. "What the page must not say" holds the
+   record's "never does" lines that touch the question. Links: the site's pages that
+   answer the next question a reader has, and the pages that should point here.
+2. **Write it** with `discovery-harness brief write < <the JSON>`; it refuses a brief
+   that breaks a rule, naming each problem. Then `discovery-harness brief-check <slug>
+   --fetch`: every source must answer and hold its numbers. Fix and write again where
+   either fails.
+3. **Draft the page's text** in Markdown, in the buyers' language, from the brief alone:
+   its claims, nothing more. It is the text of the page, not its design: no layout, no
+   markup, no structured data. Save it outside the repository (the session's scratch
+   folder), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
+   It checks the text against the brief and puts the brief and the draft on the branch
+   `discovery/page-<slug>`, without touching the owner's checkout.
+4. **Tell the owner** where each page is waiting: the branch's name, that whoever builds
+   the site turns the draft into the page, and that nothing reaches the site until they
+   merge it. Once the page is live at its route, the report tracks it. Where the built
+   page's text differs from the draft, `discovery-harness brief-check <slug> --page
+   <its text>` says whether it still keeps to the brief.
+
+## 11 — The report
+
+Run `discovery-harness report`. It writes the week's report into the history and prints
+its headline. Tell the owner, in four to six lines: the three numbers against last week,
+whether anything needs them (each item in one line, with what they do about it), and
+where the full report is, as a link they can open. Where a number moved less than the
+report calls noise, say it held steady. Never estimate a number the report does not
+hold.

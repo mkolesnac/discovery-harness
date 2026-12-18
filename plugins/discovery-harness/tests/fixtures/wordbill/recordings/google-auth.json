@@ -1,0 +1,29 @@
+[
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://oauth2.googleapis.com/token"
+    },
+    "status": 200,
+    "body": {
+      "access_token": "fixture-token",
+      "expires_in": 3600,
+      "token_type": "Bearer"
+    }
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://www.googleapis.com/webmasters/v3/sites"
+    },
+    "status": 200,
+    "body": {
+      "siteEntry": [
+        {
+          "siteUrl": "sc-domain:wordbill.example",
+          "permissionLevel": "siteOwner"
+        }
+      ]
+    }
+  }
+]

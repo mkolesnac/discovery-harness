@@ -1,0 +1,359 @@
+# The settings, the question set, the history and the secrets
+
+A project gives discovery-harness one small **settings file**, `discovery-harness.json`
+at the project root, a **product record** and a **question set**, all written by the
+plugin's commands and kept in the site's repository. What the plugin measures goes into the **history**, under
+the main tree's `.discovery-harness/` folder, which git ignores. The owner's **secrets**
+(the AI assistants' keys and the Search Console key file) live outside every repository.
+Everything else is one of the plugin's **defaults**, listed below.
+
+discovery-harness stands alone: it reads no other plugin and needs none. It works with
+any site, however it is built: it reads the site's pages, its source folder and its
+public address, and leaves what it writes (briefs and drafts of new pages) on a branch
+for whoever builds the site.
+
+## The settings file
+
+```json
+{
+  "version": 1,
+  "productRecord": "discovery/product.md",
+  "siteRoot": "site",
+  "siteUrl": "https://wordbill.example",
+  "searchConsole": { "property": "sc-domain:wordbill.example" },
+  "product": { "name": "Wordbill", "aliases": ["WordBill"], "domains": ["wordbill.example"] },
+  "language": "en",
+  "market": "US",
+  "assistants": ["chatgpt", "perplexity", "claude", "gemini"],
+  "questions": "discovery/questions.md",
+  "competitors": [{ "name": "Ledgerly", "domain": "ledgerly.example" }]
+}
+```
+
+- **Writing it.** `discovery-harness setup --dry-run --json` works out every key from
+  what it can read and lists what it could not settle; `setup --yes` writes the file,
+  with `--set <key>=<value>` for each answer the owner gave. Nobody edits it by hand: a
+  correction is an answer to the weekly skill's question, and setup writes the file
+  again, keeping what was answered before.
+- **Checking it.** Every command checks the file against
+  `schema/discovery-harness.schema.json` before it uses it, and names a wrong key by its
+  path (`searchConsole.property`). A missing file is exit 3 everywhere.
+- **Adding a key** is done in four places: the schema, its detection in `lib/setup.mjs`,
+  this doc (`lib/settingsDoc.test.mjs` fails without its heading) and the fixture
+  `tests/fixtures/wordbill/project/discovery-harness.json`, which sets every key. A key
+  is added only for what setup can detect or must ask and what differs between
+  projects; anything else is a default.
+
+### `version`
+
+Always `1`.
+
+### `productRecord`
+
+The product record (below, „The product record"), relative to the project root.
+**Setup:** kept from the file, else `discovery/product.md` (`productPath`). **Read by:**
+`setup` (the product's name and its buyers' market), `questions sources`, `brief write`
+and `brief-check` (the sections a claim rests on).
+
+### `siteRoot`
+
+The folder that holds the site's source, relative to the project root, or `null`.
+**Setup:** the one folder, three levels deep at most, that holds a web framework's or a
+site generator's config file (Astro, Next.js, SvelteKit, Nuxt, Gatsby, Docusaurus,
+Eleventy, Hugo, Jekyll); asked where there are several; `null` where there is none, or
+given with `--set siteRoot=…`. **Read by:** `report`, which lists the commits under it
+since the start of last week, and `gaps`, which reads its pages before the site is live.
+**When null:** the report leaves that section out.
+
+### `siteUrl`
+
+The site's public address, with its scheme and no path, or `null` while the site has
+none. **Setup:** from the Search Console property (`sc-domain:wordbill.example` gives
+`https://wordbill.example`); `null` where there is no property, until the owner says the
+site is live (`--set siteUrl=…`). **Read by:** `index-status` (robots.txt and the
+sitemaps), and the scoring of AI answers through `product.domains`. **When null:** no
+search data and no index status are taken; the AI check and the report run as ever.
+
+### `searchConsole.property`
+
+The Search Console property, `sc-domain:<domain>` or a URL prefix ending in `/`, or
+`null` while the site is not in Search Console. **Setup:** the one property the service
+account sees; asked where it sees several; `null` where the key file is not in place or
+the account sees none. **Read by:** `search-data` and `index-status`, which do nothing
+while it is `null`.
+
+### `product.name`
+
+The product's name. **Setup:** the product record's title, `# What <product> does …`.
+**Read by:** the AI check's scoring, the question check (only a brand question names
+it) and the report.
+
+### `product.aliases`
+
+Other spellings of the product's name that count as a mention, such as `WordBill`. The
+match ignores case already. **Setup:** kept from the file; the weekly skill adds one
+where the answers spell the product another way.
+
+### `product.domains`
+
+The domains that are the product's own: its site, its app. A cited source on one of
+them, or a subdomain of one, cites the product, and an answer that names one names the
+product. **Setup:** the site's domain where `siteUrl` is set, plus any kept from the file;
+`--set domains=…` adds the app's.
+
+### `language`
+
+The language the buyers ask in, ISO 639-1 (`en`, `cs`). The question set is written in
+it, and in a language that changes a name's ending (`inflectingLanguages`, below) a name
+with another ending still counts as the name. **Setup:** the language the site's source
+declares (`<html lang>` in its first page file that sets one), else the live homepage's;
+asked where neither says.
+
+### `market`
+
+The country the buyers ask from, ISO 3166-1 (`US`, `CZ`), or `null`. The AI check gives
+it to each assistant's web search where the API takes one (ChatGPT, Perplexity, Claude;
+Gemini's does not), so the answers draw on that country's sites. **Setup:** the product
+record's buyers' `Market:` lines, where they all name one (`uk` reads as `GB`); asked
+where they name several; `null` where none does.
+
+### `assistants`
+
+The assistants the AI check asks: `chatgpt`, `perplexity`, `claude`, `gemini`.
+**Setup:** those with a key set. An assistant listed here without a key is left out of
+the week and named in the report.
+
+### `questions`
+
+The question set's path, relative to the project root. **Setup:** kept from the file,
+else `discovery/questions.md`.
+
+### `competitors`
+
+The products counted beside this one: `name`, and `domain` where the product has a
+site of its own. **Setup:** kept from the file; the weekly skill asks the owner which to
+watch from the products the first answers name, and `rescore` counts them in the answers
+already stored.
+
+## The product record
+
+The product record says what the product does and for whom: the buyer questions and the
+page briefs rest on it alone. It is kept at `productRecord`, drafted by the weekly run
+from the repository (its README, its manifest, its docs), confirmed by the owner, and
+written by `discovery-harness product write` alone:
+
+```markdown
+# What Wordbill does — the product, as discovery-harness reads it
+
+Confirmed 2026-12-18. …
+
+## In one paragraph
+## What it does
+## What it never does
+## Who buys it
+### The freelance translator
+Works alone for six to twelve agencies and bills per source word.
+
+- Market: us.
+```
+
+The product's name is read from the title; the buyers' country from the `Market:`
+lines; every section goes to the question draft, and a brief's `[fact: …]` names one of
+them. `product write` refuses a record with no name, a paragraph too short to draft
+from, nothing it does, or a buyer without a two-letter market.
+
+## The question set
+
+A Markdown file at `questions`, written by `discovery-harness questions write` alone:
+
+```markdown
+# Buyer questions for Wordbill
+
+Version 2, confirmed 2026-12-18.
+
+| Id | Kind | Question |
+| --- | --- | --- |
+| q01 | category | What's the best invoicing software for freelance translators? |
+| q02 | problem | How do I invoice a translation agency per word with a minimum fee? |
+
+Retired: q03.
+```
+
+- **Kinds:** `problem`, `category`, `alternative`, `comparison`, `brand`. Only a `brand`
+  question names the product (its name, an alias or its domain); any other that did would
+  tell the assistant the answer.
+- **Ids** stay with their question for good. A dropped question's id is listed as
+  retired and never given to another.
+- **The version** moves whenever the set changes. The AI check records the version each
+  week was asked with, and the report compares weeks of one version.
+- **Size:** `questionCount` (below).
+
+## The page briefs
+
+A page brief says what a new page must answer and what it may say (part 2). It is kept
+at `discovery/briefs/<slug>.md`, written by `discovery-harness brief write` alone:
+
+```markdown
+# How do I invoice a translation agency per word with a minimum fee?
+
+Brief for a new page of Wordbill's site, written 2026-12-17. Language: en.
+
+- Question: q02
+- Buyer: The freelance translator
+- Route: /blog/per-word-minimum-fee
+
+## Searches it should win
+- how to invoice a translation agency — 137 a week, Google shows https://wordbill.example/ at 11.2
+## What the answer says
+1. Multiply the source word count by the client's per-word rate. [fact: In one paragraph]
+2. Agencies expect the word count on the invoice. [source: https://translatorsforum.example/t/minimum-fees, read 2026-12-17]
+## What only Wordbill can say
+- Wordbill applies each client's per-word rate and minimum fee. [fact: What it does]
+## What the page must not say
+- It does not translate anything. [fact: What the product never does]
+## Links
+- To: /features/word-counts
+- From: /blog/invoice-per-word
+## Words for the title and description
+- Title: …
+- Description: …
+```
+
+The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
+
+- every claim rests on a section of the product record (`[fact: …]`, a heading or the
+  start of one) or on an outside source with the date it was read (`[source: …, read …]`);
+- a number in a claim that rests on a fact is in that fact; a rating or a quote rests on
+  an outside source, never a fact; `brief-check --fetch` also has each source answer
+  and hold its claims' numbers;
+- "What only <product> can say" holds at least one claim, resting on a fact: without
+  it there is no page;
+- at most `maxPagesPerWeek` briefs a week.
+
+`brief-check --page` holds a page's text to its brief: every number, rating and quote on
+the page is in one of the brief's claims. A page goes live when an index take lists
+`siteUrl` + `Route`; the report then tracks it under "Pages added".
+
+## The history
+
+Under `<main tree>/.discovery-harness/history/`, one folder per ISO week (`2026-W51`,
+Monday to Sunday), each holding what is known of that week. `config show` gives the
+folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
+`.git/info/exclude`, which `setup` and `config show` add to.
+
+- `<week>/search.json` — that week's Search Console data: `period`, `final` (whether
+  Google still marks a day of it incomplete), `totals` (impressions, clicks, click rate,
+  position weighted by impressions, from the daily rows, so searches too rare for Google
+  to list still count), `days`, `queries`, `pages` and `queryPages` (each search with
+  the page Google showed for it), most seen first. Written by
+  `search-data`.
+- `<week>/index.json` — each sitemap page's index status as Google holds it during that
+  week: `verdict` (`PASS` is indexed), `coverageState` (Google's words), `plain` (the
+  report's words), the crawl and canonical fields, and `counts`. Written by
+  `index-status`.
+- `<week>/answers/<assistant>/<question id>.json` — each raw answer: the question, the
+  model, the answer's text and its cited sources, or the error where the call failed.
+  `ai.json`'s `citedUrls` are the cited addresses on the product's own domains.
+  Written by `ai-check`.
+- `<week>/ai.json` — each answer scored: `mentioned`, `cited`, `position` (among the
+  products the answer names), `competitorsNamed`, `citedDomains`, or `error`; with the
+  question set's version, the names and competitors scored with, and the assistants
+  left out for want of a key. Written by `ai-check`, again by `rescore`.
+- `<week>/candidates.json` — the pages worth adding a run suggested that week: each
+  candidate's `questionId`, `question`, `route`, `evidence` and `unique`. Written by
+  `gaps save`; the report lists them.
+- `<week>/report.md` — the week's report. Written by `report`.
+- `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
+  set by the first `report` and never moved.
+
+## The secrets
+
+The owner's, for this project only, in `~/.cache/discovery-harness/<project>/`
+(`$XDG_CACHE_HOME` where set), where `<project>` is the main tree's folder name in
+lowercase. Claude never reads them and never asks for a key in the conversation:
+`discovery-harness doctor` says of each only whether it is set.
+
+- `keys.env` — the AI assistants' keys, `NAME=value` lines: `OPENAI_API_KEY` (ChatGPT),
+  `PERPLEXITY_API_KEY`, `ANTHROPIC_API_KEY` (Claude), `GEMINI_API_KEY`. `doctor` makes
+  the file, empty and readable by its owner alone. The dispatcher gives each key to the
+  tool it starts, unless the environment already sets that key: the environment wins.
+- `search-console.json` — the Google service account's key file, as Google Cloud
+  downloads it. `SEARCH_CONSOLE_KEY_FILE` in the environment names another path. The
+  plugin signs its token request with it (RS256, Node's own crypto) and asks only for
+  read access to Search Console.
+
+## The plugin's defaults
+
+In `lib/defaults.mjs`, the same for every project:
+
+- `questionsPath` — where setup puts the question set: `discovery/questions.md`.
+- `productPath` — where setup puts the own product record: `discovery/product.md`.
+- `briefsPath` — where the page briefs go: `discovery/briefs/<slug>.md`.
+- `draftsPath` — where a page's draft text goes on its branch:
+  `discovery/drafts/<slug>.md`.
+- `maxPagesPerWeek` — `brief write` refuses a third brief in one ISO week: 2.
+- `pageCandidates` — the report suggests at most 3 pages worth adding a week.
+- `pageQuietWeeks` — a page live 8 weeks whose searches showed nothing, and that no
+  assistant names the product for or cites, is flagged in the report.
+- `questionCount` — a set holds 5 to 40 questions.
+- `backfillWeeks` — a first run fetches the last 12 complete weeks of search data.
+- `searchLagDays` — a week's search data counts as final 3 days after the week ends.
+- `searchRowLimit` — rows per Search Console call, its maximum of 25,000; more are paged.
+- `indexMaxPages` — `index-status` inspects at most 500 pages a run (Google allows 2,000
+  inspections a day per property).
+- `maxAnswersPerWeek` — the AI check refuses a week of more than 200 answers.
+- `maxSearchesPerAnswer` — Claude may search 5 times for one answer.
+- `inflectingLanguages` — the languages whose names change their ending (Czech, Slovak,
+  Polish, the other Slavic languages, the Baltic ones, Finnish, Estonian, Hungarian,
+  Turkish): in these, a product's or competitor's name followed by up to four more
+  letters counts as the name.
+- `requestTimeoutSeconds` — one API call may take 120 seconds.
+- `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
+  impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
+  at a click rate of 1% or less, 10 sites cited instead, and 2 answers as the noise
+  between two weeks.
+- **The models** (`ASSISTANTS` in the same file): `gpt-5.5` for ChatGPT, `sonar` for
+  Perplexity, `claude-sonnet-5-5` for Claude, `gemini-3.5-flash` for Gemini, each with web
+  search on. `DISCOVERY_HARNESS_MODEL_<ASSISTANT>` in the environment
+  (`DISCOVERY_HARNESS_MODEL_CHATGPT`, …) asks with another; an assistant that no longer
+  offers a model fails that week's answers with a message naming the variable.
+
+## The commands
+
+The owner starts the skill; the skill calls `discovery-harness <command>`. No command
+prompts on a terminal, and none is meant for the owner to type.
+
+- `discovery-harness doctor` — the machine's prerequisites and the secrets, one line
+  each with what the run loses without it; makes the empty key file.
+- `discovery-harness setup --dry-run --json` / `setup --yes [--set <key>=<value>]…` —
+  the settings file, as „The settings file" says.
+- `discovery-harness config show [--json]` — the check, then the settings resolved: the
+  project's folders (`projectRoot`, `mainTree`, `stateDir`, `historyDir`,
+  `userStateDir`), `questionsPath`, `searchConsoleKey` (its state and the service
+  account's address, never the key), `keysSet` (`true` or `false` per assistant),
+  and `defaults`; a warning where there is no product record yet.
+- `discovery-harness docs path <name>` — a plugin doc's absolute path.
+- `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
+  usage.
+- The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
+  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `report`.
+
+## What a project may rely on
+
+A project's own files may name what this section lists, and nothing else of the plugin.
+Nothing here is renamed, removed or given another meaning except in a release whose
+tag's first number moves, with a section of the README, „Upgrading from <N>.x", naming
+each old name and its new one. An addition joins the list in the same commit.
+`tests/interface.test.mjs` fails when this list and the plugin disagree.
+
+- **The skill:** `/discovery-harness:weekly`, which takes no arguments.
+- **The commands**, each with the options its `--help` prints: `setup`, `config`,
+  `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
+  `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
+  `report`.
+- **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
+  `weekly`.
+- **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
+- **The question set's form** (above, „The question set"), the product record's
+  (above, „The product record") and a page brief's (above, „The page briefs").
+- **The history's files** and the fields named above (above, „The history").

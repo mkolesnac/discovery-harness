@@ -1,0 +1,40 @@
+# Tags every push to main with the next version, once its tests pass, so a project can pin
+# one (README → "Choose how your project gets new versions"). .github/next-version.sh says
+# which number moves.
+name: Tag a version
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Pushes in quick succession are tagged one after another, never two at once.
+concurrency:
+  group: tag-version
+  cancel-in-progress: false
+
+jobs:
+  # A merge can still break what each pull request passed alone; such a commit is not tagged.
+  test:
+    uses: ./.github/workflows/test.yml
+
+  tag:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Tag the pushed commit
+        run: |
+          tag=$(sh .github/next-version.sh)
+          if [ -z "$tag" ]; then
+            echo "The commit already has a version tag."
+            exit 0
+          fi
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Tagged $GITHUB_SHA as $tag." >> "$GITHUB_STEP_SUMMARY"

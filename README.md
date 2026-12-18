@@ -1,0 +1,301 @@
+# discovery-harness
+
+A Claude Code plugin that helps people and AI assistants find your product's website and
+cite it, and keeps what the site says true as the product changes, with as little work
+from you as it can manage.
+
+This version measures, and adds the pages buyers are looking for. Once a week it tells
+you:
+
+- **how Google sees the site**: which searches it shows up for, how often people click,
+  and which pages Google has left out of its results, with Google's reason in plain words;
+- **what AI assistants say**: when a buyer asks ChatGPT, Perplexity, Claude or Gemini a
+  question your product answers, whether the answer names your product, whether it cites
+  your site, which competitors it names instead, and which sites it cites;
+- **what changed** since last week and since the first week it measured (the baseline),
+  and whether anything needs you;
+- **which pages are worth adding**: up to three questions buyers ask that your site does
+  not answer yet, each with its evidence.
+
+You pick which pages to write. For each, it writes a brief (what the page must answer
+and what it may say, every claim resting on a product fact or a dated source) and a
+draft of the page's text, both on a branch for you to merge. It never publishes anything
+itself, and it never changes your existing pages. Later versions add more of the work
+that moves the numbers (see "What comes next").
+
+It works with any site, however you build it. It needs only a short product record
+(what the product does, for whom, in which country), which it drafts from your
+repository and you confirm.
+
+## How you use it
+
+You type one command, with nothing after it, in a Claude Code session at your site's
+project:
+
+```
+/discovery-harness:weekly
+```
+
+**The first time**, it sets itself up. It asks you only what it cannot work out:
+
+1. It drafts the **product record** from your README and docs (what the product does,
+   what it doesn't, who buys it and in which country) and asks you to confirm it.
+2. If your site is live, it walks you through connecting **Google Search Console**,
+   Google's record of how your site appears in search. You make a "service account" (a
+   robot user with a key file) in Google Cloud, once, in about ten minutes, and add it
+   to your site in Search Console. Claude moves the key file into place without opening
+   it. If the site is not live yet, it skips this and measures the AI answers alone,
+   which still gives you a baseline of who the assistants name before you launch.
+3. It asks you to paste your **AI assistants' API keys** into one file of your own. Each
+   assistant you give a key to is checked; the others are left out.
+4. It drafts about 25 **buyer questions** from your product facts, your customer
+   descriptions and the searches your site already shows up for, in your buyers'
+   language, and asks you to confirm them. These are asked again every week, so one week
+   compares with the next. The assistants are told which country your buyers ask from,
+   so a Czech question gets the answer a buyer in the Czech Republic would see.
+5. It takes the **baseline**: twelve weeks of search history and every page's status in
+   Google (once the site is live), and the first round of AI answers. It asks which competitors to watch,
+   suggesting the ones the answers named.
+6. It offers to run itself **every Thursday morning** as a scheduled task, and shows you
+   the first report.
+
+**Every later week**, it measures what is due, suggests the pages worth adding, writes
+the week's report, and tells you the headline in a few lines. When you typed the command
+yourself, it then asks which suggested pages to write, two a week at most. A scheduled
+run asks nothing: the suggestions wait in the report until you next type the command.
+
+For each page you choose:
+
+- it writes the **brief**, checks it against its rules, and reads every outside source
+  it cites;
+- it writes the page's **text** from the brief, nothing more, and puts both on a branch,
+  `discovery/page-<name>`, without touching your checkout;
+- whoever builds your site turns the draft into the page in its design;
+- once the page is live, the report tracks it: whether Google indexed it, the searches
+  it was written for, and whether the assistants now name your product and cite it.
+
+You can also tell it what you want in the same command's conversation: "change the
+buyer questions", "watch Ledgerly too", "write the first suggested page", or "the site
+is live now".
+
+### What you do once
+
+- **Once your site is live, a Google Cloud service account** with the Search Console API
+  turned on, its key file, and its address added as a restricted user of your site's
+  Search Console property. The weekly run gives you each step.
+- **API keys** for the assistants you want checked: OpenAI (ChatGPT), Perplexity,
+  Anthropic (Claude), Google AI Studio (Gemini). A week of 25 questions to all four
+  costs roughly one to four US dollars, at each maker's prices.
+- Nothing else.
+
+### What a week's report shows
+
+The report opens with three numbers, each against last week and the baseline:
+
+| | This week | Last week | Baseline |
+| --- | --- | --- | --- |
+| Shown in Google | 1,812 (−6%) | 1,934 | 1,337 |
+| Clicks from Google | 77 (same) | 77 | 51 |
+| AI answers that name Wordbill | 12 of 23 | 11 of 24 | 9 of 24 |
+
+(Wordbill is an invented product, invoicing for freelance translators, used in every
+example here.)
+
+Then:
+
+- **What needs you**, if anything: a page Google dropped, a missing key, a failed answer.
+  Most weeks it says "Nothing this week."
+- **Searches**: the top searches, the biggest risers and fallers, new ones, and searches
+  seen often but rarely clicked.
+- **Pages**: the pages that bring clicks, and every page Google has not indexed, with why.
+- **AI answers**: for each question and assistant, whether your product was named (and
+  in what place among the products named) or your site cited; the competitors named
+  instead; and the sites cited when you were not.
+- **Pages worth adding**: the suggested questions, why each matters, and what only your
+  product can say about it.
+- **Pages added**: each page written from a brief, once live: in Google or not, its
+  searches' numbers, and the AI answers about its question.
+- **What changed on the site** since last week, from its commits, so a rise or a fall
+  can be set beside its cause.
+- **How far to trust it**: Google's data lags two or three days, and AI answers vary
+  from one asking to the next, so a change of one or two answers is noise.
+
+The report never estimates a number. A number it could not get is shown as missing.
+
+## How it works
+
+The weekly run is one skill that calls the plugin's command-line tools, one for each
+job. Each tool writes what it measured into the project's history, and the report reads
+only the history.
+
+```mermaid
+flowchart TD
+    run(["You type /discovery-harness:weekly"])
+    due["history: what is due this week"]
+    search["search-data: searches and clicks from Search Console"]
+    index["index-status: each page's status in Google"]
+    ai["ai-check: the buyer questions, asked to each assistant"]
+    hist[("The history: one folder per week")]
+    report["report: this week against last week and the baseline"]
+    you(["You read the headline and the report"])
+    run --> due
+    due --> search
+    due --> index
+    due --> ai
+    search --> hist
+    index --> hist
+    ai --> hist
+    hist --> report
+    report --> you
+    style run fill:#d6336c,stroke:#a61e4d,color:#ffffff
+    style you fill:#d6336c,stroke:#a61e4d,color:#ffffff
+```
+
+The pink, rounded boxes are where you come in. Everything between is Claude running the
+plugin's tools.
+
+**Measuring Google.** The plugin reads Search Console through its API with the service
+account's key: a week's searches, pages and daily totals, and, for each page in your
+site's sitemap, Google's verdict on whether it is indexed. Search Console has no API for
+its "Pages not indexed" report as a whole, so the plugin inspects each page instead.
+Google's numbers for a week settle three days after it ends, which is why the run is
+best on Thursdays.
+
+**Asking the assistants.** Each question is sent as a buyer would type it, in their
+language, with web search on, the buyer's country given to the search where the API
+takes one, and no hint of your product, through each maker's API:
+
+| Assistant | Asked through | How close to what a buyer sees |
+| --- | --- | --- |
+| ChatGPT | OpenAI's Responses API with its web search tool | Close. The app adds memory and personal settings. |
+| Perplexity | The Sonar API | Very close: it is the product's own engine. |
+| Claude | Anthropic's Messages API with its web search tool | Close to claude.ai with search on. |
+| Gemini | The Gemini API grounded in Google Search | Close to the Gemini app. Not Google's AI Overviews. |
+
+Google's AI Overviews and AI Mode, Microsoft Copilot and Meta AI have no official API,
+so they are not checked. In languages that change a name's ending, as Czech does ("ve
+Wordbillu"), the name still counts with its new ending. Every answer is kept, so it can be scored again when you add a
+competitor or another spelling of your product's name.
+
+**Where things are kept.**
+
+- **In your site's repository**, committed: the settings file `discovery-harness.json`,
+  the product record `discovery/product.md`, the question set `discovery/questions.md`
+  and the page briefs `discovery/briefs/`. They are decisions, so a change to
+  either shows in the history of your repository. The plugin writes both; you never edit
+  them by hand.
+- **In your project folder, never committed**: the measurement history, in
+  `.discovery-harness/history/`, one folder per week. It stays private, because search
+  data is your business's and many site repositories are public. It lives on this
+  machine only: search data can be fetched again for 16 months, but past AI answers
+  cannot.
+- **In your home folder**: the keys, in `~/.cache/discovery-harness/<project>/`,
+  readable by you alone. Claude never reads them.
+
+## What comes next
+
+The plan, in build order. Everything it publishes is left on a branch for you to merge;
+every claim traces to a product fact or a cited source; it invents no statistics,
+reviews or quotes; it writes no article without something only your product can say;
+and it caps how much it writes.
+
+The parts come in the order they are expected to move the measurements most:
+
+1. **Measure and report weekly.** Built.
+2. **Pages that answer the questions** people search for and ask AI assistants. Built:
+   the suggestions, the briefs, a draft of each page's text on a branch, and the
+   tracking.
+3. **Drafts of mentions on other sites** (directories, forums, review sites), aimed at the
+   sites the assistants cite when they don't name your product. You post them; the
+   plugin never does.
+4. **Competitor watch**, and comparison pages where every claim carries its source and a
+   date.
+5. **Tuning what is published**: titles that are seen but not clicked, links between
+   pages, stale pages refreshed or retired.
+6. **An article and a changelog entry for each notable app change**, written from the
+   real code change, with real screenshots.
+
+## Reference
+
+### Install
+
+From a Claude Code session:
+
+```
+/plugin marketplace add mkolesnac/discovery-harness
+/plugin install discovery-harness@discovery-harness
+```
+
+The machine needs Node 24 or later and `git`. The plugin
+has no runtime dependencies of its own.
+
+### The commands Claude runs
+
+You never type these; the weekly skill does. Each prints its usage with `--help`.
+
+| Command | What it does |
+| --- | --- |
+| `discovery-harness doctor` | Checks the machine and the keys, says what is missing and what the run loses without it |
+| `discovery-harness setup` | Works out the settings file and writes it |
+| `discovery-harness config show` | Checks the settings and prints them resolved |
+| `discovery-harness history` | Says what is due this week |
+| `discovery-harness search-data` | Fetches searches, pages and daily totals from Search Console |
+| `discovery-harness index-status` | Records each sitemap page's status in Google |
+| `discovery-harness product` | Shows the product record, lists what a first draft is read from, writes it |
+| `discovery-harness questions` | Shows what a question draft is made from, checks the set, writes it |
+| `discovery-harness ai-check` | Asks the questions to every assistant with a key and scores the answers |
+| `discovery-harness rescore` | Scores the stored answers again after the competitors or names change |
+| `discovery-harness gaps` | Gathers the evidence for pages worth adding; saves the week's suggestions |
+| `discovery-harness brief` | Writes a page brief, lists the briefs and their pages, puts a draft on a branch |
+| `discovery-harness brief-check` | Checks a brief against the rules, or a page's text against its brief |
+| `discovery-harness report` | Writes the week's report |
+| `discovery-harness docs path <name>` | The path of one of the plugin's docs |
+
+### Settings, files and defaults
+
+[`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
+describes every key of the settings file, the question set's form, every file of the
+history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+lists), and what a project's own files may rely on. The weekly run's steps are in
+[`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
+
+### Versions
+
+`plugin.json` carries no version: every commit is one. A GitHub workflow tags each push to
+`main` whose tests pass, with the middle number moving every time and the first number
+moving only when a push breaks something a project may rely on. A project pins a tag
+with `ref` in the plugin's marketplace source in its `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "discovery-harness": {
+      "source": { "source": "github", "repo": "mkolesnac/discovery-harness", "ref": "1.0.0" }
+    }
+  },
+  "enabledPlugins": { "discovery-harness@discovery-harness": true }
+}
+```
+
+### Develop
+
+```sh
+cd plugins/discovery-harness
+npm ci
+npm test
+```
+
+The tests need no network and no keys. Every tool runs against an invented Wordbill
+project and recorded, invented responses from Search Console, the site and the four
+assistants (`plugins/discovery-harness/tests/fixtures/wordbill/`). To try your copy in a
+real project:
+
+```sh
+claude --plugin-dir <path to your clone>/plugins/discovery-harness
+```
+
+`CLAUDE.md` holds the rules for changing the plugin.
+
+### License
+
+MIT (`LICENSE`).

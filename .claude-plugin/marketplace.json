@@ -1,0 +1,15 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "discovery-harness",
+  "description": "The discovery-harness plugin: make a product's marketing site easy for people and AI assistants to find and cite, for Claude Code.",
+  "owner": {
+    "name": "discovery-harness maintainers"
+  },
+  "plugins": [
+    {
+      "name": "discovery-harness",
+      "description": "Measures how a product's site is found in Google and named by AI assistants, and reports weekly: the discovery-harness dispatcher, its tools, and one skill, weekly.",
+      "source": "./plugins/discovery-harness"
+    }
+  ]
+}

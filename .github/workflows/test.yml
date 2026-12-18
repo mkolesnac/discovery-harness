@@ -1,0 +1,35 @@
+# Runs the plugin's tests on every pull request to main, whoever opened it and from
+# wherever. tag-version.yml calls it too, so a commit on main is tagged only once its
+# tests pass. The tests need no network and no keys: every tool runs against recorded,
+# invented responses (tests/fixtures/wordbill/recordings/).
+name: Tests
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/discovery-harness
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugins/discovery-harness/package-lock.json
+
+      - run: npm ci
+      - run: npm test

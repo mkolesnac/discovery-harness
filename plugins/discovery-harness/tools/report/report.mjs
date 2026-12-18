@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+/**
+ * report — writes the week's report from the history: Google searches and clicks,
+ * pages not in Google and why, and how often the AI assistants name the product, each
+ * against last week and the baseline.
+ *
+ *   discovery-harness report [--json]
+ *
+ * Writes <history>/<this ISO week>/report.md and prints its path and its headline
+ * lines; with --json, the headline as JSON ({ week, shown, clicks, named, needsYou,
+ * path }). The first report of a week that has an AI check sets the baseline, which is
+ * never moved afterwards. The searches it shows are those of the newest week whose
+ * data Google has given (`search-data` fetches them); the site's changes are its
+ * commits since the start of last week, under the site's folder (`siteRoot` in the
+ * settings; left out where there is none).
+ *
+ * Exit 0 written · 2 used wrongly · 3 no settings file.
+ *
+ * Tested by `report.test.mjs`.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+import { resolveSite } from '../../lib/config.mjs';
+import { DEFAULTS } from '../../lib/defaults.mjs';
+import { HarnessError, UsageError } from '../../lib/errors.mjs';
+import { listWeeks, readBaseline, readWeek, setBaselineOnce, weekDir } from '../../lib/history.mjs';
+import { parseQuestions } from '../../lib/questions.mjs';
+import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
+import { lastFinalSearchWeek, shiftWeek, weekOf, weekRange, weeksBetween } from '../../lib/weeks.mjs';
+import { listBriefs, liveUrl } from '../brief/briefStore.mjs';
+import { buildReport, headline } from './reportLib.mjs';
+
+/** The newest week before or at `upTo` that holds `kind`, or null. */
+function newest(historyDir, weeks, kind, upTo) {
+  for (const w of [...weeks].reverse()) if (w <= upTo && readWeek(historyDir, w, kind)) return w;
+  return null;
+}
+
+function siteChanges(cfg, since) {
+  try {
+    const site = resolveSite(cfg);
+    if (!site.root) return undefined;
+    const out = execFileSync('git', ['log', `--since=${since}T00:00:00`, '--date=short', '--format=%ad%x09%s', '--', relative(cfg.projectRoot, site.root) || '.'], {
+      cwd: cfg.projectRoot,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    return out
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => {
+        const [date, ...rest] = l.split('\t');
+        return { date, subject: rest.join('\t') };
+      });
+  } catch (err) {
+    if (err instanceof HarnessError || err.status !== undefined) return null;
+    throw err;
+  }
+}
+
+async function main() {
+  const { flags, positional } = parseFlags(process.argv.slice(2), { json: 'bool' });
+  if (positional.length) throw new UsageError(`unexpected argument "${positional[0]}"`);
+  const cfg = config();
+  const h = cfg.historyDir;
+  const today = todayFrom();
+  const week = weekOf(today);
+  const weeks = listWeeks(h);
+
+  const searchWeek = newest(h, weeks, 'search', lastFinalSearchWeek(today, DEFAULTS.searchLagDays));
+  const ai = readWeek(h, week, 'ai');
+  let baseline = readBaseline(h);
+  if (!baseline && ai) baseline = setBaselineOnce(h, { week, searchWeek, takenAt: today });
+  const prevAiWeek = newest(h, weeks, 'ai', shiftWeek(week, -1));
+  const prevIndexWeek = newest(h, weeks, 'index', shiftWeek(week, -1));
+  const aiWeeks = new Set(weeks.filter((w) => readWeek(h, w, 'ai')));
+  const missedAiWeeks = baseline && baseline.week < week ? weeksBetween(shiftWeek(baseline.week, 1), shiftWeek(week, -1)).filter((w) => !aiWeeks.has(w)) : [];
+  const changesSince = weekRange(shiftWeek(week, -1)).start;
+
+  // Each brief's page: when it went live (the first index take that lists it), and how it is found now.
+  const indexWeeks = weeks.map((w) => [w, readWeek(h, w, 'index')]).filter(([, i]) => i);
+  const latestIndex = indexWeeks.at(-1)?.[1] ?? null;
+  const search = searchWeek ? readWeek(h, searchWeek, 'search') : null;
+  const pagesAdded = listBriefs(cfg.projectRoot).map((b) => {
+    const url = liveUrl(b, cfg.siteUrl, latestIndex);
+    if (!url) return { route: b.route, url: null };
+    const firstWeek = indexWeeks.find(([, i]) => liveUrl(b, cfg.siteUrl, i))?.[0] ?? week;
+    const page = latestIndex.pages.find((p) => p.url === url);
+    const rows = (search?.queries || []).filter((q) => b.searches.some((s) => s.query === q.query));
+    const answers = (ai?.results || []).filter((r) => r.question === b.questionId && !r.error);
+    const weeksLive = weeksBetween(firstWeek, week).length - 1;
+    const shown = rows.reduce((s, r) => s + r.impressions, 0);
+    const named = answers.filter((r) => r.mentioned).length;
+    const citesPage = answers.filter((r) => (r.citedUrls || []).some((u) => u.replace(/\/+$/, '') === url.replace(/\/+$/, ''))).length;
+    return {
+      route: b.route,
+      url,
+      liveSince: firstWeek,
+      indexed: page?.plain ?? null,
+      shown,
+      clicks: rows.reduce((s, r) => s + r.clicks, 0),
+      named,
+      of: answers.length,
+      citesPage,
+      quiet: weeksLive >= DEFAULTS.pageQuietWeeks && shown === 0 && named === 0 && citesPage === 0,
+    };
+  });
+
+  const { markdown, summary } = buildReport({
+    candidates: readWeek(h, week, 'candidates')?.candidates ?? null,
+    pagesAdded,
+    week,
+    today,
+    product: cfg.product.name,
+    questions: existsSync(cfg.questionsPath) ? parseQuestions(readFileSync(cfg.questionsPath, 'utf8')) : null,
+    search,
+    prevSearch: searchWeek ? readWeek(h, shiftWeek(searchWeek, -1), 'search') : null,
+    baseSearch: baseline?.searchWeek && baseline.week !== week ? readWeek(h, baseline.searchWeek, 'search') : null,
+    index: readWeek(h, week, 'index'),
+    prevIndex: prevIndexWeek ? readWeek(h, prevIndexWeek, 'index') : null,
+    ai,
+    prevAi: prevAiWeek ? readWeek(h, prevAiWeek, 'ai') : null,
+    baseAi: baseline && baseline.week !== week ? readWeek(h, baseline.week, 'ai') : null,
+    baseline: baseline && baseline.week !== week ? baseline : null,
+    siteChanges: siteChanges(cfg, changesSince),
+    changesSince,
+    searchConnected: cfg.searchConnected,
+    siteLive: !!cfg.siteUrl,
+    missedAiWeeks,
+  });
+  mkdirSync(weekDir(h, week), { recursive: true });
+  const path = join(weekDir(h, week), 'report.md');
+  writeFileSync(path, markdown);
+  if (flags.json) console.log(JSON.stringify({ ...summary, path }, null, 2));
+  else console.log([`wrote ${path}`, ...headline(summary)].join('\n'));
+  return 0;
+}
+
+runMain('report', main);

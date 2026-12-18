@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "productRecord": "discovery/product.md",
+  "siteRoot": "site",
+  "siteUrl": "https://wordbill.example",
+  "searchConsole": {
+    "property": "sc-domain:wordbill.example"
+  },
+  "product": {
+    "name": "Wordbill",
+    "aliases": [
+      "WordBill"
+    ],
+    "domains": [
+      "wordbill.example",
+      "app.wordbill.example"
+    ]
+  },
+  "language": "en",
+  "market": "US",
+  "assistants": [
+    "chatgpt",
+    "perplexity",
+    "claude",
+    "gemini"
+  ],
+  "questions": "discovery/questions.md",
+  "competitors": [
+    {
+      "name": "Ledgerly",
+      "domain": "ledgerly.example"
+    },
+    {
+      "name": "Tallybook",
+      "domain": "tallybook.example"
+    }
+  ]
+}
