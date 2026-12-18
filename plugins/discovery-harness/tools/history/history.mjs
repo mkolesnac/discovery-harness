@@ -6,7 +6,8 @@
  *
  * Says which weeks of search data are due (fetched by `search-data`), whether this
  * week's index status (`index-status`), AI check (`ai-check`) and report (`report`) are
- * still to take, which week is the baseline, and which weeks since the baseline have no
+ * still to take, whether the competitor records' pages are due a re-read
+ * (`competitors check`, only where a record exists), which week is the baseline, and which weeks since the baseline have no
  * AI check (those cannot be taken any more). Search and index status are due only
  * where the settings name a Search Console property and its key file is in place. The weekly skill runs it first.
  *
@@ -22,6 +23,7 @@ import { UsageError } from '../../lib/errors.mjs';
 import { inventory, readBaseline } from '../../lib/history.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
+import { listRecords } from '../competitors/competitorsStore.mjs';
 import { dueStatus } from './historyLib.mjs';
 
 async function main() {
@@ -37,6 +39,7 @@ async function main() {
     baseline: readBaseline(cfg.historyDir),
     hasReport: existsSync(join(cfg.historyDir, weekOf(today), 'report.md')),
     searchConnected: cfg.searchConnected,
+    hasCompetitorRecords: listRecords(cfg.projectRoot).length > 0,
   });
   if (flags.json) {
     console.log(JSON.stringify(status, null, 2));
@@ -51,6 +54,7 @@ async function main() {
       `AI check: ${yes(status.aiDue)}`,
       `page suggestions: ${yes(status.candidatesDue)}`,
       `places worth a mention: ${yes(status.placesDue)}`,
+      `competitors' pages: ${status.competitorsDue ? 'due' : 'done, or no record yet'}`,
       `report: ${yes(status.reportDue)}`,
       `baseline: ${status.baseline ? status.baseline.week : 'not taken yet'}`,
       ...(status.missedAiWeeks.length ? [`weeks with no AI check: ${status.missedAiWeeks.join(', ')}`] : []),

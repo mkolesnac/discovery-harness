@@ -189,12 +189,22 @@ answers name the product in another spelling, add that as an alias. Then
 `discovery-harness setup --yes --set competitors=<Name=domain;…> [--set aliases=…]` and
 `discovery-harness rescore`, which counts them in the answers already stored.
 
+Then write a **competitor record** for each one chosen, up to the three a project
+keeps (`settings` → „The competitor records"); where more are watched, the ones named
+most first. Read the competitor's own home, features and pricing pages (WebFetch)
+today, and write down, each as one line in plain words with the page it is on and
+today's date: what it is, what it offers, what it plainly does not offer where a page
+says so, its prices, and who it is for. Nothing from an AI answer, from memory or
+from the product record; no quote, and a rating only from the site that shows it. Then
+`discovery-harness competitors write --fetch < <the JSON>`; it refuses a record that
+breaks a rule, naming each. Fix and write again. The records are committed in step 8.
+
 The first report (step 11) sets the baseline: every later week is compared with this
 one.
 
 ## 8 — Keep it, and make it weekly
 
-The settings file, the question set and the product record belong in the repository, so a change to any of them shows in its history; the
+The settings file, the question set, the product record and the competitor records belong in the repository, so a change to any of them shows in its history; the
 measurement history stays out of git. Ask the owner (AskUserQuestion): "Commit the new
 files now, on the branch you're on" or "Leave them for me". On yes, commit those files
 alone, with a message that says what they are.
@@ -219,6 +229,8 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
   more: it asks only those again.
 - Always: `discovery-harness mention check`. It fetches the posts the owner made on
   other sites and does nothing where there are none.
+- `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
+  competitor records rest on; step 10d brings what changed up to date.
 
 A command that fails: say what it said, in plain words, in the last message, and go on
 with the next one.
@@ -231,7 +243,10 @@ Where the owner's message asked for something besides the weekly run:
   start; a changed set raises its version, and the report compares weeks of one
   version.
 - **Watch other competitors**: step 7's competitors part, then `discovery-harness
-  rescore`.
+  rescore`, and a record for each new one (step 7's last paragraph). `discovery-harness
+  competitors named` lists the products the answers name and cite a site of their own
+  for that nobody watches: offer those.
+- **Write a comparison page** ("compare us with Ledgerly"): step 10b, as a comparison.
 - **Change what the product record says**: step 3a's draft and write, from the record
   as it stands.
 - **The site is live now**: step 2 from its second paragraph, then step 4 with
@@ -246,6 +261,7 @@ Where the owner's message asked for something besides the weekly run:
 - **Drop a mention** ("I won't post that one", "the thread is closed"): `discovery-harness
   mention dropped <slug> --why <their reason, in a few words>`.
 - **Draft the mentions** a scheduled run picked: step 10c from its third item.
+- **Refresh a comparison page**: step 10d for that page.
 
 A changed settings file or question set is committed as in step 8, with the owner's
 yes. A scheduled run changes neither.
@@ -271,9 +287,19 @@ Judge each question, and each strong search without a question behind it:
   homepage showing for it at a low place.
 - **What only this product can say?** Find the line of the product record that answers the question as no competitor's page could. No such line: drop
   the question.
+- **A comparison page?** `gaps` gives, per watched competitor, the questions whose
+  answers name it and not the product, the searches that hold its name, its record and
+  the comparisons written. Where a `comparison` or `alternative` question, or a search
+  with a competitor's name, is answered by naming that competitor without the product,
+  a comparison page may be the candidate: `vs` where buyers weigh the two,
+  `alternatives` where they look for something instead of it. One a week at most
+  (`cap.comparisons`), and only for a competitor whose record has lines on what the
+  buyers weigh; a competitor without a record gets one first (step 7's last paragraph)
+  when the owner chooses the page.
 
 Save at most three, strongest first, with `discovery-harness gaps save`, a JSON list of
-`{"questionId", "question", "route", "evidence", "unique"}`: `evidence` one line in plain
+`{"questionId", "question", "route", "evidence", "unique"}`, and for a comparison page
+`"competitor"` and `"comparison"` (`vs` or `alternatives`): `evidence` one line in plain
 words ("3 of 4 assistants answer without naming Wordbill; the homepage shows for 'how to
 invoice a translation agency' at 11"), `unique` the fact's line, `route` a short path
 under the site's articles or guides, in the site's language. A question asked in the
@@ -298,6 +324,15 @@ For each page the owner chose:
    holds the candidate's `unique` line at least. "What the page must not say" holds the
    record's "never does" lines that touch the question. Links: the site's pages that
    answer the next question a reader has, and the pages that should point here.
+   For a **comparison page**, the brief also holds `"compare"` (`settings` → „Comparison
+   pages"): at least three rows of what a buyer of this product weighs, each with the
+   product's side from its record and the competitor's side copied from a line of the
+   competitor's record, text, page and date as they stand there. Where a line is older
+   than `competitorLineMaxDays`, or the newest check found it changed, read its page
+   again and write the record first. Mark who is ahead in each row as it is; at least
+   one row has the competitor ahead (its prices, what it offers that the product's
+   „never does" lines rule out), or `noRowAhead` says why none does. No ranking word
+   („best", „cheapest") that no sourced line says.
 2. **Write it** with `discovery-harness brief write < <the JSON>`; it refuses a brief
    that breaks a rule, naming each problem. Then `discovery-harness brief-check <slug>
    --fetch`: every source must answer and hold its numbers. Fix and write again where
@@ -307,7 +342,10 @@ For each page the owner chose:
    markup, no structured data. Save it outside the repository (the session's scratch
    folder), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
    It checks the text against the brief and puts the brief and the draft on the branch
-   `discovery/page-<slug>`, without touching the owner's checkout.
+   `discovery/page-<slug>`, without touching the owner's checkout. A comparison page's
+   text says when the competitor's pages were read („Ledgerly's prices as its pricing
+   page showed them on 17 December 2026"), next to what it says of them, and gives
+   each row both sides as fairly as the brief does.
 4. **Tell the owner** where each page is waiting: the branch's name, that whoever builds
    the site turns the draft into the page, and that nothing reaches the site until they
    merge it. Once the page is live at its route, the report tracks it. Where the built
@@ -359,6 +397,27 @@ new drafts. The plugin never posts: every draft is the owner's to post or drop.
    (its evidence), and the text to post, as `discovery-harness mention show <slug>`
    prints it, so they can copy it. Say that they post it themselves, under their own
    account, and that they tell the next run where they posted it, or that they dropped it.
+
+## 10d — Competitors brought up to date
+
+Skip this step on a scheduled run (the report lists what changed), and where neither
+`discovery-harness competitors show --json` has a line `changed`, `gone` or older than
+its `lineMaxDays`, nor `discovery-harness brief list --json` a comparison that needs a
+refresh.
+
+1. **The records.** For each line that changed, is gone or grew old, read its page
+   again (WebFetch). Write what the page says now, with today's date; where the page is
+   gone, find where the competitor's site says it now, or leave the line out. Then
+   `discovery-harness competitors write --fetch` with the whole record, as in step 7.
+2. **The comparison pages.** For each comparison `brief list --json` marks as needing
+   a refresh, draft the brief again from the record as it now stands (step 10b, first
+   item): the rows whose lines changed take the new lines and their dates, and who is
+   ahead is judged again. Write it with `discovery-harness brief write --refresh`, check
+   it with `brief-check <slug> --fetch`, draft the page's text again, and
+   `discovery-harness brief draft-branch <slug> --draft <file> --refresh`. A refresh is
+   no new page, so no cap counts it.
+3. **Tell the owner** in one line per page: what changed at the competitor, and the
+   branch where the refreshed page waits for them to merge.
 
 ## 11 — The report
 

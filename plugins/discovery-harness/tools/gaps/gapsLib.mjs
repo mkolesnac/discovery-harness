@@ -41,8 +41,30 @@ export function searchEvidence(search, siteUrl, limit = 30) {
   });
 }
 
+/**
+ * Per watched competitor, what a comparison page would rest on (part 4): whether it
+ * has a record, the questions whose answers name it and not the product, the searches
+ * that hold its name, and the comparison briefs written about it.
+ */
+export function competitorEvidence(competitors, { ai, search, records = new Map(), briefs = [], slugOf }) {
+  return competitors.map((c) => {
+    const rs = (ai?.results || []).filter((r) => !r.error && r.competitorsNamed.includes(c.name));
+    const name = c.name.toLowerCase();
+    const record = records.get(slugOf(c.name));
+    return {
+      name: c.name,
+      domain: c.domain ?? null,
+      record: record ? { lines: record.lines.length, written: record.written } : null,
+      namedWithoutProduct: [...new Set(rs.filter((r) => !r.mentioned).map((r) => r.question))].sort(),
+      namedBesideProduct: [...new Set(rs.filter((r) => r.mentioned).map((r) => r.question))].sort(),
+      searches: (search?.queries || []).filter((q) => q.query.toLowerCase().includes(name)).map((q) => ({ query: q.query, impressions: q.impressions, position: q.position })),
+      comparisons: briefs.filter((b) => b.compare && b.compare.competitor.toLowerCase() === name).map((b) => ({ slug: b.slug, route: b.route, kind: b.compare.kind })),
+    };
+  });
+}
+
 /** The candidates a run saves: their problems, one line each. */
-export function checkCandidates(list, { max, questionIds, briefedIds }) {
+export function checkCandidates(list, { max, questionIds, briefedIds, competitors = [], kinds = [] }) {
   const errors = [];
   if (!Array.isArray(list)) return ['give a JSON list of candidates'];
   if (list.length > max) errors.push(`${list.length} candidates; a week suggests at most ${max}`);
@@ -54,6 +76,10 @@ export function checkCandidates(list, { max, questionIds, briefedIds }) {
     if (!c.evidence?.trim()) errors.push(`${at}: no evidence`);
     if (!c.unique?.trim()) errors.push(`${at}: nothing only the product can say`);
     if (!c.route || !/^\/[a-z0-9/_-]*$/i.test(c.route)) errors.push(`${at}: no route such as /blog/<slug>`);
+    if (c.competitor !== undefined && c.competitor !== null) {
+      if (!competitors.some((n) => n.toLowerCase() === String(c.competitor).toLowerCase())) errors.push(`${at}: ${c.competitor} is not a watched competitor`);
+      if (!kinds.includes(c.comparison)) errors.push(`${at}: a comparison page is one of ${kinds.join(', ')} ("comparison")`);
+    }
   });
   return errors;
 }

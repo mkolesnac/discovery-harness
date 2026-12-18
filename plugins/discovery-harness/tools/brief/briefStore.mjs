@@ -11,6 +11,7 @@ import { DEFAULTS } from '../../lib/defaults.mjs';
 import { sections } from '../../lib/records.mjs';
 import { HarnessError } from '../../lib/errors.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
+import { recordsBySlug } from '../competitors/competitorsStore.mjs';
 
 export function briefsDir(projectRoot) {
   return resolve(projectRoot, DEFAULTS.briefsPath);
@@ -38,6 +39,20 @@ export function liveUrl(brief, siteUrl, index) {
   if (!siteUrl || !index || !brief.route) return null;
   const want = norm(`${siteUrl.replace(/\/+$/, '')}${brief.route}`);
   return index.pages.find((p) => norm(p.url) === want)?.url ?? null;
+}
+
+/** What a comparison is checked against: the competitor records, the product, the day and the limits. */
+export function comparisonContext(cfg, { factSections, today, comparisonsThisWeek = 0 }) {
+  return {
+    factSections,
+    records: recordsBySlug(cfg.projectRoot),
+    product: cfg.product.name,
+    today,
+    maxDays: DEFAULTS.competitorLineMaxDays,
+    minRows: DEFAULTS.comparisonMinRows,
+    comparisonsThisWeek,
+    maxPerWeek: DEFAULTS.maxComparisonsPerWeek,
+  };
 }
 
 /** The product record's sections, for checking a brief's bases. */

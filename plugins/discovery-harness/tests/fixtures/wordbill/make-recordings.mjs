@@ -167,7 +167,7 @@ const Q = {
 // Per question and assistant: the answer's text and the sites it cites.
 const ANSWERS = {
   q01: {
-    chatgpt: ['Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option.', ['https://ledgerly.example/translators', 'https://wordbill.example/', 'https://translatorsforum.example/t/invoicing-tools']],
+    chatgpt: ['Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option, and Quillbill is a newer one.', ['https://ledgerly.example/translators', 'https://wordbill.example/', 'https://translatorsforum.example/t/invoicing-tools', 'https://quillbill.example/']],
     perplexity: ['Ledgerly and Tallybook are the most often recommended invoicing tools for freelancers; translators on forums also mention spreadsheets.', ['https://ledgerly.example/', 'https://invoicing-reviews.example/best-2026', 'https://translatorsforum.example/t/invoicing-tools']],
     claude: ['For per-word billing, Wordbill is built for translators: it counts words in .docx and .xliff files and applies each client\'s rate. Ledgerly works if you bill by the hour.', ['https://wordbill.example/features/word-counts', 'https://ledgerly.example/']],
     gemini: ['Freelance translators often use Ledgerly or Tallybook to send invoices.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/a1', 'ledgerly.example'], ['https://vertexaisearch.cloud.google.com/grounding-api-redirect/a2', 'invoicing-reviews.example']]],
@@ -260,5 +260,21 @@ write('posts.json', [
   },
   { match: { method: 'GET', url: 'https://translatorsforum.example/t/invoicing-tools#post-40' }, status: 404, body: 'Not found' },
 ]);
+
+// ── A competitor's own pages (part 4) ──────────────────────────────────────────
+// What Ledgerly's site says, for its competitor record and the weekly re-read. Its
+// prices page is cheaper than Wordbill's, so a comparison has a row where it is ahead.
+// The tests lay a repriced copy over these to show a page that changed.
+const ledgerly = (path, title, body) => ({
+  match: { method: 'GET', url: `https://ledgerly.example${path}` },
+  status: 200,
+  body: `<!doctype html><html lang="en"><head><title>${title}</title></head><body><main>${body}</main><script>var v = 3;</script></body></html>`,
+});
+const LEDGERLY = [
+  ledgerly('/', 'Ledgerly', '<h1>Invoicing for small agencies and freelancers</h1><p>Send invoices and get paid.</p>'),
+  ledgerly('/features', 'Features | Ledgerly', '<h2>Hourly and fixed-price invoices</h2><p>Recurring invoices and time tracking.</p><p>Ledgerly does not count words.</p>'),
+  ledgerly('/pricing', 'Pricing | Ledgerly', '<h1>Plans from $9 a month</h1><p>Team plan: $29 a month.</p>'),
+];
+write('competitor-pages.json', LEDGERLY);
 
 console.log(`wrote ${out}`);

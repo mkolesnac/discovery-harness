@@ -50,6 +50,12 @@ export const PLATFORMS = {
   never: ['wikipedia.org', 'wikidata.org', 'youtube.com', 'linkedin.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'tiktok.com'],
 };
 
+/** The sections of a competitor record (part 4), in order. */
+export const COMPETITOR_SECTIONS = ['What it is', 'What it offers', 'What it does not offer', 'Prices', 'Who it is for'];
+
+/** The kinds of comparison page: one against one ("Wordbill vs Ledgerly"), or "alternatives to Ledgerly". */
+export const COMPARISON_KINDS = ['vs', 'alternatives'];
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -96,6 +102,16 @@ export const DEFAULTS = {
   placesListed: 20,
   /** The longest a draft's text may be, in characters, per kind (a listing's fields are the site's to limit). */
   mentionMaxChars: { reply: 1500, pitch: 1200, 'review-request': 900 },
+  /** Where the competitor records go, relative to the project root (part 4; tracked). */
+  competitorsPath: 'discovery/competitors',
+  /** Competitors with a record at most. */
+  maxCompetitorRecords: 3,
+  /** Days a competitor line may be old on a comparison page. */
+  competitorLineMaxDays: 90,
+  /** Comparison pages a week at most, counted within `maxPagesPerWeek`. */
+  maxComparisonsPerWeek: 1,
+  /** Rows a comparison holds at least. */
+  comparisonMinRows: 3,
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

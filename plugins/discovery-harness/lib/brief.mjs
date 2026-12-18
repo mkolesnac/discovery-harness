@@ -50,12 +50,12 @@ export function slugOf(route, question = '') {
 const basisText = (c) => (c.fact ? `[fact: ${c.fact}]` : `[source: ${c.source.url}, read ${c.source.read}]`);
 
 /** The brief's text from its JSON (`brief write`'s stdin). */
-export function formatBrief(b, { product, written }) {
+export function formatBrief(b, { product, written, refreshed = null }) {
   const list = (items) => items.map((c) => `- ${c.text.trim()} ${basisText(c)}`);
   return [
     `# ${b.question.trim()}`,
     '',
-    `Brief for a new page of ${product}'s site, written ${written}. Language: ${b.language}.`,
+    `Brief for a new page of ${product}'s site, written ${written}${refreshed ? `, refreshed ${refreshed}` : ''}. Language: ${b.language}.`,
     '',
     `- Question: ${b.questionId ?? 'none'}`,
     `- Buyer: ${b.buyer}`,
@@ -73,6 +73,7 @@ export function formatBrief(b, { product, written }) {
     '',
     ...list(b.unique || []),
     '',
+    ...(b.compare ? formatCompare(b.compare, product) : []),
     '## What the page must not say',
     '',
     ...(b.mustNot?.length ? list(b.mustNot) : ['- Nothing beyond the product record.']),
@@ -89,6 +90,49 @@ export function formatBrief(b, { product, written }) {
     `- Description: ${b.description ?? ''}`,
     '',
   ].join('\n');
+}
+
+const esc = (t) => t.trim().replace(/\|/g, '\\|');
+const unesc = (t) => t.trim().replace(/\\\|/g, '|');
+
+/** A comparison's section of a brief (part 4): a table, each row with both sides and their bases. */
+function formatCompare(c, product) {
+  const ahead = (a) => (a === 'product' ? product : a === 'competitor' ? c.competitor : 'even');
+  return [
+    `## How it compares with ${c.competitor}`,
+    '',
+    `Kind: ${c.kind}.`,
+    '',
+    `| What a buyer weighs | ${esc(product)} | ${esc(c.competitor)} | Ahead |`,
+    '| --- | --- | --- | --- |',
+    ...c.rows.map((r) => `| ${esc(r.what)} | ${esc(r.ours.text)} ${basisText(r.ours)} | ${esc(r.theirs.text)} ${basisText(r.theirs)} | ${esc(ahead(r.ahead))} |`),
+    '',
+    ...(c.noRowAhead ? [`- No row where ${c.competitor} is ahead: ${c.noRowAhead.trim()}`, ''] : []),
+  ];
+}
+
+function parseCompare(heading, body, product) {
+  if (!heading) return null;
+  const competitor = heading.replace(/^How it compares with\s+/, '').trim();
+  const cellClaim = (cell) => {
+    const m = /^(.+?)\s+\[(fact|source):\s*(.+?)\]$/.exec(unesc(cell));
+    if (!m) return { text: unesc(cell) };
+    return m[2] === 'fact' ? { text: m[1], fact: m[3].trim() } : { text: m[1], source: parseSource(m[3]) };
+  };
+  const rows = [];
+  for (const line of body.split('\n')) {
+    if (!/^\|/.test(line.trim()) || /^\|\s*(What a buyer weighs|---)/.test(line.trim())) continue;
+    const cells = line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/);
+    if (cells.length < 4) continue;
+    const who = unesc(cells[3]);
+    rows.push({ what: unesc(cells[0]), ours: cellClaim(cells[1]), theirs: cellClaim(cells[2]), ahead: who === product ? 'product' : who === competitor ? 'competitor' : 'even' });
+  }
+  return {
+    competitor,
+    kind: /^Kind: ([a-z]+)\./m.exec(body)?.[1] ?? null,
+    rows,
+    ...(/^- No row where .+? is ahead: (.+)$/m.test(body) ? { noRowAhead: /^- No row where .+? is ahead: (.+)$/m.exec(body)[1] } : {}),
+  };
 }
 
 function claimsUnder(section) {
@@ -117,10 +161,12 @@ export function parseBrief(text) {
     const key = Object.keys(sec).find((k) => k.startsWith(prefix));
     return key ? sec[key].join('\n') : '';
   };
+  const compareHeading = Object.keys(sec).find((k) => k.startsWith('How it compares with')) ?? null;
   const field = (name) => new RegExp(`^- ${name}:\\s*(.+)$`, 'm').exec(text)?.[1]?.trim() ?? null;
   return {
     question: /^#\s+(.+)$/m.exec(text)?.[1] ?? null,
     written: /written (\d{4}-\d{2}-\d{2})/.exec(text)?.[1] ?? null,
+    refreshed: /refreshed (\d{4}-\d{2}-\d{2})/.exec(text)?.[1] ?? null,
     language: /Language: ([a-z]{2})\./.exec(text)?.[1] ?? null,
     questionId: (field('Question') ?? 'none') === 'none' ? null : field('Question'),
     buyer: field('Buyer'),
@@ -133,6 +179,7 @@ export function parseBrief(text) {
     claims: claimsUnder(get('What the answer says')),
     unique: claimsUnder(get('What only')),
     mustNot: claimsUnder(get('What the page must not say')),
+    compare: parseCompare(compareHeading, compareHeading ? sec[compareHeading].join('\n') : '', /^## What only (.+) can say$/m.exec(text)?.[1] ?? null),
     links: {
       to: [...get('Links').matchAll(/^- To:\s*(\S+)/gm)].map((m) => m[1]),
       from: [...get('Links').matchAll(/^- From:\s*(\S+)/gm)].map((m) => m[1]),
@@ -147,6 +194,29 @@ export function numbersIn(text) {
 
 const QUOTE = /[“„«"]([^”“"»]{12,})[”"»]/g;
 const RATING = /(\d(?:[.,]\d)?\s*(?:\/\s*5|out of 5|stars?|★))|★/i;
+
+/** Words that rank one product above all others; a comparison says them only where a sourced line does. */
+export const SUPERLATIVE = /\b(best|cheapest|fastest|worst|number one|leading|the only|unbeatable)\b|#1\b/gi;
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** The ways a page may write a date: 2026-12-18, 18 December 2026, December 18, 2026, 18. 12. 2026, 18.12.2026, and the language's long form. */
+export function dateForms(iso, language = 'en') {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const forms = [iso, `${d} ${MONTHS[mo - 1]} ${y}`, `${MONTHS[mo - 1]} ${d}, ${y}`, `${d}. ${mo}. ${y}`, `${d}.${mo}.${y}`];
+  try {
+    forms.push(new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`)));
+  } catch {
+    // a language Intl does not know: the forms above stand
+  }
+  return [...new Set(forms)];
+}
+
+/** Whether a text states a rating ("4.8 out of 5", "★"). */
+export const hasRating = (text) => RATING.test(text || '');
+/** Whether a text quotes someone (twelve characters or more between quotation marks). */
+export const hasQuote = (text) => new RegExp(QUOTE.source).test(text || '');
 
 /** Which section of the facts a basis names (a heading, or the start of one, case aside), or null. */
 export function factSection(name, factSections) {
@@ -205,10 +275,20 @@ export function checkBrief(b, { factSections, product, writtenThisWeek = 0, maxP
  */
 export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {}) {
   const errors = [];
-  const claims = [...b.claims, ...(b.unique || [])].map((c) => c.text).join('\n');
+  const rows = (b.compare?.rows || []).flatMap((r) => [r.ours, r.theirs]);
+  const claims = [...b.claims, ...(b.unique || []), ...rows].map((c) => c.text).join('\n');
   const allowed = new Set(numbersIn(claims));
-  // List numbers and heading levels are not claims.
-  const text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
+  // List numbers and heading levels are not claims; nor are the dates a comparison's lines were read.
+  let text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
+  if (b.compare) {
+    const reads = [...new Set(b.compare.rows.map((r) => r.theirs?.source?.read).filter(Boolean))];
+    if (new RegExp(`\\b${escapeRe(b.compare.competitor)}`, 'i').test(text)) {
+      for (const d of reads) if (!dateForms(d, b.language).some((f) => text.includes(f))) errors.push(`${what} does not say when ${b.compare.competitor}'s lines were read (${d}): a comparison names the date of each`);
+    }
+    for (const d of reads) for (const f of dateForms(d, b.language)) text = text.split(f).join(' ');
+    const sourced = rows.filter((c) => c.source).map((c) => c.text.toLowerCase()).join('\n');
+    for (const m of text.matchAll(SUPERLATIVE)) if (!sourced.includes(m[0].toLowerCase())) errors.push(`${what} says "${m[0]}", which no sourced line of the ${of} says`);
+  }
   for (const n of numbersIn(text)) if (!allowed.has(n)) errors.push(`${what} states ${n}, which no claim of the ${of} holds`);
   for (const m of text.matchAll(QUOTE)) if (!claims.includes(m[1])) errors.push(`${what} quotes "${m[1].slice(0, 60)}", which no claim of the ${of} holds`);
   if (RATING.test(text) && !RATING.test(claims)) errors.push(`${what} states a rating no claim of the ${of} holds`);

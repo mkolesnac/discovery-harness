@@ -93,6 +93,27 @@ export function competitorCounts(ai, prevAi) {
   return ai.competitors.map((name) => ({ name, now: count(ai, name), before: prevAi?.competitors.includes(name) ? count(prevAi, name) : null })).sort((a, b) => b.now - a.now);
 }
 
+/**
+ * The competitors as the report shows them (part 4): per watched competitor how often
+ * the answers name it this week, last week and at the baseline, with its record's
+ * size and newest read; the record lines the newest check found changed or gone; the
+ * lines older than the limit; the comparison pages and whether each needs a refresh.
+ * `records` maps a slug to a parsed record, `check` is the newest competitors.json,
+ * `comparisons` [{ route, competitor, live, stale, reasons }].
+ */
+export function competitorRows({ competitors, ai, prevAi, baseAi, records, check, comparisons = [], named = [], today, maxDays, slugOf, daysBetween }) {
+  const count = (a, name) => (a ? a.results.filter((r) => !r.error && r.competitorsNamed.includes(name)).length : null);
+  const watched = competitors.map((c) => {
+    const r = records.get(slugOf(c.name));
+    const reads = r ? r.lines.map((l) => l.source.read).sort() : [];
+    return { name: c.name, now: ai?.competitors.includes(c.name) ? count(ai, c.name) : null, before: prevAi?.competitors.includes(c.name) ? count(prevAi, c.name) : null, base: baseAi?.competitors.includes(c.name) ? count(baseAi, c.name) : null, lines: r ? r.lines.length : null, oldestRead: reads[0] ?? null };
+  });
+  const current = new Map([...records.values()].flatMap((r) => r.lines.map((l) => [`${r.slug}\u0000${l.text.trim()}\u0000${l.source.url}\u0000${l.source.read}`, r])));
+  const notHolding = (check?.lines || []).filter((l) => l.state !== 'holds' && current.has(`${l.slug}\u0000${l.text.trim()}\u0000${l.url}\u0000${l.read}`));
+  const old = [...records.values()].flatMap((r) => r.lines.filter((l) => daysBetween(l.source.read, today) > maxDays).map((l) => ({ competitor: r.name, text: l.text, url: l.source.url, read: l.source.read })));
+  return { watched, notHolding, old, comparisons, named, checked: check?.checkedAt ?? null };
+}
+
 /** The sites cited most in answers that neither name nor cite the product. */
 export function citedInstead(ai, n) {
   if (!ai) return [];
@@ -133,7 +154,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -146,6 +167,9 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
   for (const m of mentions?.posted || []) {
     if (m.up === false) out.push(`Your post at ${m.url} is gone; the site may have removed it.`);
     else if (m.up && m.namesProduct === false) out.push(`Your post at ${m.url} no longer names ${product}.`);
+  }
+  for (const c of competitors?.comparisons || []) {
+    if (c.live && c.stale) out.push(`The page ${c.route} compares ${product} with ${c.competitor} on lines that no longer hold (${c.reasons.join('; ')}). The weekly run you type reads ${c.competitor}'s pages again and writes a refreshed brief and draft on a branch.`);
   }
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);
   return out;
@@ -175,7 +199,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -208,7 +232,7 @@ export function buildReport(data, d = DEFAULTS.report) {
     L.push('## Pages worth adding', '');
     L.push(`Questions buyers ask that the site does not answer yet, with the evidence. Tell the weekly run which to write (${DEFAULTS.maxPagesPerWeek} a week at most).`, '');
     L.push('| Question | Why | What only the product can say |', '| --- | --- | --- |');
-    for (const c of data.candidates) L.push(`| ${cell(c.question)} | ${cell(c.evidence)} | ${cell(c.unique)} |`);
+    for (const c of data.candidates) L.push(`| ${cell(c.question)}${c.competitor ? ` (a comparison with ${cell(c.competitor)})` : ''} | ${cell(c.evidence)} | ${cell(c.unique)} |`);
     L.push('');
   }
 
@@ -294,6 +318,27 @@ export function buildReport(data, d = DEFAULTS.report) {
     if (cur && prev) {
       const delta = cur.named - prev.named;
       L.push(Math.abs(delta) <= d.noiseAnswers ? `The change from last week (${delta >= 0 ? '+' : '−'}${Math.abs(delta)}) is within what varies from run to run.` : `${cell(product)} is named in ${Math.abs(delta)} ${delta > 0 ? 'more' : 'fewer'} answers than last week.`, '');
+    }
+  }
+
+  const cs = data.competitors;
+  if (cs?.watched.length) {
+    L.push('## Competitors', '');
+    L.push(`The products watched beside ${cell(product)}: how often the AI answers name each, and what their own pages said when last read. Every line of a competitor's record rests on a page and the date it was read; a comparison page shows those dates.`, '');
+    L.push('| Competitor | Named this week | Last week | Baseline | Its record |', '| --- | --- | --- | --- | --- |');
+    for (const c of cs.watched) L.push(`| ${cell(c.name)} | ${num(c.now)} | ${num(c.before)} | ${num(c.base)} | ${c.lines === null ? 'none yet' : `${c.lines} line${c.lines === 1 ? '' : 's'}, oldest read ${c.oldestRead}`} |`);
+    L.push('');
+    if (cs.notHolding.length) {
+      L.push(`**No longer what their pages say** (checked ${cs.checked}):`, '');
+      for (const l of cs.notHolding) L.push(`- ${l.competitor}: "${l.text}" (${l.url}, read ${l.read}): ${l.state === 'gone' ? `the page is gone (${l.why})` : `the page no longer holds ${l.missing.join(', ')}`}.`);
+      L.push('');
+    } else if (cs.checked) L.push(`Every line still held when their pages were read on ${cs.checked}.`, '');
+    if (cs.old.length) L.push(`**Read more than ${d.competitorLineMaxDays ?? DEFAULTS.competitorLineMaxDays} days ago:** ${cs.old.map((l) => `${l.competitor}: "${l.text}" (read ${l.read})`).join('; ')}. A comparison may not rest on them until their page is read again.`, '');
+    if (cs.named.length) L.push(`**Named in this week's answers, not watched:** ${cs.named.map((n) => `${n.name} (${n.domain}, ${n.answers} answer${n.answers === 1 ? '' : 's'})`).join(', ')}. Tell the weekly run to watch one, and the report counts it from then on.`, '');
+    if (cs.comparisons.length) {
+      L.push('| Comparison page | With | Live | Its lines |', '| --- | --- | --- | --- |');
+      for (const c of cs.comparisons) L.push(`| ${cell(c.route)} | ${cell(c.competitor)} | ${c.live ? 'yes' : 'not yet'} | ${c.stale ? `need a refresh: ${cell(c.reasons.join('; '))}` : 'hold'} |`);
+      L.push('');
     }
   }
 

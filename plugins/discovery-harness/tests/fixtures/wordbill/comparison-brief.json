@@ -1,0 +1,43 @@
+{
+  "question": "Wordbill or Ledgerly for a freelance translator?",
+  "questionId": null,
+  "buyer": "The freelance translator",
+  "route": "/compare/wordbill-vs-ledgerly",
+  "searches": [],
+  "claims": [
+    { "text": "Wordbill is invoicing for freelance translators.", "fact": "In one paragraph" }
+  ],
+  "unique": [
+    { "text": "Wordbill counts the words of each source file: .docx, .xliff and .txt.", "fact": "What it does" }
+  ],
+  "mustNot": [
+    { "text": "It does not translate anything.", "fact": "What it never does" }
+  ],
+  "compare": {
+    "competitor": "Ledgerly",
+    "kind": "vs",
+    "rows": [
+      {
+        "what": "Word counts",
+        "ours": { "text": "Counts the words of each source file: .docx, .xliff and .txt.", "fact": "What it does" },
+        "theirs": { "text": "It does not count words.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+        "ahead": "product"
+      },
+      {
+        "what": "How it bills",
+        "ours": { "text": "Applies each client's per-word rate and minimum fee.", "fact": "What it does" },
+        "theirs": { "text": "Hourly and fixed-price invoices.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+        "ahead": "even"
+      },
+      {
+        "what": "Price",
+        "ours": { "text": "Costs $12 a month, or $120 a year.", "fact": "What it does" },
+        "theirs": { "text": "Plans from $9 a month.", "source": { "url": "https://ledgerly.example/pricing", "read": "2026-12-17" } },
+        "ahead": "competitor"
+      }
+    ]
+  },
+  "links": { "to": ["/pricing"], "from": ["/"] },
+  "title": "Wordbill vs Ledgerly",
+  "description": "Per-word billing against hourly invoices, with each side's own pages and dates."
+}

@@ -4,8 +4,9 @@ A Claude Code plugin that helps people and AI assistants find your product's web
 cite it, and keeps what the site says true as the product changes, with as little work
 from you as it can manage.
 
-This version measures, adds the pages buyers are looking for, and drafts mentions of
-your product for the other sites AI assistants cite. Once a week it tells you:
+This version measures, adds the pages buyers are looking for, drafts mentions of your
+product for the other sites AI assistants cite, and watches your competitors. Once a
+week it tells you:
 
 - **how Google sees the site**: which searches it shows up for, how often people click,
   and which pages Google has left out of its results, with Google's reason in plain words;
@@ -18,7 +19,10 @@ your product for the other sites AI assistants cite. Once a week it tells you:
   not answer yet, each with its evidence;
 - **where a mention would count**: up to three pages on other sites (forum threads,
   directories, review sites, "best tools" articles) that the assistants cite when they
-  answer without naming your product.
+  answer without naming your product;
+- **what your competitors offer, and what changed**: how often the assistants name
+  each one, what their own pages said when last read, and which of those lines no
+  longer hold.
 
 You pick which pages to write. For each, it writes a brief (what the page must answer
 and what it may say, every claim resting on a product fact or a dated source) and a
@@ -104,9 +108,38 @@ it. From then on the report checks each week that your post is still up, and sho
 whether the answers that cite that place now name your product. One site gets one
 draft a month at most, so your name does not show up everywhere at once.
 
+### Competitors and comparison pages
+
+For each competitor you watch (three at most), the plugin keeps a **competitor
+record** in your site's repository: what it is, what it offers and does not, its
+prices and who it is for, each line in plain words with the page it came from and the
+date that page was read. Claude writes it from the competitor's own pages, never from
+an AI answer or from memory. Every week the run reads those pages again and tells you
+which lines changed (a price moved) or are gone, and it names the products the
+assistants mention that you don't watch yet.
+
+Where buyers ask about a competitor, the run may suggest a **comparison page**:
+"Wordbill vs Ledgerly", or "alternatives to Ledgerly", one a week at most. Its brief is
+a table of what a buyer weighs, with your side resting on your product record and the
+competitor's side on a dated line of its record. The rules are strict:
+
+- every competitor line on the page says when it was read ("Ledgerly's prices as its
+  pricing page showed them on 17 December 2026");
+- a line more than 90 days old must be read again first;
+- at least one row shows where the competitor is ahead, because a one-sided table reads
+  as an ad;
+- no "best", "cheapest" or "the only" unless a sourced line says it. This follows what
+  the EU and the FTC ask of comparative advertising: an objective comparison of
+  features a buyer can check. The plugin checks the words; it is not legal advice.
+
+When a competitor's page changes, the report says which comparison pages rest on it,
+and the next run you type reads the page again, updates the record, and puts a
+refreshed brief and draft on a branch, `discovery/refresh-<name>-<date>`, for you to
+merge.
+
 You can also tell it what you want in the same command's conversation: "change the
-buyer questions", "watch Ledgerly too", "write the first suggested page", "I posted the
-forum reply at …", or "the site is live now".
+buyer questions", "watch Ledgerly too", "write the first suggested page", "compare us
+with Ledgerly", "I posted the forum reply at …", or "the site is live now".
 
 ### What you do once
 
@@ -149,6 +182,9 @@ Then:
 - **Mentions on other sites**: the places worth a mention this week, the drafts waiting
   for you to post, and each post you made: still up or not, and how many of this
   week's answers that cite it name your product.
+- **Competitors**: how often each is named this week, last week and at the baseline;
+  the lines of their records their pages no longer hold; the products named that you
+  don't watch; and each comparison page, with whether it needs a refresh.
 - **What changed on the site** since last week, from its commits, so a rise or a fall
   can be set beside its cause.
 - **How far to trust it**: Google's data lags two or three days, and AI answers vary
@@ -221,10 +257,10 @@ competitor or another spelling of your product's name.
 **Where things are kept.**
 
 - **In your site's repository**, committed: the settings file `discovery-harness.json`,
-  the product record `discovery/product.md`, the question set `discovery/questions.md`
-  and the page briefs `discovery/briefs/`. They are decisions, so a change to
-  either shows in the history of your repository. The plugin writes both; you never edit
-  them by hand.
+  the product record `discovery/product.md`, the question set `discovery/questions.md`,
+  the page briefs `discovery/briefs/` and the competitor records
+  `discovery/competitors/`. They are decisions, so a change to any of them shows in the
+  history of your repository. The plugin writes them; you never edit them by hand.
 - **In your project folder, never committed**: the measurement history, in
   `.discovery-harness/history/`, one folder per week, and the mention drafts with where
   you posted each, in `.discovery-harness/mentions/`. They stay private, because search
@@ -252,7 +288,8 @@ The parts come in the order they are expected to move the measurements most:
    checked drafts, and the tracking of what you posted. You post them; the plugin never
    does.
 4. **Competitor watch**, and comparison pages where every claim carries its source and a
-   date.
+   date. Built: the competitor records, the weekly re-read of their pages, the
+   comparison briefs and drafts, and their refresh.
 5. **Tuning what is published**: titles that are seen but not clicked, links between
    pages, stale pages refreshed or retired.
 6. **An article and a changelog entry for each notable app change**, written from the
@@ -293,14 +330,16 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness brief-check` | Checks a brief against the rules, or a page's text against its brief |
 | `discovery-harness places` | Ranks the pages on other sites cited where the product is not named; saves the week's picks; sets a place aside |
 | `discovery-harness mention` | Writes a checked draft for another site, lists and shows the drafts, records where one was posted, checks posts are still up |
+| `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
 ### Settings, files and defaults
 
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
-describes every key of the settings file, the question set's form, a page brief's and a
-mention draft's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+describes every key of the settings file, the question set's form, a page brief's
+(comparison pages included), a mention draft's and a competitor record's forms and
+rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

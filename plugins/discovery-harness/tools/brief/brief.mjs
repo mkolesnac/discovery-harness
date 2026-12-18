@@ -7,16 +7,23 @@
  *       "buyer", "route", "searches": [{"query", "impressions", "page", "position"}],
  *       "claims": [{"text", "fact"} | {"text", "source": {"url", "read"}}], "unique":
  *       [{"text", "fact"}], "mustNot": [{"text", "fact"}], "links": {"to": [], "from": []},
- *       "title", "description"}; refuses a brief that breaks a rule, naming each, and a
- *       week past `maxPagesPerWeek`
+ *       "title", "description", "compare"}; refuses a brief that breaks a rule, naming
+ *       each, and a week past `maxPagesPerWeek`. A comparison page's brief adds
+ *       "compare" (lib/comparison.mjs says its form): its rows rest on the product record
+ *       and on the competitor's record, and a week takes `maxComparisonsPerWeek` of them.
+ *       With --refresh, replaces the comparison brief at that route, keeping the date it
+ *       was first written: a refresh is no new page, and no cap counts it
  *   discovery-harness brief list [--json]
  *       every brief, with its question, route, date and whether its page is live (the
- *       newest index status lists its address)
+ *       newest index status lists its address); a comparison's also whether it needs a
+ *       refresh (a line it rests on changed, is gone, was read again or is older than
+ *       `competitorLineMaxDays`), and why
  *   discovery-harness brief draft-branch <slug> --draft <file>
  *       puts the brief and the draft of the page's text
  *       (discovery/drafts/<slug>.md) on a new branch, discovery/page-<slug>, made from
  *       HEAD, without touching the working tree or the branch checked out; refuses a
- *       draft that `brief-check --page` would fail
+ *       draft that `brief-check --page` would fail. With --refresh, the branch is
+ *       discovery/refresh-<slug>-<date>, for a page already built
  *
  * Exit 0 done · 1 a rule broken, or the branch exists · 2 used wrongly · 3 no settings
  * file.
@@ -34,7 +41,10 @@ import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { listWeeks, readWeek } from '../../lib/history.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
-import { briefsDir, commitToNewBranch, factSectionsOf, listBriefs, liveUrl, writtenIn } from './briefStore.mjs';
+import { checkComparison } from '../../lib/comparison.mjs';
+import { comparisonState, competitorSlug } from '../../lib/competitor.mjs';
+import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { briefsDir, commitToNewBranch, comparisonContext, factSectionsOf, listBriefs, liveUrl, writtenIn } from './briefStore.mjs';
 
 const readStdin = async () => {
   let s = '';
@@ -52,7 +62,7 @@ function newestIndex(historyDir) {
 
 async function main() {
   const [sub, ...rest] = process.argv.slice(2);
-  const { flags, positional } = parseFlags(rest, { json: 'bool', date: 'string', draft: 'string' });
+  const { flags, positional } = parseFlags(rest, { json: 'bool', date: 'string', draft: 'string', refresh: 'bool' });
   const cfg = config();
 
   if (sub === 'write') {
@@ -64,30 +74,49 @@ async function main() {
     } catch {
       throw new UsageError('brief write: stdin is not JSON');
     }
-    const written = flags.date ?? todayFrom();
+    const today = flags.date ?? todayFrom();
     const briefs = listBriefs(cfg.projectRoot);
     const slug = slugOf(b.route, b.question);
-    if (briefs.some((x) => x.slug === slug)) throw new HarnessError(`there is a brief for ${b.route} already (${DEFAULTS.briefsPath}/${slug}.md)`);
+    const existing = briefs.find((x) => x.slug === slug);
+    if (existing && !flags.refresh) throw new HarnessError(`there is a brief for ${b.route} already (${DEFAULTS.briefsPath}/${slug}.md)`);
+    if (flags.refresh && !existing?.compare) throw new HarnessError(`--refresh replaces a comparison brief, and ${b.route} has none`);
+    if (flags.refresh && !b.compare) throw new HarnessError('a refreshed comparison brief keeps its comparison');
+    const week = weekOf(today);
+    const factSections = factSectionsOf(resolveSite(cfg));
     const errors = checkBrief(b, {
-      factSections: factSectionsOf(resolveSite(cfg)),
+      factSections,
       product: cfg.product.name,
-      writtenThisWeek: writtenIn(briefs, weekOf(written)),
+      writtenThisWeek: flags.refresh ? 0 : writtenIn(briefs, week),
       maxPerWeek: DEFAULTS.maxPagesPerWeek,
     });
+    errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsThisWeek: flags.refresh ? 0 : briefs.filter((x) => x.compare && weekOf(x.written) === week).length })));
     if (errors.length) throw new HarnessError('the brief was not written:', { details: errors });
     const dir = briefsDir(cfg.projectRoot);
     mkdirSync(dir, { recursive: true });
     const path = join(dir, `${slug}.md`);
-    writeFileSync(path, formatBrief({ ...b, language: cfg.language }, { product: cfg.product.name, written }));
-    console.log(`wrote the brief for ${b.route} (${relative(cfg.projectRoot, path)})`);
+    const dates = existing ? { written: existing.written, refreshed: today } : { written: today };
+    writeFileSync(path, formatBrief({ ...b, language: cfg.language }, { product: cfg.product.name, ...dates }));
+    console.log(`${existing ? 'refreshed' : 'wrote'} the brief for ${b.route} (${relative(cfg.projectRoot, path)})`);
     return 0;
   }
 
   if (sub === 'list') {
     const index = newestIndex(cfg.historyDir);
-    const rows = listBriefs(cfg.projectRoot).map((b) => ({ slug: b.slug, question: b.question, questionId: b.questionId, route: b.route, written: b.written, live: liveUrl(b, cfg.siteUrl, index) }));
+    const today = todayFrom();
+    const records = recordsBySlug(cfg.projectRoot);
+    const check = newestCheck(cfg.historyDir, weekOf(today));
+    const rows = listBriefs(cfg.projectRoot).map((b) => ({
+      slug: b.slug,
+      question: b.question,
+      questionId: b.questionId,
+      route: b.route,
+      written: b.written,
+      ...(b.refreshed ? { refreshed: b.refreshed } : {}),
+      live: liveUrl(b, cfg.siteUrl, index),
+      ...(b.compare ? { comparison: { competitor: b.compare.competitor, kind: b.compare.kind, ...comparisonState(b.compare, records.get(competitorSlug(b.compare.competitor)), { checked: check?.lines ?? [], today, maxDays: DEFAULTS.competitorLineMaxDays }) } } : {}),
+    }));
     if (flags.json) console.log(JSON.stringify(rows, null, 2));
-    else console.log(rows.length ? rows.map((r) => `${r.written}  ${r.route}  ${r.live ? 'live' : 'not live yet'}  ${r.question}`).join('\n') : 'no briefs yet');
+    else console.log(rows.length ? rows.map((r) => `${r.written}  ${r.route}  ${r.live ? 'live' : 'not live yet'}${r.comparison?.stale ? '  needs a refresh' : ''}  ${r.question}`).join('\n') : 'no briefs yet');
     return 0;
   }
 
@@ -101,12 +130,12 @@ async function main() {
     if (problems.length) throw new HarnessError('the draft says more than its brief:', { details: problems });
     const tmp = mkdtempSync(join(tmpdir(), 'dsh-index-'));
     try {
-      const branch = `discovery/page-${slug}`;
+      const branch = flags.refresh ? `discovery/refresh-${slug}-${todayFrom()}` : `discovery/page-${slug}`;
       const commit = commitToNewBranch(
         cfg.projectRoot,
         branch,
         { [`${DEFAULTS.briefsPath}/${slug}.md`]: briefPath, [`${DEFAULTS.draftsPath}/${slug}.md`]: flags.draft },
-        `A draft of the page that answers: ${parseBrief(readFileSync(briefPath, 'utf8')).question}`,
+        `${flags.refresh ? 'A refreshed draft of the page' : 'A draft of the page'} that answers: ${parseBrief(readFileSync(briefPath, 'utf8')).question}`,
         join(tmp, 'index'),
       );
       console.log(`put the brief and the draft on ${branch} (${commit.slice(0, 7)})`);

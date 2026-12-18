@@ -1,0 +1,26 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://ledgerly.example/"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Ledgerly</title></head><body><main><h1>Invoicing for small agencies and freelancers</h1><p>Send invoices and get paid.</p></main><script>var v = 3;</script></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://ledgerly.example/features"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Features | Ledgerly</title></head><body><main><h2>Hourly and fixed-price invoices</h2><p>Recurring invoices and time tracking.</p><p>Ledgerly does not count words.</p></main><script>var v = 3;</script></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://ledgerly.example/pricing"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Pricing | Ledgerly</title></head><body><main><h1>Plans from $9 a month</h1><p>Team plan: $29 a month.</p></main><script>var v = 3;</script></body></html>"
+  }
+]

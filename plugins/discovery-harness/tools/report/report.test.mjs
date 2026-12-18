@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { FIXTURE, cleanup, makeProject, run } from '../../tests/helpers.mjs';
+import { FIXTURE, cleanup, makeProject, run, tempDir } from '../../tests/helpers.mjs';
 import { change, citedInstead, competitorCounts, indexChanges, movers, needsYou, rarelyClicked } from './reportLib.mjs';
 
 afterAll(cleanup);
@@ -50,6 +50,16 @@ describe('the pure half', () => {
     ] };
     expect(competitorCounts(ai, null)).toEqual([{ name: 'L', now: 2, before: null }, { name: 'T', now: 1, before: null }]);
     expect(citedInstead(ai, 5)).toEqual([{ domain: 'f.example', answers: 1 }, { domain: 'l.example', answers: 1 }]);
+  });
+
+  test('a live comparison page whose lines no longer hold needs the owner; one not live yet waits in its section', () => {
+    const comparisons = [
+      { route: '/compare/a', competitor: 'Ledgerly', live: true, stale: true, reasons: ['"Plans from $9 a month.": its page no longer holds 9'] },
+      { route: '/compare/b', competitor: 'Ledgerly', live: false, stale: true, reasons: ['x'] },
+    ];
+    expect(needsYou({ product: 'Wordbill', searchConnected: true, competitors: { comparisons } })).toEqual([
+      'The page /compare/a compares Wordbill with Ledgerly on lines that no longer hold ("Plans from $9 a month.": its page no longer holds 9). The weekly run you type reads Ledgerly\'s pages again and writes a refreshed brief and draft on a branch.',
+    ]);
   });
 
   test('what needs the owner', () => {
@@ -139,5 +149,24 @@ describe('two weeks in the fixture', () => {
     const md = readFileSync(JSON.parse(r.stdout).path, 'utf8');
     expect(md).not.toContain('## What changed on the site');
     expect(md).toContain('## AI answers');
+  });
+
+  test('the competitors: how often each is named, the lines that no longer hold, who is named unwatched, and the comparison pages', () => {
+    const { dir, env } = makeProject();
+    run(['competitors', 'write'], { cwd: dir, env, input: readFileSync(join(FIXTURE, 'ledgerly.json'), 'utf8') });
+    run(['ai-check'], { cwd: dir, env });
+    run(['brief', 'write'], { cwd: dir, env, input: readFileSync(join(FIXTURE, 'comparison-brief.json'), 'utf8') });
+    const replay = tempDir('dsh-replay-');
+    cpSync(join(FIXTURE, 'recordings'), replay, { recursive: true });
+    const priced = JSON.parse(readFileSync(join(replay, 'competitor-pages.json'), 'utf8')).find((p) => p.match.url.endsWith('/pricing'));
+    writeFileSync(join(replay, '0-changed.json'), JSON.stringify([{ ...priced, body: priced.body.replace('$9', '$11') }]));
+    run(['competitors', 'check'], { cwd: dir, env: { ...env, DISCOVERY_HARNESS_REPLAY: replay } });
+    const md = readFileSync(JSON.parse(run(['report', '--json'], { cwd: dir, env }).stdout).path, 'utf8');
+    const part = md.slice(md.indexOf('## Competitors'), md.indexOf('## What changed on the site'));
+    expect(part).toContain('| Ledgerly | 9 | – | – | 5 lines, oldest read 2026-12-17 |');
+    expect(part).toContain('| Tallybook | 5 | – | – | none yet |');
+    expect(part).toContain('- Ledgerly: "Plans from $9 a month." (https://ledgerly.example/pricing, read 2026-12-17): the page no longer holds 9.');
+    expect(part).toContain("**Named in this week's answers, not watched:** Quillbill (quillbill.example, 1 answer).");
+    expect(part).toContain('| /compare/wordbill-vs-ledgerly | Ledgerly | not yet | need a refresh: "Plans from $9 a month.": its page no longer holds 9 |');
   });
 });

@@ -8,6 +8,7 @@
  *   <week>/answers/<assistant>/<question id>.json   the raw answers, to score again
  *   <week>/candidates.json    the pages worth adding a run suggested that week (`gaps save`)
  *   <week>/places.json        the places worth a mention a run picked that week (`places save`)
+ *   <week>/competitors.json   what a re-read of the competitor records' pages found (`competitors check`)
  *   <week>/report.md          the report written during that week
  *   baseline.json             the week everything is compared against; written once
  *
@@ -61,6 +62,7 @@ export function inventory(historyDir) {
       ai: existsSync(filePath(historyDir, week, 'ai')),
       candidates: existsSync(filePath(historyDir, week, 'candidates')),
       places: existsSync(filePath(historyDir, week, 'places')),
+      competitors: existsSync(filePath(historyDir, week, 'competitors')),
     };
   });
 }

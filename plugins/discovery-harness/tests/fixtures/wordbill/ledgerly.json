@@ -1,0 +1,11 @@
+{
+  "name": "Ledgerly",
+  "site": "https://ledgerly.example",
+  "lines": [
+    { "section": "What it is", "text": "Invoicing for small agencies and freelancers.", "source": { "url": "https://ledgerly.example/", "read": "2026-12-17" } },
+    { "section": "What it offers", "text": "Hourly and fixed-price invoices.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+    { "section": "What it offers", "text": "Recurring invoices and time tracking.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+    { "section": "What it does not offer", "text": "It does not count words.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+    { "section": "Prices", "text": "Plans from $9 a month.", "source": { "url": "https://ledgerly.example/pricing", "read": "2026-12-17" } }
+  ]
+}

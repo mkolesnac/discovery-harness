@@ -7,11 +7,15 @@
  *       the brief's rules (lib/brief.mjs → checkBrief): every claim rests on a section
  *       of the product record or on an outside source with the date it was read; a number
  *       resting on a fact is in that fact; no rating or quote rests on a fact; something
- *       only this product can say. With --fetch, each outside source must also answer,
- *       and hold the numbers of the claims that rest on it.
+ *       only this product can say; a comparison's rows rest on the product record and on
+ *       lines of the competitor's record, read at most `competitorLineMaxDays` before the
+ *       brief was written. With --fetch, each outside source must also answer, and hold
+ *       the numbers of the claims that rest on it.
  *   discovery-harness brief-check <slug> --page <file>
  *       a page's text (the draft, or the page as built, as text): every
- *       number, rating and quote it states is in one of the brief's claims
+ *       number, rating and quote it states is in one of the brief's claims; on a
+ *       comparison page, the date each competitor line was read is stated, and no
+ *       ranking word ("best", "cheapest") is used that no sourced line uses
  *
  * Prints one problem per line, or "ok". Exit 0 ok · 1 problems · 2 used wrongly ·
  * 3 no settings file.
@@ -21,34 +25,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { checkBrief, checkPage, numbersIn, parseBrief } from '../../lib/brief.mjs';
+import { checkBrief, checkPage, parseBrief } from '../../lib/brief.mjs';
 import { resolveSite } from '../../lib/config.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
-import { request } from '../../lib/net.mjs';
+import { sourceProblems } from '../../lib/sources.mjs';
 import { config, parseFlags, runMain } from '../../lib/tool.mjs';
-import { briefsDir, factSectionsOf } from '../brief/briefStore.mjs';
-
-async function sourceProblems(claims) {
-  const out = [];
-  const byUrl = new Map();
-  for (const c of claims.filter((x) => x.source)) (byUrl.get(c.source.url) ?? byUrl.set(c.source.url, []).get(c.source.url)).push(c);
-  for (const [url, cs] of byUrl) {
-    let res;
-    try {
-      res = await request({ url });
-    } catch (err) {
-      if (!(err instanceof HarnessError)) throw err;
-      out.push(`the source ${url} does not answer (${err.message})`);
-      continue;
-    }
-    if (res.status !== 200) {
-      out.push(`the source ${url} answers ${res.status}`);
-      continue;
-    }
-    for (const c of cs) for (const n of numbersIn(c.text)) if (!numbersIn(res.text).includes(n)) out.push(`the source ${url} does not hold ${n} ("${c.text.slice(0, 50)}")`);
-  }
-  return out;
-}
+import { checkComparison } from '../../lib/comparison.mjs';
+import { briefsDir, comparisonContext, factSectionsOf } from '../brief/briefStore.mjs';
 
 async function main() {
   const { flags, positional } = parseFlags(process.argv.slice(2), { page: 'string', fetch: 'bool' });
@@ -63,8 +46,11 @@ async function main() {
     if (!existsSync(flags.page)) throw new HarnessError(`there is no page text at ${flags.page}`);
     problems = checkPage(readFileSync(flags.page, 'utf8'), brief);
   } else {
-    problems = checkBrief(brief, { factSections: factSectionsOf(resolveSite(cfg)), product: cfg.product.name });
-    if (flags.fetch) problems.push(...(await sourceProblems(brief.claims)));
+    const factSections = factSectionsOf(resolveSite(cfg));
+    problems = checkBrief(brief, { factSections, product: cfg.product.name });
+    // The day a comparison is checked on is the day it was written or refreshed: its lines' age counts to then.
+    problems.push(...checkComparison(brief.compare, comparisonContext(cfg, { factSections, today: brief.refreshed ?? brief.written })));
+    if (flags.fetch) problems.push(...(await sourceProblems([...brief.claims, ...(brief.compare?.rows || []).map((r) => r.theirs)])));
   }
   console.log(problems.length ? problems.join('\n') : 'ok');
   return problems.length ? 1 : 0;

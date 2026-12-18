@@ -12,7 +12,8 @@
  * never moved afterwards. The searches it shows are those of the newest week whose
  * data Google has given (`search-data` fetches them); the site's changes are its
  * commits since the start of last week, under the site's folder (`siteRoot` in the
- * settings; left out where there is none).
+ * settings; left out where there is none). The competitors' part reads their records,
+ * the newest `competitors check` and the comparison briefs.
  *
  * Exit 0 written · 2 used wrongly · 3 no settings file.
  *
@@ -33,7 +34,11 @@ import { readAnswers } from '../ai-check/answers.mjs';
 import { listBriefs, liveUrl } from '../brief/briefStore.mjs';
 import { placeKey } from '../../lib/mention.mjs';
 import { listMentions } from '../mention/mentionStore.mjs';
-import { buildReport, headline, mentionRows } from './reportLib.mjs';
+import { comparisonState, competitorSlug, daysBetween } from '../../lib/competitor.mjs';
+import { scoringContext } from '../ai-check/aiCheckLib.mjs';
+import { namedNotWatched } from '../competitors/competitorsLib.mjs';
+import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { buildReport, competitorRows, headline, mentionRows } from './reportLib.mjs';
 
 /** The newest week before or at `upTo` that holds `kind`, or null. */
 function newest(historyDir, weeks, kind, upTo) {
@@ -112,7 +117,29 @@ async function main() {
   });
 
   const mentions = listMentions(cfg.stateDir);
+  const records = recordsBySlug(cfg.projectRoot);
+  const check = newestCheck(h, week);
+  const sc = scoringContext(cfg);
+  const competitors = cfg.competitors.length
+    ? competitorRows({
+        competitors: cfg.competitors,
+        ai,
+        prevAi: prevAiWeek ? readWeek(h, prevAiWeek, 'ai') : null,
+        baseAi: baseline && baseline.week !== week ? readWeek(h, baseline.week, 'ai') : null,
+        records,
+        check,
+        comparisons: listBriefs(cfg.projectRoot)
+          .filter((b) => b.compare)
+          .map((b) => ({ route: b.route, competitor: b.compare.competitor, live: !!liveUrl(b, cfg.siteUrl, latestIndex), ...comparisonState(b.compare, records.get(competitorSlug(b.compare.competitor)), { checked: check?.lines ?? [], today, maxDays: DEFAULTS.competitorLineMaxDays }) })),
+        named: ai ? namedNotWatched(readAnswers(h, week), { names: sc.names, competitors: sc.competitors, ownDomains: sc.domains, inflect: sc.inflect }) : [],
+        today,
+        maxDays: DEFAULTS.competitorLineMaxDays,
+        slugOf: competitorSlug,
+        daysBetween,
+      })
+    : null;
   const { markdown, summary } = buildReport({
+    competitors,
     places: readWeek(h, week, 'places')?.places ?? null,
     mentions: mentions.length ? mentionRows(mentions, ai, ai ? readAnswers(h, week) : [], placeKey) : null,
     candidates: readWeek(h, week, 'candidates')?.candidates ?? null,

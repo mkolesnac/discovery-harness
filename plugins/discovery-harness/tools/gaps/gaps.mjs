@@ -9,12 +9,15 @@
  *       competitors named, the sites cited instead); the newest search week's searches,
  *       each with the page Google showed and whether it was the homepage; the site's
  *       pages (title, main heading, description), read from the live site or, before
- *       launch, from its source folder; the briefs already written; and how many briefs
- *       this week still takes
+ *       launch, from its source folder; the briefs already written; how many briefs
+ *       this week still takes; and per watched competitor, what a comparison page would
+ *       rest on (its record, the questions whose answers name it and not the product,
+ *       the searches that hold its name, the comparison briefs about it)
  *   discovery-harness gaps save [--date <YYYY-MM-DD>] < candidates.json
  *       saves the run's candidates for the report: a JSON list of {"questionId",
  *       "question", "route", "evidence" (one line), "unique" (what only the product can
- *       say, from its facts)}, at most `pageCandidates`, none already briefed
+ *       say, from its facts), and for a comparison page "competitor" and "comparison"
+ *       (vs or alternatives)}, at most `pageCandidates`, none already briefed
  *
  * Which question a page already answers is the run's judgment, made from this
  * evidence; the tool never guesses it. Writes <history>/<this week>/candidates.json.
@@ -34,7 +37,10 @@ import { livePages, sourcePages } from '../../lib/sitePages.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { lastFinalSearchWeek, weekOf } from '../../lib/weeks.mjs';
 import { listBriefs, writtenIn } from '../brief/briefStore.mjs';
-import { checkCandidates, questionEvidence, searchEvidence } from './gapsLib.mjs';
+import { competitorSlug } from '../../lib/competitor.mjs';
+import { COMPARISON_KINDS } from '../../lib/defaults.mjs';
+import { recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { checkCandidates, competitorEvidence, questionEvidence, searchEvidence } from './gapsLib.mjs';
 
 const readStdin = async () => {
   let s = '';
@@ -70,7 +76,7 @@ async function main() {
     } catch {
       throw new UsageError('gaps save: stdin is not JSON');
     }
-    const errors = checkCandidates(list, { max: DEFAULTS.pageCandidates, questionIds: set.questions.map((q) => q.id), briefedIds: briefs.map((b) => b.questionId).filter(Boolean) });
+    const errors = checkCandidates(list, { max: DEFAULTS.pageCandidates, questionIds: set.questions.map((q) => q.id), briefedIds: briefs.map((b) => b.questionId).filter(Boolean), competitors: cfg.competitors.map((c) => c.name), kinds: COMPARISON_KINDS });
     if (errors.length) throw new HarnessError('the candidates were not saved:', { details: errors });
     writeWeek(cfg.historyDir, week, 'candidates', { week, savedAt: flags.date ?? today, candidates: list });
     console.log(`saved ${list.length} page candidate(s) for ${week}`);
@@ -79,14 +85,22 @@ async function main() {
   if (sub && sub !== 'save' && !sub.startsWith('--')) throw new UsageError('gaps takes nothing, or save');
 
   const site = resolveSite(cfg);
+  const ai = newest(cfg.historyDir, 'ai', week);
+  const search = newest(cfg.historyDir, 'search', lastFinalSearchWeek(today, DEFAULTS.searchLagDays));
   const pages = cfg.siteUrl ? await livePages(cfg.siteUrl, DEFAULTS.indexMaxPages) : site.root ? sourcePages(site.root, DEFAULTS.indexMaxPages) : [];
   const out = {
     week,
     language: cfg.language,
     pagesFrom: cfg.siteUrl ? 'the live site' : site.root ? 'the source folder' : 'nowhere: no public address and no site folder',
-    cap: { max: DEFAULTS.maxPagesPerWeek, writtenThisWeek: writtenIn(briefs, week), suggest: DEFAULTS.pageCandidates },
-    questions: questionEvidence(set, newest(cfg.historyDir, 'ai', week)),
-    searches: searchEvidence(newest(cfg.historyDir, 'search', lastFinalSearchWeek(today, DEFAULTS.searchLagDays)), cfg.siteUrl),
+    cap: {
+      max: DEFAULTS.maxPagesPerWeek,
+      writtenThisWeek: writtenIn(briefs, week),
+      suggest: DEFAULTS.pageCandidates,
+      comparisons: { max: DEFAULTS.maxComparisonsPerWeek, writtenThisWeek: briefs.filter((b) => b.compare && weekOf(b.written) === week).length },
+    },
+    questions: questionEvidence(set, ai),
+    searches: searchEvidence(search, cfg.siteUrl),
+    competitors: competitorEvidence(cfg.competitors, { ai, search, records: recordsBySlug(cfg.projectRoot), briefs, slugOf: competitorSlug }),
     pages,
     briefs: briefs.map((b) => ({ slug: b.slug, questionId: b.questionId, question: b.question, route: b.route })),
   };

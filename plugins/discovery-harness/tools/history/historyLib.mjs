@@ -10,7 +10,7 @@ import { weeksToFetch } from '../search-data/searchDataLib.mjs';
  *   missedAiWeeks: [weeks] } — `missedAiWeeks` are the weeks since the baseline with no
  *   AI check, which cannot be taken any more.
  */
-export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasReport, searchConnected }) {
+export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasReport, searchConnected, hasCompetitorRecords = false }) {
   const week = weekOf(today);
   const lastFinal = lastFinalSearchWeek(today, lagDays);
   const here = inventory.find((w) => w.week === week);
@@ -26,6 +26,7 @@ export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasRe
     aiDue: !here?.ai,
     candidatesDue: !here?.candidates,
     placesDue: !here?.places,
+    competitorsDue: hasCompetitorRecords && !here?.competitors,
     reportDue: !hasReport,
     baseline,
     missedAiWeeks,

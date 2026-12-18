@@ -178,7 +178,7 @@ describe('the assistants', () => {
   });
 
   test('every answer parses to text and its cited sources', () => {
-    expect(answer('chatgpt').citations.map((c) => c.domain)).toEqual(['ledgerly.example', 'wordbill.example', 'translatorsforum.example']);
+    expect(answer('chatgpt').citations.map((c) => c.domain)).toEqual(['ledgerly.example', 'wordbill.example', 'translatorsforum.example', 'quillbill.example']);
     expect(answer('perplexity').citations.map((c) => c.domain)).toEqual(['ledgerly.example', 'invoicing-reviews.example', 'translatorsforum.example']);
     expect(answer('claude').text).toMatch(/^For per-word billing, Wordbill/);
     expect(answer('claude').citations.map((c) => c.domain)).toEqual(['wordbill.example', 'ledgerly.example']);

@@ -86,6 +86,12 @@ export const TOOLS = [
     summary: 'write a checked draft of a mention for another site, list and show the drafts, record where the owner posted one, check that posts are still up',
   },
   {
+    name: 'competitors',
+    run: 'node',
+    path: 'tools/competitors/competitors.mjs',
+    summary: 'the competitor records (every line with its page and the date it was read): show, write, re-read their pages weekly, and list the products the answers name that nobody watches',
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

@@ -20,7 +20,7 @@
           "content": [
             {
               "type": "output_text",
-              "text": "Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option.",
+              "text": "Popular picks are Ledgerly, a general invoicing tool, and Wordbill, which counts source words and applies per-word rates. Tallybook is another option, and Quillbill is a newer one.",
               "annotations": [
                 {
                   "type": "url_citation",
@@ -40,6 +40,13 @@
                   "type": "url_citation",
                   "url": "https://translatorsforum.example/t/invoicing-tools",
                   "title": "translatorsforum.example",
+                  "start_index": 0,
+                  "end_index": 10
+                },
+                {
+                  "type": "url_citation",
+                  "url": "https://quillbill.example/",
+                  "title": "quillbill.example",
                   "start_index": 0,
                   "end_index": 10
                 }

@@ -9,8 +9,10 @@ Everything else is one of the plugin's **defaults**, listed below.
 
 discovery-harness stands alone: it reads no other plugin and needs none. It works with
 any site, however it is built: it reads the site's pages, its source folder and its
-public address, and leaves what it writes (briefs and drafts of new pages) on a branch
-for whoever builds the site. Drafts of mentions on other sites stay outside git, for the
+public address, and leaves what it writes (briefs and drafts of new pages, comparison
+pages included) on a branch for whoever builds the site. What it knows of each watched
+competitor is a **competitor record** in the site's repository, every line resting on a
+public page and the date it was read. Drafts of mentions on other sites stay outside git, for the
 owner to post: the plugin never posts anything.
 
 ## The settings file
@@ -134,7 +136,8 @@ else `discovery/questions.md`.
 The products counted beside this one: `name`, and `domain` where the product has a
 site of its own. **Setup:** kept from the file; the weekly skill asks the owner which to
 watch from the products the first answers name, and `rescore` counts them in the answers
-already stored.
+already stored. **Read by:** the AI check's scoring, `competitors write` (a record is
+written only for a competitor listed here), `gaps` and the report.
 
 ## The product record
 
@@ -235,6 +238,119 @@ The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
 the page is in one of the brief's claims. A page goes live when an index take lists
 `siteUrl` + `Route`; the report then tracks it under "Pages added".
 
+### Comparison pages
+
+A comparison page (part 4) is a page brief with one more section, „How it compares with
+<competitor>", between „What only …" and „What the page must not say":
+
+```markdown
+## How it compares with Ledgerly
+
+Kind: vs.
+
+| What a buyer weighs | Wordbill | Ledgerly | Ahead |
+| --- | --- | --- | --- |
+| Word counts | Counts the words of each source file. [fact: What it does] | It does not count words. [source: https://ledgerly.example/features, read 2026-12-17] | Wordbill |
+| Price | Costs $12 a month, or $120 a year. [fact: What it does] | Plans from $9 a month. [source: https://ledgerly.example/pricing, read 2026-12-17] | Ledgerly |
+```
+
+`brief write` takes it as `"compare"`:
+
+```json
+{
+  "competitor": "Ledgerly",
+  "kind": "vs",
+  "rows": [
+    {
+      "what": "Price",
+      "ours": { "text": "Costs $12 a month, or $120 a year.", "fact": "What it does" },
+      "theirs": { "text": "Plans from $9 a month.", "source": { "url": "https://ledgerly.example/pricing", "read": "2026-12-17" } },
+      "ahead": "competitor"
+    }
+  ],
+  "noRowAhead": "<only where no row has the competitor ahead: why>"
+}
+```
+
+- **Kinds:** `vs` (one against one, „Wordbill vs Ledgerly") and `alternatives`
+  („alternatives to Ledgerly").
+
+The rules `brief write` and `brief-check` add for it (`lib/comparison.mjs`), beside a
+page brief's own:
+
+- the competitor has a record (below, „The competitor records"); the comparison holds
+  `comparisonMinRows` rows at least, each showing both sides;
+- the product's side rests on the product record; the competitor's side is a line of
+  its record, with the same page and the same date, read at most
+  `competitorLineMaxDays` days before the brief is written;
+- a row's „what a buyer weighs" is a feature or a price, and no side resting on a fact
+  ranks the product above others („best", „cheapest", „the only"): only a sourced line
+  may;
+- at least one row has the competitor ahead, unless `noRowAhead` says why none does;
+- at most `maxComparisonsPerWeek` comparison briefs a week, counted within
+  `maxPagesPerWeek`.
+
+`brief-check --page` adds for a comparison page: the page states the date each of the
+competitor's lines was read (2026-12-17, 17 December 2026, December 17, 2026, 17. 12.
+2026, or the buyers' language's long form), and uses no ranking word that no sourced line
+uses. These follow the conditions the EU and the FTC set for comparative advertising: an
+objective comparison of features a buyer can check, price included. The plugin checks
+the words; it is not legal advice.
+
+A comparison **needs a refresh** when a line it rests on left the record, was read
+again, is older than `competitorLineMaxDays`, or was found changed or gone by the newest
+`competitors check`. `brief list` says so, with why, and the report lists it; for a live
+page it is under „What needs you". `brief write --refresh` replaces the brief, keeping the
+date it was first written (`written …, refreshed …`), and no cap counts it;
+`brief draft-branch <slug> --refresh` puts it with its new draft on
+`discovery/refresh-<slug>-<date>`.
+
+## The competitor records
+
+What the plugin knows of each watched competitor (part 4), one file each at
+`discovery/competitors/<slug>.md` in the site's repository, written by
+`discovery-harness competitors write` alone. They are decisions like the product record,
+so a change shows in the repository's history, and everything in them comes from
+public pages.
+
+```markdown
+# Ledgerly, as discovery-harness reads it
+
+Watched since 2026-12-17, written 2026-12-17. Site: https://ledgerly.example.
+
+## What it is
+
+- Invoicing for small agencies and freelancers. [source: https://ledgerly.example/, read 2026-12-17]
+
+## Prices
+
+- Plans from $9 a month. [source: https://ledgerly.example/pricing, read 2026-12-17]
+```
+
+Its sections, in this order, each where it holds a line: „What it is" (always), „What it
+offers", „What it does not offer", „Prices", „Who it is for". `competitors write` takes:
+
+```json
+{ "name": "Ledgerly", "site": "https://ledgerly.example",
+  "lines": [{ "section": "Prices", "text": "Plans from $9 a month.", "source": { "url": "https://ledgerly.example/pricing", "read": "2026-12-17" } }] }
+```
+
+The rules it holds a record to (`lib/competitor.mjs`):
+
+- the competitor is one of `competitors`; at most `maxCompetitorRecords` competitors
+  have a record;
+- every line rests on a page, with its address and the date it was read, not after
+  today; never on the product's own domains, an AI answer or the product record;
+  `--fetch` also has every page answer and hold its lines' numbers;
+- a line says what the page says in plain words, never as a quote; a rating rests on
+  the site that shows it, never on the competitor's own site;
+- a line is in the record once.
+
+`competitors check` reads every page the records rest on, once a week (step 9 of the
+weekly run), and finds each line holding, changed (a number of it is gone from the
+page) or gone (the page does not answer). The weekly run the owner types reads a
+changed page again and writes the record with what it says now.
+
 ## The mention drafts
 
 A mention draft is text for the owner to post on another site (part 3), where the AI
@@ -332,6 +448,12 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
 - `<week>/places.json` — the places worth a mention a run picked that week: each
   pick's `url`, `key`, `kind` and `evidence`. Written by `places save`; the report lists
   them.
+- `<week>/competitors.json` — what a re-read of the competitor records' pages found:
+  `checkedAt`, `pages` (each address's `status`, `error`, a `hash` of its text and
+  `changedSinceLastCheck`), and `lines` (each line's `slug`, `competitor`, `section`,
+  `text`, `url`, `read`, `state`: `holds`, `changed` or `gone`, with the `missing`
+  numbers or `why`, and `pageChanged`). Written by `competitors check`; the report and
+  `brief list` read the newest.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -390,6 +512,16 @@ In `lib/defaults.mjs`, the same for every project:
   Polish, the other Slavic languages, the Baltic ones, Finnish, Estonian, Hungarian,
   Turkish): in these, a product's or competitor's name followed by up to four more
   letters counts as the name.
+- `competitorsPath` — where the competitor records go: `discovery/competitors/<slug>.md`.
+- `maxCompetitorRecords` — `competitors write` refuses a record for a fourth competitor.
+- `competitorLineMaxDays` — a comparison may rest on a competitor line read at most 90
+  days before; older, the page needs a refresh.
+- `maxComparisonsPerWeek` — `brief write` refuses a second comparison brief in one ISO
+  week; it counts within `maxPagesPerWeek`.
+- `comparisonMinRows` — a comparison holds at least 3 rows.
+- **The competitor record's sections** (`COMPETITOR_SECTIONS` in the same file) and
+  **the comparison kinds** (`COMPARISON_KINDS`): above, „The competitor records" and
+  „Comparison pages".
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
@@ -419,7 +551,8 @@ prompts on a terminal, and none is meant for the owner to type.
 - `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
-  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `report`.
+  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
+  `competitors`, `report`.
 
 ## What a project may rely on
 
@@ -433,11 +566,12 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `report`.
+  `places`, `mention`, `competitors`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
-  (above, „The product record"), a page brief's (above, „The page briefs") and a
-  mention draft's (above, „The mention drafts").
+  (above, „The product record"), a page brief's (above, „The page briefs", comparison
+  pages included), a mention draft's (above, „The mention drafts") and a competitor
+  record's (above, „The competitor records").
 - **The history's files** and the fields named above (above, „The history").
