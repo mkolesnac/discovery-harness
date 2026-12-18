@@ -249,4 +249,16 @@ for (const [id, byAssistant] of Object.entries(ANSWERS)) {
   }
 }
 write('assistants.json', answers);
+
+// ── Posts the owner made on other sites (part 3) ───────────────────────────────
+// One reply still up and naming the product, one removed by the forum.
+write('posts.json', [
+  {
+    match: { method: 'GET', url: 'https://translatorsforum.example/t/minimum-fees#post-12' },
+    status: 200,
+    body: '<!doctype html><html><body><article><p>Bill the minimum fee whenever words times rate comes to less. I make Wordbill, which applies each client\'s minimum fee.</p></article></body></html>',
+  },
+  { match: { method: 'GET', url: 'https://translatorsforum.example/t/invoicing-tools#post-40' }, status: 404, body: 'Not found' },
+]);
+
 console.log(`wrote ${out}`);

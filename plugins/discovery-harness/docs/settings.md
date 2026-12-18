@@ -10,7 +10,8 @@ Everything else is one of the plugin's **defaults**, listed below.
 discovery-harness stands alone: it reads no other plugin and needs none. It works with
 any site, however it is built: it reads the site's pages, its source folder and its
 public address, and leaves what it writes (briefs and drafts of new pages) on a branch
-for whoever builds the site.
+for whoever builds the site. Drafts of mentions on other sites stay outside git, for the
+owner to post: the plugin never posts anything.
 
 ## The settings file
 
@@ -234,6 +235,72 @@ The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
 the page is in one of the brief's claims. A page goes live when an index take lists
 `siteUrl` + `Route`; the report then tracks it under "Pages added".
 
+## The mention drafts
+
+A mention draft is text for the owner to post on another site (part 3), where the AI
+assistants cite a page when they answer a buyer question without naming the product.
+`discovery-harness places` ranks those pages; `discovery-harness mention write` alone
+writes a draft, under `<main tree>/.discovery-harness/mentions/` (git ignores it): the
+draft and where it stands as `<slug>.json`, and the copy the owner reads as `<slug>.md`.
+`skipped.json` holds the places set aside, with why. The plugin never signs in, posts,
+sends or fills a form.
+
+The kinds of draft:
+
+- `listing` — the product's entry on a directory or review site: its fields, as the
+  site's form asks for them.
+- `reply` — a reply in a forum or Q&A thread: it answers the thread's question first,
+  and says that the poster makes the product.
+- `pitch` — a short note to the author of an article that lists tools: what the product
+  is and the facts that fit it to the list; it says that the sender makes the product.
+- `review-request` — a neutral note the owner sends their own customers, asking for an
+  honest review on a review site that the answers cite and that lists the product with
+  few reviews. It offers nothing for the review.
+
+The JSON `mention write` takes:
+
+```json
+{
+  "kind": "reply",
+  "place": { "url": "https://translatorsforum.example/t/minimum-fees", "title": "Minimum fees for small jobs?" },
+  "questionIds": ["q02"],
+  "evidence": "ChatGPT and Claude cite this thread for the minimum-fee question without naming Wordbill",
+  "language": "en",
+  "rules": { "url": "https://translatorsforum.example/rules", "read": "2026-12-17", "says": "Makers may answer when they say so in the post." },
+  "claims": [
+    { "text": "Wordbill applies each client's per-word rate and minimum fee.", "fact": "What it does" },
+    { "text": "Agencies expect the word count on the invoice.", "source": { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17" } }
+  ],
+  "mustNot": [{ "text": "It does not translate anything.", "fact": "What it never does" }],
+  "disclosure": "I make Wordbill.",
+  "text": "Bill words times your rate … \n\nI make Wordbill. It applies each client's per-word rate and minimum fee for you."
+}
+```
+
+A `listing` gives `fields` (`[{ "name", "text" }]`) in place of `text`; a
+`review-request` gives `"incentive": "none"`.
+
+The rules `mention write` holds every draft to (`lib/mention.mjs`):
+
+- every claim rests on a section of the product record or on an outside source with the
+  date it was read, as in a page brief; every number, rating and quote of the text is in
+  a claim, so the plugin never writes a review, a rating or a testimonial;
+- a `listing`, a `reply` and a `review-request` name the place's rules, read that day,
+  and what they say of makers posting; a place whose rules forbid it is set aside with
+  `places skip`, and never proposed again;
+- a `reply` and a `pitch` hold the disclosure as given, and it names the product; a
+  `reply` names the product nowhere in its first paragraph;
+- a `review-request` offers nothing for the review and asks only for an honest one;
+- the text is at most `mentionMaxChars` long for its kind;
+- one draft of a kind per place, one draft per site in `mentionSiteDays` days (a review
+  request aside), and at most `maxMentionsPerWeek` drafts a week.
+
+When the owner says they posted a draft, `mention posted <slug> --url <address>` records
+where; `mention check` fetches each posted address weekly and records whether it is
+still up and still names the product. The report's "Mentions on other sites" shows the
+week's picks, the drafts waiting, and for each post whether this week's answers that
+cite its place name the product.
+
 ## The history
 
 Under `<main tree>/.discovery-harness/history/`, one folder per ISO week (`2026-W51`,
@@ -262,6 +329,9 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
 - `<week>/candidates.json` — the pages worth adding a run suggested that week: each
   candidate's `questionId`, `question`, `route`, `evidence` and `unique`. Written by
   `gaps save`; the report lists them.
+- `<week>/places.json` — the places worth a mention a run picked that week: each
+  pick's `url`, `key`, `kind` and `evidence`. Written by `places save`; the report lists
+  them.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -292,6 +362,19 @@ In `lib/defaults.mjs`, the same for every project:
 - `draftsPath` — where a page's draft text goes on its branch:
   `discovery/drafts/<slug>.md`.
 - `maxPagesPerWeek` — `brief write` refuses a third brief in one ISO week: 2.
+- `mentionsPath` — where the mention drafts go, under the state folder, outside git:
+  `mentions`.
+- `maxMentionsPerWeek` — `mention write` refuses a fourth draft in one ISO week, and
+  `places save` more than 3 picks.
+- `mentionSiteDays` — one site takes one draft in 30 days.
+- `placesWeeks` — `places` ranks the citations of the last 4 weeks with an AI check.
+- `placesListed` — `places` lists the 20 places cited most.
+- `mentionMaxChars` — a reply takes at most 1,500 characters, a note to an author 1,200,
+  a review request 900; a listing's fields are the site's to limit.
+- **The platforms** (`PLATFORMS` in the same file): well-known forums and Q&A sites
+  (`thread`), directories and review sites (`listing`), and the sites that get no draft
+  (`never`: encyclopedias, whose conflict-of-interest rules forbid it, and video and
+  social sites). A site not listed is `unknown` until the run reads it.
 - `pageCandidates` — the report suggests at most 3 pages worth adding a week.
 - `pageQuietWeeks` — a page live 8 weeks whose searches showed nothing, and that no
   assistant names the product for or cites, is flagged in the report.
@@ -336,7 +419,7 @@ prompts on a terminal, and none is meant for the owner to type.
 - `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
-  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `report`.
+  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `report`.
 
 ## What a project may rely on
 
@@ -350,10 +433,11 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `report`.
+  `places`, `mention`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
-  (above, „The product record") and a page brief's (above, „The page briefs").
+  (above, „The product record"), a page brief's (above, „The page briefs") and a
+  mention draft's (above, „The mention drafts").
 - **The history's files** and the fields named above (above, „The history").

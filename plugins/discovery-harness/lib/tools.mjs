@@ -74,6 +74,18 @@ export const TOOLS = [
     summary: 'check a brief against the publishing rules (every claim on a fact or a dated source, nothing invented, something only the product can say), or a page against its brief',
   },
   {
+    name: 'places',
+    run: 'node',
+    path: 'tools/places/places.mjs',
+    summary: 'the pages on other sites that AI assistants cite where the product is not named, ranked; save the week\'s picks; set a place aside',
+  },
+  {
+    name: 'mention',
+    run: 'node',
+    path: 'tools/mention/mention.mjs',
+    summary: 'write a checked draft of a mention for another site, list and show the drafts, record where the owner posted one, check that posts are still up',
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

@@ -24,6 +24,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/records.mjs                   reading the product record: the product's name, its sections, its buyers
   lib/product.mjs                   the product record's form and checks
   lib/brief.mjs                     a page brief's form and the publishing rules (checkBrief, checkPage)
+  lib/mention.mjs                   a mention draft's form and its rules (checkMention), place keys
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
   lib/apis/                         Search Console and the four assistants: request builders and pure parsers
@@ -76,7 +77,8 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
 - **Nothing is published by part 1.** Later parts leave every change to the site on a
   branch for the owner to merge; every claim traces to a product fact or a cited source;
   no invented statistics, reviews or quotes; a cap on volume. Drafts for other sites are
-  the owner's to post.
+  the owner's to post: they stay outside git, and no command signs in, posts, sends or
+  fills a form anywhere.
 - **Adding a tool** is one row in `lib/tools.mjs`, its folder under `tools/`, and its
   name in `docs/settings.md` → „What a project may rely on" → „The commands". The CLI's
   header comment states its usage (`--help` prints it). It runs in the caller's working

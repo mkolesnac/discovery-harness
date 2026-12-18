@@ -4,8 +4,8 @@ A Claude Code plugin that helps people and AI assistants find your product's web
 cite it, and keeps what the site says true as the product changes, with as little work
 from you as it can manage.
 
-This version measures, and adds the pages buyers are looking for. Once a week it tells
-you:
+This version measures, adds the pages buyers are looking for, and drafts mentions of
+your product for the other sites AI assistants cite. Once a week it tells you:
 
 - **how Google sees the site**: which searches it shows up for, how often people click,
   and which pages Google has left out of its results, with Google's reason in plain words;
@@ -15,12 +15,17 @@ you:
 - **what changed** since last week and since the first week it measured (the baseline),
   and whether anything needs you;
 - **which pages are worth adding**: up to three questions buyers ask that your site does
-  not answer yet, each with its evidence.
+  not answer yet, each with its evidence;
+- **where a mention would count**: up to three pages on other sites (forum threads,
+  directories, review sites, "best tools" articles) that the assistants cite when they
+  answer without naming your product.
 
 You pick which pages to write. For each, it writes a brief (what the page must answer
 and what it may say, every claim resting on a product fact or a dated source) and a
-draft of the page's text, both on a branch for you to merge. It never publishes anything
-itself, and it never changes your existing pages. Later versions add more of the work
+draft of the page's text, both on a branch for you to merge. For each place worth a
+mention, it writes a draft for you to post under your own name: a forum reply, a
+directory listing, or a short note to an article's author. It never publishes or posts
+anything itself, and it never changes your existing pages. Later versions add more of the work
 that moves the numbers (see "What comes next").
 
 It works with any site, however you build it. It needs only a short product record
@@ -74,9 +79,34 @@ For each page you choose:
 - once the page is live, the report tracks it: whether Google indexed it, the searches
   it was written for, and whether the assistants now name your product and cite it.
 
+### Mentions on other sites
+
+AI assistants answer buying questions largely from what other sites say: forum threads,
+directories, review sites and "best tools for…" articles. Each week, the run looks at
+the pages the assistants cited when they answered one of your buyer questions without
+naming your product, and picks the ones cited most, up to three a week. Before drafting
+for a place, Claude reads the page and its rules; a place whose rules forbid a maker's
+post is set aside for good. Then it writes:
+
+- for a **forum or Q&A thread**, a reply that answers the question properly first, and
+  names your product only at the end, after saying that you make it;
+- for a **directory or review site**, the listing's fields, from your product record;
+- for an **article that lists tools**, a short note to its author: what your product is
+  and the facts that fit it to their list, again saying that you make it;
+- for a **review site** that lists your product with few reviews, a short note you can
+  send your own customers asking for an honest review. It offers nothing for one.
+
+Every sentence rests on your product record or a page read that day, and the plugin
+refuses a draft with a number, a rating or a quote that is not in one. It never writes a
+review in anyone's name. You copy each draft, post it yourself, and tell the next run
+where you posted it ("I posted the forum reply, here's the link") or that you dropped
+it. From then on the report checks each week that your post is still up, and shows
+whether the answers that cite that place now name your product. One site gets one
+draft a month at most, so your name does not show up everywhere at once.
+
 You can also tell it what you want in the same command's conversation: "change the
-buyer questions", "watch Ledgerly too", "write the first suggested page", or "the site
-is live now".
+buyer questions", "watch Ledgerly too", "write the first suggested page", "I posted the
+forum reply at …", or "the site is live now".
 
 ### What you do once
 
@@ -103,7 +133,8 @@ example here.)
 
 Then:
 
-- **What needs you**, if anything: a page Google dropped, a missing key, a failed answer.
+- **What needs you**, if anything: a page Google dropped, a missing key, a failed answer,
+  a draft waiting to be posted, a post a site removed.
   Most weeks it says "Nothing this week."
 - **Searches**: the top searches, the biggest risers and fallers, new ones, and searches
   seen often but rarely clicked.
@@ -115,6 +146,9 @@ Then:
   product can say about it.
 - **Pages added**: each page written from a brief, once live: in Google or not, its
   searches' numbers, and the AI answers about its question.
+- **Mentions on other sites**: the places worth a mention this week, the drafts waiting
+  for you to post, and each post you made: still up or not, and how many of this
+  week's answers that cite it name your product.
 - **What changed on the site** since last week, from its commits, so a rise or a fall
   can be set beside its cause.
 - **How far to trust it**: Google's data lags two or three days, and AI answers vary
@@ -136,6 +170,9 @@ flowchart TD
     index["index-status: each page's status in Google"]
     ai["ai-check: the buyer questions, asked to each assistant"]
     hist[("The history: one folder per week")]
+    places["places: the pages cited instead, ranked"]
+    mention["mention: a checked draft for each pick"]
+    post(["You post the drafts you want"])
     report["report: this week against last week and the baseline"]
     you(["You read the headline and the report"])
     run --> due
@@ -146,9 +183,13 @@ flowchart TD
     index --> hist
     ai --> hist
     hist --> report
+    hist --> places
+    places --> mention
+    mention --> post
     report --> you
     style run fill:#d6336c,stroke:#a61e4d,color:#ffffff
     style you fill:#d6336c,stroke:#a61e4d,color:#ffffff
+    style post fill:#d6336c,stroke:#a61e4d,color:#ffffff
 ```
 
 The pink, rounded boxes are where you come in. Everything between is Claude running the
@@ -185,8 +226,9 @@ competitor or another spelling of your product's name.
   either shows in the history of your repository. The plugin writes both; you never edit
   them by hand.
 - **In your project folder, never committed**: the measurement history, in
-  `.discovery-harness/history/`, one folder per week. It stays private, because search
-  data is your business's and many site repositories are public. It lives on this
+  `.discovery-harness/history/`, one folder per week, and the mention drafts with where
+  you posted each, in `.discovery-harness/mentions/`. They stay private, because search
+  data and your outreach are your business's and many site repositories are public. It lives on this
   machine only: search data can be fetched again for 16 months, but past AI answers
   cannot.
 - **In your home folder**: the keys, in `~/.cache/discovery-harness/<project>/`,
@@ -206,8 +248,9 @@ The parts come in the order they are expected to move the measurements most:
    the suggestions, the briefs, a draft of each page's text on a branch, and the
    tracking.
 3. **Drafts of mentions on other sites** (directories, forums, review sites), aimed at the
-   sites the assistants cite when they don't name your product. You post them; the
-   plugin never does.
+   sites the assistants cite when they don't name your product. Built: the places, the
+   checked drafts, and the tracking of what you posted. You post them; the plugin never
+   does.
 4. **Competitor watch**, and comparison pages where every claim carries its source and a
    date.
 5. **Tuning what is published**: titles that are seen but not clicked, links between
@@ -248,14 +291,16 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness gaps` | Gathers the evidence for pages worth adding; saves the week's suggestions |
 | `discovery-harness brief` | Writes a page brief, lists the briefs and their pages, puts a draft on a branch |
 | `discovery-harness brief-check` | Checks a brief against the rules, or a page's text against its brief |
+| `discovery-harness places` | Ranks the pages on other sites cited where the product is not named; saves the week's picks; sets a place aside |
+| `discovery-harness mention` | Writes a checked draft for another site, lists and shows the drafts, records where one was posted, checks posts are still up |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
 ### Settings, files and defaults
 
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
-describes every key of the settings file, the question set's form, every file of the
-history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+describes every key of the settings file, the question set's form, a page brief's and a
+mention draft's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

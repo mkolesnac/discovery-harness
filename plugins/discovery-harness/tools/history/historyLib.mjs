@@ -25,6 +25,7 @@ export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasRe
     indexDue: searchConnected && !here?.index,
     aiDue: !here?.ai,
     candidatesDue: !here?.candidates,
+    placesDue: !here?.places,
     reportDue: !hasReport,
     baseline,
     missedAiWeeks,

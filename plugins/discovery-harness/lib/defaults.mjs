@@ -35,6 +35,21 @@ export const ASSISTANTS = {
 /** The kinds a buyer question can be. Only `brand` names the product. */
 export const QUESTION_KINDS = ['problem', 'category', 'alternative', 'comparison', 'brand'];
 
+/** The kinds of mention draft (part 3). */
+export const MENTION_KINDS = ['listing', 'reply', 'pitch', 'review-request'];
+
+/**
+ * Well-known platforms, by the kind of place they are: `thread` (forums and Q&A sites:
+ * a reply), `listing` (directories and review sites: a listing), `never` (no draft:
+ * encyclopedias' conflict-of-interest rules, video and social posts). A site not
+ * listed is `unknown` until the run reads it. A subdomain counts as its platform.
+ */
+export const PLATFORMS = {
+  thread: ['reddit.com', 'quora.com', 'stackexchange.com', 'stackoverflow.com', 'news.ycombinator.com', 'indiehackers.com'],
+  listing: ['g2.com', 'capterra.com', 'getapp.com', 'softwareadvice.com', 'trustradius.com', 'trustpilot.com', 'producthunt.com', 'alternativeto.net', 'saashub.com', 'sourceforge.net'],
+  never: ['wikipedia.org', 'wikidata.org', 'youtube.com', 'linkedin.com', 'x.com', 'twitter.com', 'facebook.com', 'instagram.com', 'tiktok.com'],
+};
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -69,6 +84,18 @@ export const DEFAULTS = {
    * name followed by up to four more letters still counts as the name.
    */
   inflectingLanguages: ['cs', 'sk', 'pl', 'sl', 'hr', 'sr', 'bs', 'ru', 'uk', 'be', 'bg', 'lt', 'lv', 'et', 'fi', 'hu', 'tr'],
+  /** Where mention drafts and the places skipped go, under the state folder (part 3; never in git). */
+  mentionsPath: 'mentions',
+  /** Mention drafts written in one ISO week at most. */
+  maxMentionsPerWeek: 3,
+  /** Days before another draft for the same site. */
+  mentionSiteDays: 30,
+  /** Weeks of AI answers the places are ranked from. */
+  placesWeeks: 4,
+  /** Places `places` lists at most. */
+  placesListed: 20,
+  /** The longest a draft's text may be, in characters, per kind (a listing's fields are the site's to limit). */
+  mentionMaxChars: { reply: 1500, pitch: 1200, 'review-request': 900 },
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

@@ -155,6 +155,33 @@ export function factSection(name, factSections) {
 }
 
 /**
+ * One claim's problems against its basis, one line each. `where` is "claim", "only"
+ * (what only the product can say) or "must not": a number in a claim or an "only"
+ * resting on a fact must be in that fact; what only the product can say rests on its
+ * facts; a rating or a quote never rests on a fact; a source has its address and the
+ * date it was read. Shared by page briefs and mention drafts.
+ */
+export function claimProblems(where, c, factSections) {
+  const errors = [];
+  const label = `${where} "${c.text.slice(0, 50)}${c.text.length > 50 ? '…' : ''}"`;
+  if (c.fact) {
+    const sec = factSection(c.fact, factSections);
+    if (!sec) return [`${label}: the product record has no section "${c.fact}"`];
+    if (where === 'only' || where === 'claim') {
+      const inFact = new Set(numbersIn(factSections[sec]));
+      for (const n of numbersIn(c.text)) if (!inFact.has(n)) errors.push(`${label}: ${n} is not in the record's "${sec}"`);
+    }
+    if (RATING.test(c.text) || QUOTE.test(c.text)) errors.push(`${label}: a rating or a quote needs an outside source, not a fact`);
+    QUOTE.lastIndex = 0;
+  } else if (c.source) {
+    if (where === 'only') errors.push(`${label}: what only this product can say rests on its facts, not on another site`);
+    if (!c.source.url || !/^https?:\/\//.test(c.source.url)) errors.push(`${label}: the source has no address`);
+    if (!c.source.read || !/^\d{4}-\d{2}-\d{2}$/.test(c.source.read)) errors.push(`${label}: the source has no date it was read`);
+  } else errors.push(`${label}: it rests on neither a fact nor a source`);
+  return errors;
+}
+
+/**
  * The brief's problems, one line each: empty when it may be written.
  * `factSections` maps each heading of the product record to its text.
  */
@@ -166,26 +193,7 @@ export function checkBrief(b, { factSections, product, writtenThisWeek = 0, maxP
   if (!b.claims?.length) errors.push('"What the answer says" holds no claim');
   if (!b.unique?.length) errors.push(`"What only ${product} can say" is empty: without something only this product can say, there is no page`);
   const all = [...(b.claims || []).map((c) => ['claim', c]), ...(b.unique || []).map((c) => ['only', c]), ...(b.mustNot || []).map((c) => ['must not', c])];
-  for (const [where, c] of all) {
-    const label = `${where} "${c.text.slice(0, 50)}${c.text.length > 50 ? '…' : ''}"`;
-    if (c.fact) {
-      const sec = factSection(c.fact, factSections);
-      if (!sec) {
-        errors.push(`${label}: the product record has no section "${c.fact}"`);
-        continue;
-      }
-      if (where === 'only' || where === 'claim') {
-        const inFact = new Set(numbersIn(factSections[sec]));
-        for (const n of numbersIn(c.text)) if (!inFact.has(n)) errors.push(`${label}: ${n} is not in the record's "${sec}"`);
-      }
-      if (RATING.test(c.text) || QUOTE.test(c.text)) errors.push(`${label}: a rating or a quote needs an outside source, not a fact`);
-      QUOTE.lastIndex = 0;
-    } else if (c.source) {
-      if (where === 'only') errors.push(`${label}: what only this product can say rests on its facts, not on another site`);
-      if (!c.source.url || !/^https?:\/\//.test(c.source.url)) errors.push(`${label}: the source has no address`);
-      if (!c.source.read || !/^\d{4}-\d{2}-\d{2}$/.test(c.source.read)) errors.push(`${label}: the source has no date it was read`);
-    } else errors.push(`${label}: it rests on neither a fact nor a source`);
-  }
+  for (const [where, c] of all) errors.push(...claimProblems(where, c, factSections));
   if (writtenThisWeek >= maxPerWeek) errors.push(`${writtenThisWeek} brief(s) were written this week, the most a week takes (${maxPerWeek})`);
   return errors;
 }
@@ -195,14 +203,14 @@ export function checkBrief(b, { factSections, product, writtenThisWeek = 0, maxP
  * in the brief's claims; every claim of the brief need not be on the page. Returns the
  * problems, one line each.
  */
-export function checkPage(pageText, b) {
+export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {}) {
   const errors = [];
-  const claims = [...b.claims, ...b.unique].map((c) => c.text).join('\n');
+  const claims = [...b.claims, ...(b.unique || [])].map((c) => c.text).join('\n');
   const allowed = new Set(numbersIn(claims));
   // List numbers and heading levels are not claims.
   const text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
-  for (const n of numbersIn(text)) if (!allowed.has(n)) errors.push(`the page states ${n}, which no claim of the brief holds`);
-  for (const m of text.matchAll(QUOTE)) if (!claims.includes(m[1])) errors.push(`the page quotes "${m[1].slice(0, 60)}", which no claim of the brief holds`);
-  if (RATING.test(text) && !RATING.test(claims)) errors.push('the page states a rating no claim of the brief holds');
+  for (const n of numbersIn(text)) if (!allowed.has(n)) errors.push(`${what} states ${n}, which no claim of the ${of} holds`);
+  for (const m of text.matchAll(QUOTE)) if (!claims.includes(m[1])) errors.push(`${what} quotes "${m[1].slice(0, 60)}", which no claim of the ${of} holds`);
+  if (RATING.test(text) && !RATING.test(claims)) errors.push(`${what} states a rating no claim of the ${of} holds`);
   return errors;
 }

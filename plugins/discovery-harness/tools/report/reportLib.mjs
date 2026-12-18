@@ -101,6 +101,26 @@ export function citedInstead(ai, n) {
   return [...counts.entries()].map(([domain, answers]) => ({ domain, answers })).sort((a, b) => b.answers - a.answers || a.domain.localeCompare(b.domain)).slice(0, n);
 }
 
+/**
+ * The mentions as the report shows them: { waiting, posted }. For each posted mention,
+ * whether it was up when last checked, and this week's answers that cite its place or
+ * the post itself (`citing`), with how many of those name the product (`naming`).
+ * `answers` are the week's raw answers, `ai` its scored results.
+ */
+export function mentionRows(mentions, ai, answers, keyOf) {
+  const scored = new Map((ai?.results || []).map((r) => [`${r.question}/${r.assistant}`, r]));
+  const waiting = (mentions || []).filter((m) => m.status === 'drafted');
+  const posted = (mentions || [])
+    .filter((m) => m.status === 'posted')
+    .map((m) => {
+      const keys = new Set([m.place.key ?? keyOf(m.place.url), keyOf(m.posted.url)]);
+      const hits = (answers || []).filter((a) => (a.citations || []).some((c) => keys.has(keyOf(c.url)))).map((a) => scored.get(`${a.questionId}/${a.assistant}`)).filter((r) => r && !r.error);
+      const last = m.checks?.at(-1) ?? null;
+      return { slug: m.slug, kind: m.kind, place: m.place.url, url: m.posted.url, on: m.posted.on, up: last ? last.up : null, namesProduct: last ? last.namesProduct : null, checked: last?.on ?? null, citing: ai ? hits.length : null, naming: ai ? hits.filter((r) => r.mentioned).length : null };
+    });
+  return { waiting, posted };
+}
+
 const ordinal = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
 
 function answerCell(r) {
@@ -113,7 +133,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -122,6 +142,11 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
   const failed = (ai?.results || []).filter((r) => r.error);
   if (failed.length) out.push(`${failed.length} AI answer${failed.length === 1 ? '' : 's'} failed (${[...new Set(failed.map((r) => label(r.assistant)))].join(', ')}); the next run asks again.`);
   if (missedAiWeeks?.length) out.push(`No AI check was taken in ${missedAiWeeks.join(', ')}; those weeks stay empty.`);
+  if (mentions?.waiting.length) out.push(`${mentions.waiting.length} draft${mentions.waiting.length === 1 ? '' : 's'} for other sites wait${mentions.waiting.length === 1 ? 's' : ''} for you to post, or to tell the weekly run to drop: ${mentions.waiting.map((m) => m.place.url).join(', ')}.`);
+  for (const m of mentions?.posted || []) {
+    if (m.up === false) out.push(`Your post at ${m.url} is gone; the site may have removed it.`);
+    else if (m.up && m.namesProduct === false) out.push(`Your post at ${m.url} no longer names ${product}.`);
+  }
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);
   return out;
 }
@@ -150,7 +175,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -202,6 +227,27 @@ export function buildReport(data, d = DEFAULTS.report) {
     if (quiet.length) L.push(`**Moved nothing in ${d.quietWeeks ?? DEFAULTS.pageQuietWeeks} weeks:** ${quiet.map((p) => p.route).join(', ')}. Worth reworking or retiring.`, '');
   }
 
+  const ms = data.mentions;
+  if (data.places?.length || ms?.waiting.length || ms?.posted.length) {
+    L.push('## Mentions on other sites', '');
+    L.push(`Pages that AI assistants cite when they answer without naming ${cell(product)}, and the drafts written for them. You post each draft yourself; nothing is posted for you.`, '');
+    if (data.places?.length) {
+      L.push('**Worth a mention this week:**', '', '| Place | Draft | Why |', '| --- | --- | --- |');
+      for (const p of data.places) L.push(`| ${cell(p.url)} | ${p.kind} | ${cell(p.evidence)} |`);
+      L.push('');
+    }
+    if (ms?.waiting.length) {
+      L.push('**Waiting for you to post:**', '', '| Place | Draft | Written |', '| --- | --- | --- |');
+      for (const m of ms.waiting) L.push(`| ${cell(m.place.url)} | ${m.kind} | ${m.written} |`);
+      L.push('');
+    }
+    if (ms?.posted.length) {
+      L.push('**Posted:**', '', '| Post | Posted | Still up | Answers citing it this week | Of those, naming the product |', '| --- | --- | --- | --- | --- |');
+      for (const m of ms.posted) L.push(`| ${cell(m.url)} | ${m.on} | ${m.up === null ? 'not checked yet' : m.up ? (m.namesProduct ? `yes (${m.checked})` : `yes, without the product (${m.checked})`) : `no (${m.checked})`} | ${num(m.citing)} | ${num(m.naming)} |`);
+      L.push('');
+    }
+  }
+
   L.push('## Pages', '');
   if (search?.pages?.length) {
     L.push('| Page | Clicks | Shown |', '| --- | --- | --- |');
@@ -244,7 +290,7 @@ export function buildReport(data, d = DEFAULTS.report) {
       L.push('');
     }
     const inst = citedInstead(ai, d.topCitedSites);
-    if (inst.length) L.push(`**Sites cited where ${cell(product)} is not:** ${inst.map((s) => `${s.domain} (${s.answers})`).join(', ')}. These are the places other sites' mentions would count most.`, '');
+    if (inst.length) L.push(`**Sites cited where ${cell(product)} is not:** ${inst.map((s) => `${s.domain} (${s.answers})`).join(', ')}. These are the places other sites' mentions would count most${ms ? '; "Mentions on other sites" lists the pages' : ''}.`, '');
     if (cur && prev) {
       const delta = cur.named - prev.named;
       L.push(Math.abs(delta) <= d.noiseAnswers ? `The change from last week (${delta >= 0 ? '+' : '−'}${Math.abs(delta)}) is within what varies from run to run.` : `${cell(product)} is named in ${Math.abs(delta)} ${delta > 0 ? 'more' : 'fewer'} answers than last week.`, '');

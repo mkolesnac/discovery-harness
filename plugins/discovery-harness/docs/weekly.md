@@ -217,6 +217,8 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
 - `indexDue`: run `discovery-harness index-status`.
 - `aiDue`: run `discovery-harness ai-check`. Where it reports failed answers, run it once
   more: it asks only those again.
+- Always: `discovery-harness mention check`. It fetches the posts the owner made on
+  other sites and does nothing where there are none.
 
 A command that fails: say what it said, in plain words, in the last message, and go on
 with the next one.
@@ -238,6 +240,12 @@ Where the owner's message asked for something besides the weekly run:
 
 - **Write a suggested page** ("write the first one", "write the page about minimum
   fees"): step 10b for the candidates they name.
+- **A mention was posted** ("I posted the forum reply, here's the link"): find its
+  draft in `discovery-harness mention list`, then `discovery-harness mention posted
+  <slug> --url <the address they gave>`.
+- **Drop a mention** ("I won't post that one", "the thread is closed"): `discovery-harness
+  mention dropped <slug> --why <their reason, in a few words>`.
+- **Draft the mentions** a scheduled run picked: step 10c from its third item.
 
 A changed settings file or question set is committed as in step 8, with the owner's
 yes. A scheduled run changes neither.
@@ -305,6 +313,52 @@ For each page the owner chose:
    merge it. Once the page is live at its route, the report tracks it. Where the built
    page's text differs from the draft, `discovery-harness brief-check <slug> --page
    <its text>` says whether it still keeps to the brief.
+
+## 10c — Mentions on other sites
+
+Skip this step where `history --json` said `placesDue: false`, unless the owner asked for
+new drafts. The plugin never posts: every draft is the owner's to post or drop.
+
+1. Run `discovery-harness places`. It prints, as JSON, the pages the assistants cited
+   over the last weeks when they answered without naming the product, most cited first:
+   each one's address (or only its site, where the assistant cited through a redirect),
+   its kind from the table of well-known platforms, the assistants and questions behind
+   it, its drafts, when its site takes another draft; with the week's cap and the drafts
+   still waiting for the owner.
+2. **Pick** at most the cap's `max` less `writtenThisWeek`, strongest first. For each
+   place, read the page (WebFetch) and decide what it is: a thread (forum, Q&A), a
+   listing page (directory, review site, "alternatives to"), an article that lists
+   tools, or none of these (a competitor's page under another name, a news story, a page
+   behind a login): leave those out. A place with only its site (no page address) is
+   a listing at most: find the site's page for the product's category. Then read the
+   place's rules (a forum's posting rules, a directory's listing terms, a review site's
+   guidelines for vendors). Where they forbid a maker posting, run `discovery-harness
+   places skip <address> --why <what they say>` and take the next place. A
+   `review-request` is picked only for a review site the answers cite that lists the
+   product already with few reviews; it goes to the owner's customers, never to the
+   site. Save the picks: `discovery-harness places save`, a JSON list of `{"url",
+   "kind", "evidence"}`, `evidence` one line in plain words ("ChatGPT and Claude cite
+   this thread for the minimum-fee question without naming Wordbill"). A scheduled run
+   stops here: the report lists the picks, and the next run the owner types drafts them.
+3. **Draft** each pick, in the buyers' language, from the product record and the page:
+   - a `reply` answers the thread's question in its own right, as the most useful reply
+     there would; the product is one sentence at the end, after the disclosure ("I make
+     Wordbill."), and only where it answers the question;
+   - a `listing` fills the fields the site's form asks for, from the record alone;
+   - a `pitch` is a short note to the article's author: what the product is, the one or
+     two facts that fit it to their list, and the disclosure; no request for a link;
+   - a `review-request` asks the owner's customers for an honest review on that site,
+     and offers nothing for it.
+   Every claim names its basis, as in a page brief: a section of the product record, or a
+   page read today with its address and date. No number, rating, review or quote that is
+   not in one. The record's "never does" lines that touch the place go in `mustNot`.
+   Write it with `discovery-harness mention write < <the JSON>` (`settings` → „The
+   mention drafts" gives its form); it refuses a draft that breaks a rule, naming each
+   problem. Fix and write again.
+4. **Tell the owner** in one message: for each draft, where it goes (the address), why
+   (its evidence), and the text to post, as `discovery-harness mention show <slug>`
+   prints it, so they can copy it. Say that they post it themselves, under their own
+   account, and that they tell the next run where they posted it, or that they dropped it.
 
 ## 11 — The report
 

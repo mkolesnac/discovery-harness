@@ -29,8 +29,11 @@ import { listWeeks, readBaseline, readWeek, setBaselineOnce, weekDir } from '../
 import { parseQuestions } from '../../lib/questions.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { lastFinalSearchWeek, shiftWeek, weekOf, weekRange, weeksBetween } from '../../lib/weeks.mjs';
+import { readAnswers } from '../ai-check/answers.mjs';
 import { listBriefs, liveUrl } from '../brief/briefStore.mjs';
-import { buildReport, headline } from './reportLib.mjs';
+import { placeKey } from '../../lib/mention.mjs';
+import { listMentions } from '../mention/mentionStore.mjs';
+import { buildReport, headline, mentionRows } from './reportLib.mjs';
 
 /** The newest week before or at `upTo` that holds `kind`, or null. */
 function newest(historyDir, weeks, kind, upTo) {
@@ -108,7 +111,10 @@ async function main() {
     };
   });
 
+  const mentions = listMentions(cfg.stateDir);
   const { markdown, summary } = buildReport({
+    places: readWeek(h, week, 'places')?.places ?? null,
+    mentions: mentions.length ? mentionRows(mentions, ai, ai ? readAnswers(h, week) : [], placeKey) : null,
     candidates: readWeek(h, week, 'candidates')?.candidates ?? null,
     pagesAdded,
     week,

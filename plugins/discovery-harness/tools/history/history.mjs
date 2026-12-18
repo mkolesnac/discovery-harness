@@ -50,6 +50,7 @@ async function main() {
       `index status: ${yes(status.indexDue)}`,
       `AI check: ${yes(status.aiDue)}`,
       `page suggestions: ${yes(status.candidatesDue)}`,
+      `places worth a mention: ${yes(status.placesDue)}`,
       `report: ${yes(status.reportDue)}`,
       `baseline: ${status.baseline ? status.baseline.week : 'not taken yet'}`,
       ...(status.missedAiWeeks.length ? [`weeks with no AI check: ${status.missedAiWeeks.join(', ')}`] : []),

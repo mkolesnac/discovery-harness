@@ -1,0 +1,18 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://translatorsforum.example/t/minimum-fees#post-12"
+    },
+    "status": 200,
+    "body": "<!doctype html><html><body><article><p>Bill the minimum fee whenever words times rate comes to less. I make Wordbill, which applies each client's minimum fee.</p></article></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://translatorsforum.example/t/invoicing-tools#post-40"
+    },
+    "status": 404,
+    "body": "Not found"
+  }
+]

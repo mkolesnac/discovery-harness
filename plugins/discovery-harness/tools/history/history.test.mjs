@@ -21,6 +21,7 @@ describe('what is due', () => {
       indexDue: true,
       aiDue: true,
       candidatesDue: true,
+      placesDue: true,
       reportDue: true,
       baseline: null,
       missedAiWeeks: [],
@@ -51,6 +52,6 @@ describe('run in the fixture', () => {
     expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout)).toMatchObject({ week: '2026-W51', aiDue: true, indexDue: true, searchDue: expect.arrayContaining(['2026-W39', '2026-W50']) });
     for (const t of ['search-data', 'index-status', 'ai-check', 'report']) run([t], { cwd: dir, env });
     const r = run(['history'], { cwd: dir, env });
-    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'page suggestions: due', 'report: done', 'baseline: 2026-W51']);
+    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'page suggestions: due', 'places worth a mention: due', 'report: done', 'baseline: 2026-W51']);
   });
 });
