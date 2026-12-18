@@ -5,8 +5,9 @@ cite it, and keeps what the site says true as the product changes, with as littl
 from you as it can manage.
 
 This version measures, adds the pages buyers are looking for, drafts mentions of your
-product for the other sites AI assistants cite, watches your competitors, and suggests
-fixes to the pages you already have. Once a week it tells you:
+product for the other sites AI assistants cite, watches your competitors, suggests
+fixes to the pages you already have, and writes about what changed in your app. Once a
+week it tells you:
 
 - **how Google sees the site**: which searches it shows up for, how often people click,
   and which pages Google has left out of its results, with Google's reason in plain words;
@@ -25,7 +26,9 @@ fixes to the pages you already have. Once a week it tells you:
   longer hold;
 - **which pages are worth a fix**: up to three a week, among titles Google shows but
   people rarely click, pages no other page links to, and pages that say what no longer
-  holds or that nobody finds.
+  holds or that nobody finds;
+- **what changed in your app**: each release with nothing written about it yet, and
+  which of its changes a buyer would notice, read from the app's real code changes.
 
 You pick which pages to write. For each, it writes a brief (what the page must answer
 and what it may say, every claim resting on a product fact or a dated source) and a
@@ -33,8 +36,10 @@ draft of the page's text, both on a branch for you to merge. For each place wort
 mention, it writes a draft for you to post under your own name: a forum reply, a
 directory listing, or a short note to an article's author. It never publishes or posts
 anything itself, and it never changes your existing pages: a fix to one leaves as a
-brief for whoever builds your site. Later versions add more of the work
-that moves the numbers (see "What comes next").
+brief for whoever builds your site. For each release of your app, it writes a
+changelog entry from the real code changes and, where a change gives your site
+something only your product can say, an article about it with screenshots of the real
+app, both on a branch.
 
 It works with any site, however you build it. It needs only a short product record
 (what the product does, for whom, in which country), which it drafts from your
@@ -167,10 +172,38 @@ time to show. Once the change is live (the run sees the new title served, the li
 place, the redirect answering), the report sets the page's numbers in the four weeks
 before against the four weeks after, and says "too early" until those weeks are in.
 
+### What changed in your app
+
+Your app changes every week, and a buyer only learns of it if your site says so. Each
+week the run reads the app's own history (its commits, in git) since the last release
+it wrote about:
+
+- a **release** is a version tag such as `v1.4.0`; where the app has no tags, each week
+  of commits is one. The first time, it writes about the newest release only, nothing
+  older;
+- for each release, Claude reads every change and picks those a buyer could see or
+  use: a new feature, a changed limit or price, a fix to something buyers met. Changes
+  to tests, dependencies, tooling or the code's inner structure never count. You
+  confirm the picks;
+- each release gets a **changelog entry**, at most eight lines, in your buyers' words,
+  every line naming the code change it rests on. A number in it is one the change
+  itself holds;
+- at most once a week, a change that gives your site something only your product can
+  say also gets an **article**: a page brief and a draft of its text, like any page
+  added, with screenshots of the real app showing the change.
+
+The screenshots come from a copy of your app running on your machine or on a staging
+address, with demo data, never from the app your customers use. A Chrome, Edge or Brave
+you already have takes them, without a window and in an empty profile made for the
+run, so none of your own sign-ins or data show. Each screenshot is of the screen the
+change touches, taken only from a checkout that holds the change, and Claude looks at
+each before it goes on. The entry, or the article with its screenshots, waits on a
+branch, `discovery/change-<release or page>-<date>`, for you to merge.
+
 You can also tell it what you want in the same command's conversation: "change the
 buyer questions", "watch Ledgerly too", "write the first suggested page", "compare us
-with Ledgerly", "I posted the forum reply at …", "write the title fix", or "the site is
-live now".
+with Ledgerly", "I posted the forum reply at …", "write the title fix", "write the changelog for 1.4",
+or "the site is live now".
 
 ### What you do once
 
@@ -180,6 +213,9 @@ live now".
 - **API keys** for the assistants you want checked: OpenAI (ChatGPT), Perplexity,
   Anthropic (Claude), Google AI Studio (Gemini). A week of 25 questions to all four
   costs roughly one to four US dollars, at each maker's prices.
+- **For screenshots of your app**, a Chrome, Chromium, Edge or Brave on the machine,
+  and a copy of the app with demo data that runs locally or on staging. Without them,
+  the changelog is still written, and articles go without screenshots.
 - Nothing else.
 
 ### What a week's report shows
@@ -219,6 +255,8 @@ Then:
 - **Tuning**: the fixes worth making this week, and each fix written: whether it is
   live, and its page's views, clicks and click rate in the four weeks before against
   the four weeks after.
+- **App changes**: the app's releases with no changelog entry yet, the entries and
+  articles written, and whether each article's page is live.
 - **What changed on the site** since last week, from its commits, so a rise or a fall
   can be set beside its cause.
 - **How far to trust it**: Google's data lags two or three days, and AI answers vary
@@ -293,11 +331,13 @@ competitor or another spelling of your product's name.
 - **In your site's repository**, committed: the settings file `discovery-harness.json`,
   the product record `discovery/product.md`, the question set `discovery/questions.md`,
   the page briefs `discovery/briefs/`, the competitor records
-  `discovery/competitors/` and the tuning briefs `discovery/tuning/`. They are decisions, so a change to any of them shows in the
+  `discovery/competitors/`, the tuning briefs `discovery/tuning/` and the changelog
+  entries `discovery/changelog/`. They are decisions, so a change to any of them shows in the
   history of your repository. The plugin writes them; you never edit them by hand.
 - **In your project folder, never committed**: the measurement history, in
   `.discovery-harness/history/`, one folder per week, and the mention drafts with where
-  you posted each, in `.discovery-harness/mentions/`. They stay private, because search
+  you posted each, in `.discovery-harness/mentions/`, and the screenshots waiting for
+  their branch, in `.discovery-harness/screenshots/`. They stay private, because search
   data and your outreach are your business's and many site repositories are public. It lives on this
   machine only: search data can be fetched again for 16 months, but past AI answers
   cannot.
@@ -328,7 +368,9 @@ The parts come in the order they are expected to move the measurements most:
    pages, stale pages refreshed or retired. Built: the weekly evidence, the checked
    tuning briefs on a branch, and the before-and-after measurement of each fix.
 6. **An article and a changelog entry for each notable app change**, written from the
-   real code change, with real screenshots.
+   real code change, with real screenshots. Built: the releases read from the app's
+   commits, the checked changelog entries, the articles with screenshots of a demo
+   copy of the app, each on a branch, and their tracking.
 
 ## Reference
 
@@ -341,8 +383,8 @@ From a Claude Code session:
 /plugin install discovery-harness@discovery-harness
 ```
 
-The machine needs Node 24 or later and `git`. The plugin
-has no runtime dependencies of its own.
+The machine needs Node 24 or later and `git`, and, for screenshots of your app, a
+Chrome, Chromium, Edge or Brave. The plugin has no runtime dependencies of its own.
 
 ### The commands Claude runs
 
@@ -367,6 +409,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness mention` | Writes a checked draft for another site, lists and shows the drafts, records where one was posted, checks posts are still up |
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
+| `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
@@ -374,8 +417,8 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
-(comparison pages included), a mention draft's, a competitor record's and a tuning
-brief's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+(comparison pages and articles about an app change included), a mention draft's, a
+competitor record's, a tuning brief's and a changelog entry's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

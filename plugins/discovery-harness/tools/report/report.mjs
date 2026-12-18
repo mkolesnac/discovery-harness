@@ -13,7 +13,8 @@
  * data Google has given (`search-data` fetches them); the site's changes are its
  * commits since the start of last week, under the site's folder (`siteRoot` in the
  * settings; left out where there is none). The competitors' part reads their records,
- * the newest `competitors check` and the comparison briefs.
+ * the newest `competitors check` and the comparison briefs. The app's changes are this
+ * week's `changes` evidence, the changelog entries and the articles about a change.
  *
  * Exit 0 written · 2 used wrongly · 3 no settings file.
  *
@@ -41,6 +42,7 @@ import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs'
 import { buildReport, competitorRows, headline, mentionRows } from './reportLib.mjs';
 import { beforeAfter, urlOf } from '../tune/tuneLib.mjs';
 import { listTunings, liveWeeks, newestTuned } from '../tune/tuneStore.mjs';
+import { listEntries } from '../changes/changesStore.mjs';
 
 /** The newest week before or at `upTo` that holds `kind`, or null. */
 function newest(historyDir, weeks, kind, upTo) {
@@ -164,7 +166,20 @@ async function main() {
     };
   });
   const tuningPicks = readWeek(h, week, 'tuning')?.picks ?? null;
+  // Part 6: the app's releases without an entry (this week's `changes`), the entries and the articles.
+  const changesWeek = readWeek(h, week, 'changes');
+  const entries = listEntries(cfg.projectRoot);
+  const written = new Set(entries.map((e) => e.release));
+  const articles = listBriefs(cfg.projectRoot).filter((b) => b.change);
+  const appChanges = cfg.appRoot
+    ? {
+        pending: (changesWeek?.releases || []).filter((r) => !written.has(r.name)).map((r) => ({ name: r.name, tag: r.tag, date: r.date, commits: r.commits.length + (r.more || 0), notable: r.commits.filter((c) => !c.internal).length })),
+        entries: entries.map((e) => ({ release: e.release, released: e.released, written: e.written, changes: e.changes.length })),
+        articles: articles.map((b) => ({ route: b.route, release: b.change.release, written: b.written, live: !!liveUrl(b, cfg.siteUrl, latestIndex) })),
+      }
+    : null;
   const { markdown, summary } = buildReport({
+    appChanges,
     tuning: tuningList.length || tuningPicks?.length ? { picks: tuningPicks ?? [], briefs: tuningList } : null,
     competitors,
     places: readWeek(h, week, 'places')?.places ?? null,

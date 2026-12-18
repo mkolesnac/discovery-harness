@@ -155,7 +155,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning, appChanges }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -177,6 +177,10 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
     out.push(t.kind === 'retire'
       ? `The brief to retire ${t.route} (a redirect to ${t.redirectTo}) was written on ${t.written} and the redirect is not in place yet. Merge its branch, discovery/tune-${t.slug}, or tell the weekly run to drop it.`
       : `The refresh of ${t.route} was written on ${t.written} and its branch, discovery/tune-${t.slug}, is not merged yet. The page still says what no longer holds.`);
+  }
+  for (const r of appChanges?.pending || []) {
+    if (r.notable === 0) continue;
+    out.push(`The app's ${r.tag ? `release ${r.name}` : `changes up to ${r.date}`} has no changelog entry yet (${r.notable} change${r.notable === 1 ? '' : 's'} a buyer may notice). The weekly run you type writes it.`);
   }
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);
   return out;
@@ -206,7 +210,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -277,6 +281,27 @@ export function buildReport(data, d = DEFAULTS.report) {
       }
       L.push('');
       L.push(`A retired page is measured by the page it now leads to. A change of fewer than ${DEFAULTS.tuneNoiseClicks} clicks is noise.`, '');
+    }
+  }
+
+  const ac = data.appChanges;
+  if (ac && (ac.pending.length || ac.entries.length || ac.articles.length)) {
+    L.push('## App changes', '');
+    L.push(`What changed in ${cell(product)}'s app, from its commits. Each release a buyer would notice gets a changelog entry, and a change that gives the site something only ${cell(product)} can say may get an article with screenshots of the real app (${DEFAULTS.maxArticlesPerWeek} a week at most). Both wait on a branch for you to merge.`, '');
+    if (ac.pending.length) {
+      L.push('**Without an entry yet:**', '', '| Release | Date | Commits | A buyer may notice |', '| --- | --- | --- | --- |');
+      for (const r of ac.pending) L.push(`| ${cell(r.name)} | ${r.date} | ${num(r.commits)} | ${num(r.notable)} |`);
+      L.push('');
+    }
+    if (ac.entries.length) {
+      L.push('| Changelog entry | Released | Written | Changes |', '| --- | --- | --- | --- |');
+      for (const e of ac.entries) L.push(`| ${cell(e.release)} | ${e.released} | ${e.written} | ${num(e.changes)} |`);
+      L.push('');
+    }
+    if (ac.articles.length) {
+      L.push('| Article | About | Written | Live |', '| --- | --- | --- | --- |');
+      for (const a of ac.articles) L.push(`| ${cell(a.route)} | ${cell(a.release)} | ${a.written} | ${a.live ? 'yes' : 'not yet'} |`);
+      L.push('');
     }
   }
 

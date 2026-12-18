@@ -11,6 +11,7 @@
  *   <week>/competitors.json   what a re-read of the competitor records' pages found (`competitors check`)
  *   <week>/tuning.json        the pages worth a fix, with why, and the run's picks (`tune`, `tune save`)
  *   <week>/tuned.json         whether each tuning brief's change is live (`tune check`)
+ *   <week>/changes.json       the app's releases with no changelog entry yet, and the run's picks (`changes`, `changes save`)
  *   <week>/report.md          the report written during that week
  *   baseline.json             the week everything is compared against; written once
  *
@@ -66,6 +67,7 @@ export function inventory(historyDir) {
       places: existsSync(filePath(historyDir, week, 'places')),
       competitors: existsSync(filePath(historyDir, week, 'competitors')),
       tuning: existsSync(filePath(historyDir, week, 'tuning')),
+      changes: existsSync(filePath(historyDir, week, 'changes')),
     };
   });
 }

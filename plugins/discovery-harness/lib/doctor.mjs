@@ -9,6 +9,7 @@
  */
 import { execFileSync } from 'node:child_process';
 
+import { findBrowser } from './app.mjs';
 import { readSettings } from './config.mjs';
 import { ASSISTANTS } from './defaults.mjs';
 import { keysFile, searchConsoleKeyStatus } from './keys.mjs';
@@ -34,6 +35,12 @@ function runs(cmd, args, env) {
 export function runDoctor({ ctx, env, pluginRoot, keysFrom, madeKeysFile }) {
   const checks = [nodeCheck()];
   checks.push(runs('git', ['--version'], env) ? { name: 'git', state: 'ok', detail: 'git found' } : { name: 'git', state: 'missing', detail: 'git is not on PATH' });
+  const browser = findBrowser(env);
+  checks.push(
+    browser
+      ? { name: 'browser', state: 'ok', detail: `${browser.name} takes the screenshots of the app, headless, in a fresh profile` }
+      : { name: 'browser', state: 'degraded', detail: 'no Chrome, Chromium, Edge or Brave found: articles about app changes go without screenshots until one is installed' },
+  );
   if (!ctx) {
     checks.push({ name: 'settings', state: 'missing', detail: 'not inside a git repository: run it from the site\'s project' });
     return checks;

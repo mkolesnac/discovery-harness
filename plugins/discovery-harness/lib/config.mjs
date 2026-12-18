@@ -83,3 +83,8 @@ export function resolveSite(config) {
     facts: resolve(config.projectRoot, config.productRecord),
   };
 }
+
+/** Where the app's own source is (part 6): an absolute folder, or null where the settings name none. */
+export function resolveApp(config) {
+  return config.appRoot ? resolve(config.projectRoot, config.appRoot) : null;
+}

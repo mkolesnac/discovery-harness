@@ -123,6 +123,14 @@ settle:
 - `product`: the product record is missing: step 3a.
 - `language`: neither the site's pages nor the live homepage declare a language. Ask,
   with the language the product's own copy is written in as the first option.
+- `appRoot`: several folders hold an app's source. Ask which one is the product's app,
+  with the folders as options. Where setup found none and the app lives in a repository
+  of its own on this machine, ask where (its folder, in "Other") and set it with
+  `--set appRoot=<path from the project root>`; where the product has no app of its own,
+  leave it `null`.
+- `appUrl`: the address given is the production app. Screenshots are never taken there,
+  since its screens show customers' data: ask for the address of a copy with demo data
+  (on this machine, or staging).
 
 Then `discovery-harness setup --yes` with a `--set <key>=<value>` for each answer, and
 `--set siteUrl=<address>` where the owner gave one in step 2 and Search Console gave
@@ -231,6 +239,7 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
   other sites and does nothing where there are none.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
   competitor records rest on; step 10d brings what changed up to date.
+- `changesDue`: run `discovery-harness changes` (step 10f reads what it printed).
 - Always: `discovery-harness tune check`. It reads the site for each fix a tuning brief
   asked for (the new title, the links, the redirect, a refresh's branch merged) and does
   nothing where there are none.
@@ -267,6 +276,8 @@ Where the owner's message asked for something besides the weekly run:
 - **Refresh a comparison page**: step 10d for that page.
 - **Fix a page** ("write the title fix", "retire the about page", "suggest fixes"): step
   10e, from its third item for the picks they name, or from its first for new ones.
+- **Write about an app change** ("write the changelog for 1.4", "write an article about
+  the rush fee"): step 10f, from its second item for the releases they name.
 - **Drop a fix** ("I won't merge the title change"): tell the owner they delete its
   branch, `discovery/tune-<slug>`; the brief stays in the working tree until they do,
   and the page may be tuned again `tuneRepeatWeeks` weeks after it was written.
@@ -477,6 +488,70 @@ branch (`settings` → „The tuning briefs").
 4. **Tell the owner** in one line per fix: what changes on which page and why, and the
    branch where it waits. Whoever builds the site makes the change once they merge it;
    the report then sets the page's numbers before the fix against those after.
+
+## 10f — The app's changes
+
+Skip this step where `history --json` said `changesDue: false` (done this week, or no
+app source set), unless the owner asked to write about an app change. Nothing is
+published: each changelog entry and article leaves on a branch (`settings` → „The
+changelog entries", „Articles about an app change").
+
+1. Read what `discovery-harness changes` printed: each release with no entry yet, and
+   its commits with their diffs. A scheduled run that has no evidence yet runs it.
+   Where it lists no release, skip the rest of this step.
+2. **Pick**, per release, the commits a buyer could see or use: a new or removed
+   feature, a changed limit, price or plan, a new language, format or integration, a
+   fix to something a buyer met. Read each commit's diff and the words it adds, not its
+   message alone. Never a commit that changes only tests, dependencies, tooling or
+   docs, or a refactor a buyer cannot tell apart; `internal: true` marks those. At most
+   `cap.maxChangesPerEntry` a release. A release with none gets no entry. Then pick at
+   most `cap.articles` less `cap.articlesThisWeek` changes for an article: one that
+   answers a question of the set, or lets the site say something only this product can
+   say, and that the screens show. Save the picks: `discovery-harness changes save`, a
+   JSON list of `{"release", "notable": [commits], "article": <commit> | null}`. A
+   scheduled run stops here: the report lists the releases, and the next run the owner
+   types writes them. Where the owner typed the command, show each release's picks in
+   one message, a line each in plain words, and ask (AskUserQuestion, one question a
+   release, multiSelect, one option per change): "Which of these changes should the
+   changelog for <release> say?", with "None of them" last; then, where an article was
+   picked, "Write an article about <the change>, with screenshots of the app?" ("Yes",
+   "No").
+3. **Write the entry** for each release with changes chosen, in the buyers' language,
+   one line a change: what a buyer can now do or will notice, never how the code does
+   it, with no number its commits do not hold. `discovery-harness changes write <
+   <the JSON>` (`{"release", "changes": [{"text", "commits", "fact"}]}`); it refuses an
+   entry that breaks a rule, naming each problem. Fix and write again. Then
+   `discovery-harness changes draft-branch <release slug>`.
+4. **An article**, where the owner said yes:
+   - Where the change alters what the product does, write it into the product record
+     first (step 3a's write, from the record as it stands, with the owner's yes): the
+     article's "What only …" rests on the record, never on a commit.
+   - Draft the brief as step 10b does, with `"change"`: the release, its claims (each
+     on the commit and its date, as `changes` printed them), and the screenshots, at
+     most `maxScreenshots`: for each, a file name, what it shows in a few words, the
+     app's path where it shows, the commit, and the steps that bring the screen there
+     (click, type, wait, wait for), read from the app's own routes and markup. Write it
+     with `discovery-harness brief write` and check it with `discovery-harness
+     brief-check <slug>`.
+   - **The screenshots.** Where `appUrl` is `null`, ask the owner where a copy of the
+     app with demo data runs (AskUserQuestion: "On this machine" with its dev command
+     and address from the app's own scripts, "On a staging address" for them to give in
+     "Other", "No screenshots this time"), and set it with step 4's `--set appUrl=…`.
+     Where the app runs on this machine and is not running, start its dev server in
+     the background from the app's folder, with the owner's yes, and stop it after.
+     Then `discovery-harness changes shoot <slug>`. Look at each screenshot before it
+     goes on: it must show the change, and no real person's name, address or data;
+     where it shows what it should not, say so, and take it again after the owner has
+     fixed the demo data, or leave that screenshot out of the brief.
+   - Draft the page's text as step 10b does, from the brief alone, with each screenshot
+     where it helps the reader, as `![<what it shows>](<slug>/<name>.png)`, and nothing
+     a screenshot does not show said of it. Then `discovery-harness changes
+     draft-branch <slug> --draft <that file>`: it puts the brief, the text and the
+     screenshots on `discovery/change-<slug>-<date>`.
+5. **Tell the owner** in one line per entry and article: the release, what it says, and
+   the branch where it waits. Whoever builds the site shows the entry in the site's
+   changelog and turns the article into a page once they merge it; the report then
+   tracks the article like any page added.
 
 ## 11 — The report
 

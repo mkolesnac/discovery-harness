@@ -32,6 +32,8 @@ import { sourceProblems } from '../../lib/sources.mjs';
 import { config, parseFlags, runMain } from '../../lib/tool.mjs';
 import { checkComparison } from '../../lib/comparison.mjs';
 import { briefsDir, comparisonContext, factSectionsOf } from '../brief/briefStore.mjs';
+import { commitsNamed } from '../changes/changesStore.mjs';
+import { DEFAULTS } from '../../lib/defaults.mjs';
 
 async function main() {
   const { flags, positional } = parseFlags(process.argv.slice(2), { page: 'string', fetch: 'bool' });
@@ -47,7 +49,8 @@ async function main() {
     problems = checkPage(readFileSync(flags.page, 'utf8'), brief);
   } else {
     const factSections = factSectionsOf(resolveSite(cfg));
-    problems = checkBrief(brief, { factSections, product: cfg.product.name });
+    const named = brief.change ? [...brief.change.claims.map((c) => c.change?.commit), ...brief.change.screenshots.map((x) => x.commit)].filter(Boolean) : [];
+    problems = checkBrief(brief, { factSections, product: cfg.product.name, ...(brief.change ? { commits: commitsNamed(cfg, named), maxScreenshots: DEFAULTS.maxScreenshots } : {}) });
     // The day a comparison is checked on is the day it was written or refreshed: its lines' age counts to then.
     problems.push(...checkComparison(brief.compare, comparisonContext(cfg, { factSections, today: brief.refreshed ?? brief.written })));
     if (flags.fetch) problems.push(...(await sourceProblems([...brief.claims, ...(brief.compare?.rows || []).map((r) => r.theirs)])));

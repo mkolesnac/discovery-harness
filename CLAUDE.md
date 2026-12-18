@@ -28,6 +28,9 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/competitor.mjs                a competitor record's form and rules (checkRecord), what a re-read found, a comparison's staleness
   lib/comparison.mjs                a comparison page's rules against the competitor's record (checkComparison)
   lib/tuning.mjs                    a tuning brief's form and rules (checkTuning): one fix to a page already on the site
+  lib/change.mjs                    the app's changes (part 6): which commits a buyer could notice, the releases with no entry yet, a changelog entry's form and rules (checkEntry)
+  lib/app.mjs                       the app: finding its source, refusing a production address for screenshots, finding a browser
+  lib/browser.mjs                   screenshots: a headless Chrome-family browser in a fresh profile, driven over its debugging protocol with Node's own WebSocket
   lib/sources.mjs                   reading the outside pages claims rest on, and whether they still hold their numbers
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
@@ -86,7 +89,10 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   the owner's to post: they stay outside git, and no command signs in, posts, sends or
   fills a form anywhere. What a competitor offers comes only from its own or another
   public page, read on a named date, never from an AI answer; a comparison page states
-  those dates.
+  those dates. What the app changed comes only from its commits, and its screenshots
+  only from a copy with demo data (`appUrl`, never a production address), taken in an
+  empty browser profile; the tests drive a stand-in browser
+  (`tests/fixtures/fake-browser.mjs`), never a real one.
 - **Adding a tool** is one row in `lib/tools.mjs`, its folder under `tools/`, and its
   name in `docs/settings.md` → „What a project may rely on" → „The commands". The CLI's
   header comment states its usage (`--help` prints it). It runs in the caller's working
@@ -106,7 +112,8 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   `~/.cache/discovery-harness/<project-slug>/`, never in the repository. The settings
   file and the question set are the exception: they are the owner's decisions, kept in
   the site's repository, and so are the product record, the page briefs, the
-  competitor records and the tuning briefs.
+  competitor records, the tuning briefs and the changelog entries. Screenshots wait in
+  the state folder until their branch.
 
 ## Writing docs for people
 

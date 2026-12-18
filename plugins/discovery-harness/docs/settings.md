@@ -14,8 +14,11 @@ pages included) on a branch for whoever builds the site. What it knows of each w
 competitor is a **competitor record** in the site's repository, every line resting on a
 public page and the date it was read. A fix to a page already on the site (a title, a
 link, a page refreshed or retired) leaves as a **tuning brief** on a branch, for whoever
-builds the site. Drafts of mentions on other sites stay outside git, for the
-owner to post: the plugin never posts anything.
+builds the site. When the product's app changes in a way a buyer would notice, a
+**changelog entry** is written from its real commits, and an article about the change
+is a page brief with screenshots of the real app; both leave on a branch. Drafts of
+mentions on other sites stay outside git, for the owner to post: the plugin never posts
+anything.
 
 ## The settings file
 
@@ -25,6 +28,8 @@ owner to post: the plugin never posts anything.
   "productRecord": "discovery/product.md",
   "siteRoot": "site",
   "siteUrl": "https://wordbill.example",
+  "appRoot": "app",
+  "appUrl": "http://localhost:5173",
   "searchConsole": { "property": "sc-domain:wordbill.example" },
   "product": { "name": "Wordbill", "aliases": ["WordBill"], "domains": ["wordbill.example"] },
   "language": "en",
@@ -78,6 +83,33 @@ none. **Setup:** from the Search Console property (`sc-domain:wordbill.example` 
 site is live (`--set siteUrl=…`). **Read by:** `index-status` (robots.txt and the
 sitemaps), and the scoring of AI answers through `product.domains`. **When null:** no
 search data and no index status are taken; the AI check and the report run as ever.
+
+### `appRoot`
+
+The folder that holds the app's own source (the product, as against its site), relative
+to the project root, or `null`: `.` where the app and the site share one repository, a
+folder beside it (`../wordbill-app`) where the app has its own. **Setup:** the one
+folder, two levels deep at most and outside `siteRoot`, that holds an app's build file
+(`package.json`, `go.mod`, `Cargo.toml`, `pyproject.toml`, `Gemfile`, `pubspec.yaml`,
+`build.gradle`, `Package.swift`, an Xcode project and the like); asked where there are
+several; `null` where there is none, or given with `--set appRoot=…`. **Read by:**
+`changes` (the releases and their commits, under this folder alone, less `siteRoot` and
+the plugin's own records where they sit inside it), and `brief write`, `brief-check`
+and `changes shoot` (the commits an article's claims and screenshots rest on). **When
+null:** no changelog entry and no article about an app change; `history` says „no app
+source set".
+
+### `appUrl`
+
+Where a copy of the app with demo data runs for screenshots, with its scheme and no
+path: on this machine (`http://localhost:5173`) or a staging address. Never the
+production app, whose screens show customers' data: an address on one of
+`product.domains` is refused unless a label of it says it is no production copy
+(`staging.`, `dev.`, `-preview`, `qa.`, `sandbox.`, `demo.`), and localhost, `.test`,
+`.localhost` and private network addresses are always taken. **Setup:** kept from the
+file, else `null`, or given with `--set appUrl=…`; a production address is left
+unsettled, with why. **Read by:** `changes shoot`. **When null:** the weekly run asks for
+it the first time an article needs screenshots.
 
 ### `searchConsole.property`
 
@@ -415,6 +447,90 @@ those weeks are final, "noise" for a change of fewer than `tuneNoiseClicks` clic
 retired page is measured by the page it leads to. A refresh or retire not live
 `tuneWeeks` weeks after it was written is under „What needs you".
 
+### Articles about an app change
+
+An article about a change to the app (part 6) is a page brief with two more sections,
+after „What only …": what changed, each claim resting on a commit of the app
+(`[change: <commit>, <its date>]`), and the screenshots the page shows:
+
+```markdown
+## What changed in v1.4.0
+
+1. Since v1.4.0, a job due within 24 hours takes a rush fee of 25%. [change: 5d6e7f8, 2026-12-10]
+
+## Screenshots
+
+- invoice-rush.png: An invoice with its rush fee line — /invoices/demo at 5d6e7f8 — steps: click #rush; wait for .rush-line
+```
+
+`brief write` takes it as `"change"`: `{"release", "claims": [{"text", "change":
+{"commit", "date"}}], "screenshots": [{"name", "shows", "path", "commit", "steps":
+[{"click"} | {"type", "text"} | {"wait"} | {"waitFor"}]}]}`. Its rules, beside a
+brief's:
+
+- every claim of „What changed" rests on a commit the app's HEAD holds, under its date;
+  a number in it is in that commit (its message or the lines it adds) or in the
+  release's name;
+- what only the product can say still rests on the product record, never on a commit:
+  a change the article builds on is written into the record first;
+- a screenshot is named like `rush-fee.png`, shows a path of the app (`/invoices/new`)
+  at a commit a claim rests on, with at most these steps: `click <selector>`,
+  `type <selector> = <text>`, `wait <milliseconds>`, `wait for <selector>`; at most
+  `maxScreenshots`;
+- at most `maxArticlesPerWeek` articles a week, within `maxPagesPerWeek`.
+
+`changes shoot <slug>` takes the screenshots from `appUrl` + each path, only where the
+app's checkout holds the screenshot's commit, with a Chrome, Chromium, Edge or Brave on
+the machine (`DISCOVERY_HARNESS_BROWSER` names another), headless, in an empty profile
+made for the run and removed after it, at `screenshotSize`. They wait in
+`<state>/screenshots/<slug>/` (outside git), each beside a record of its address,
+commit, the app's HEAD then, the day and the browser. `brief-check --page` and
+`changes draft-branch` refuse a page that shows an image that is none of its
+screenshots; `changes draft-branch <slug> --draft <file>` puts the brief, the draft and
+the screenshots (`discovery/drafts/<slug>/<name>.png`) on
+`discovery/change-<slug>-<date>`.
+
+## The changelog entries
+
+A changelog entry (part 6) says what changed in one release of the app, in the words a
+buyer reads, each line resting on the release's real commits. It is kept at
+`discovery/changelog/<release>.md`, written by `discovery-harness changes write` alone,
+and goes on a branch, `discovery/change-<release>-<date>`, for whoever builds the site
+to show it:
+
+```markdown
+# Wordbill v1.4.0
+
+Changelog entry for Wordbill's app, written 2026-12-17. Language: en.
+
+- Release: v1.4.0
+- Released: 2026-12-14
+- Commits: v1.3.0..v1.4.0
+
+## What changed
+
+- Jobs due within 24 hours take a rush fee of 25%. [change: 5d6e7f8, 2026-12-10]
+```
+
+A **release** is a version tag the app's HEAD holds (`v1.4.0`, `1.4`, `2026.12.1`),
+from the tag before it; with no version tags, an ended ISO week of commits (`2026-W50`).
+The first time, it is the newest tag alone, or with no tags the last
+`changeStartWeeks` weeks as one entry: nothing older is written about. After that,
+every release since the newest entry. `discovery-harness changes` lists each with its
+commits under `appRoot`: the message, the date, each file's part (`code`, `test`,
+`deps`, `ci`, `docs`, `tooling`), whether it is `internal` (no code changed, or its
+message says it is a chore, a refactor, a test or a dependency bump), the words it adds
+that a user may read, and its diff, trimmed. The run judges which changes a buyer could
+see or use, and the owner confirms them.
+
+The rules `changes write` holds an entry to (`lib/change.mjs`):
+
+- one entry a release, with at least one change and at most `maxChangesPerEntry`;
+- every change names commits of the release, none of them internal;
+- a number in a change is in its commits, in the release's name, or in the section of
+  the product record it also rests on (`[fact: …]`);
+- no rating, no quote, no ranking word („best", „the only").
+
 ## The competitor records
 
 What the plugin knows of each watched competitor (part 4), one file each at
@@ -573,6 +689,11 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
 - `<week>/tuned.json` — whether each tuning brief's change is live: `checkedAt` and
   `tunings` (`slug`, `route`, `kind`, `live`, `detail`). Written by `tune check`; the
   report finds the first week each fix was live from them.
+- `<week>/changes.json` — the app's releases with no changelog entry yet (part 6):
+  `takenAt`, `tagged`, `releases` (each `name`, `tag`, `from`, `to`, `since`, `until`,
+  `date`, `more`, and its `commits`: `sha`, `short`, `date`, `subject`, `internal`,
+  `strings`, `files`), and the run's `picks` (`release`, `notable`, `article`). Written
+  by `changes`, its picks by `changes save`; the report reads it.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -659,6 +780,22 @@ In `lib/defaults.mjs`, the same for every project:
 - `tuneNoiseClicks` — a change of fewer than 10 clicks between the weeks before a fix and
   after is noise.
 - **The tuning kinds** (`TUNING_KINDS` in the same file): above, „The tuning briefs".
+- `changelogPath` — where the changelog entries go: `discovery/changelog/<release>.md`.
+- `maxArticlesPerWeek` — `brief write` refuses a second article about an app change in
+  one ISO week; it counts within `maxPagesPerWeek`.
+- `maxChangesPerEntry` — a changelog entry holds 8 changes at most.
+- `changeStartWeeks` — with no version tags and no entry yet, the first entry covers
+  the last 4 ended weeks.
+- `changeMaxCommits` — `changes` lists the newest 60 commits of a release, and how many
+  more there are.
+- `changeDiffChars` — it shows 4,000 characters of a commit's diff at most.
+- `screenshotsPath` — where screenshots wait for their branch, under the state folder,
+  outside git: `screenshots/<slug>/`.
+- `maxScreenshots` — an article shows 6 screenshots at most.
+- `screenshotSize` — a screenshot is taken in a window of 1280 by 800 CSS pixels, at
+  twice the density.
+- `browserTimeoutSeconds` — the browser may take 30 seconds to start, and a page as
+  long to load or to show an element a step waits for.
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
@@ -689,7 +826,7 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
-  `competitors`, `tune`, `report`.
+  `competitors`, `tune`, `changes`, `report`.
 
 ## What a project may rely on
 
@@ -703,13 +840,14 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `competitors`, `tune`, `report`.
+  `places`, `mention`, `competitors`, `tune`, `changes`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
   (above, „The product record"), a page brief's (above, „The page briefs", comparison
-  pages included), a mention draft's (above, „The mention drafts"), a competitor
-  record's (above, „The competitor records") and a tuning brief's (above, „The tuning
-  briefs").
+  pages and articles about an app change included), a mention draft's (above, „The
+  mention drafts"), a competitor record's (above, „The competitor records"), a tuning
+  brief's (above, „The tuning briefs") and a changelog entry's (above, „The changelog
+  entries").
 - **The history's files** and the fields named above (above, „The history").

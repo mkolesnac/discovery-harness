@@ -139,6 +139,26 @@ export const DEFAULTS = {
   maxLinksPerBrief: 5,
   /** A change of fewer clicks than this between the weeks before and after a fix is noise. */
   tuneNoiseClicks: 10,
+  /** Where the changelog entries go, relative to the project root (part 6; tracked). */
+  changelogPath: 'discovery/changelog',
+  /** Articles about an app change written in one ISO week at most, counted within `maxPagesPerWeek`. */
+  maxArticlesPerWeek: 1,
+  /** Changes one changelog entry holds at most: those a buyer notices most. */
+  maxChangesPerEntry: 8,
+  /** With no version tags and no entry yet, the first entry covers this many ended weeks of commits; nothing older is written about. */
+  changeStartWeeks: 4,
+  /** Commits `changes` lists of one release at most, the newest. */
+  changeMaxCommits: 60,
+  /** Characters of one commit's diff `changes` shows at most. */
+  changeDiffChars: 4000,
+  /** Where screenshots wait before they go on a branch, under the state folder (never in git). */
+  screenshotsPath: 'screenshots',
+  /** Screenshots one article shows at most. */
+  maxScreenshots: 6,
+  /** The window a screenshot is taken in, in CSS pixels, and at what density. */
+  screenshotSize: { width: 1280, height: 800, scale: 2 },
+  /** Seconds the browser may take to start, and a page to load or show an element. */
+  browserTimeoutSeconds: 30,
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

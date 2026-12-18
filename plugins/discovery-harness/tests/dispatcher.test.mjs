@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { route, toolHeader } from '../lib/cli.mjs';
+import { findAppRoots } from '../lib/app.mjs';
 import { decide, findSiteRoots, htmlLang, parseSets, sourceLanguage } from '../lib/setup.mjs';
 import { TOOLS } from '../lib/tools.mjs';
 import { PLUGIN_ROOT, cleanup, git, makeProject, run, tempDir } from './helpers.mjs';
@@ -142,6 +143,22 @@ describe('setup', () => {
     expect(htmlLang('<html class="x" lang="cs-CZ">')).toBe('cs');
   });
 
+  test("the app's source is found outside the site's folder, and its demo address is never production", () => {
+    const { dir } = makeProject();
+    expect(findAppRoots(dir, 'site')).toEqual(['app']);
+    writeFileSync(join(dir, 'site', 'package.json'), '{}\n');
+    expect(findAppRoots(dir, 'site')).toEqual(['app']);
+    writeFileSync(join(dir, 'package.json'), '{}\n');
+    expect(findAppRoots(dir, 'site')).toEqual(['.']);
+    const base = { current: null, recordText: '# What Wordbill does\n', detectedLanguage: 'en', properties: null, keys: {}, sets: {} };
+    expect(decide({ ...base, appRoots: ['api', 'web'] }).ask.find((a) => a.key === 'appRoot').options).toEqual(['api', 'web']);
+    const prod = decide({ ...base, sets: { domains: ['wordbill.example'], appUrl: 'https://app.wordbill.example' } });
+    expect(prod.ask.find((a) => a.key === 'appUrl').why).toMatch(/never from production/);
+    expect(decide({ ...base, sets: { domains: ['wordbill.example'], appUrl: 'https://staging.wordbill.example' } }).ask.find((a) => a.key === 'appUrl')).toBeUndefined();
+    expect(decide({ ...base, sets: { appUrl: 'http://localhost:5173' } }).settings).toMatchObject({ appUrl: 'http://localhost:5173', appRoot: null });
+    expect(parseSets(['appUrl=http://localhost:5173/', 'appRoot=../app'])).toEqual({ appUrl: 'http://localhost:5173', appRoot: '../app' });
+  });
+
   test('a first setup in the fixture writes the settings from what it reads', () => {
     const { dir, env } = makeProject({ settings: false });
     delete env.PERPLEXITY_API_KEY;
@@ -153,6 +170,8 @@ describe('setup', () => {
       productRecord: 'discovery/product.md',
       siteRoot: 'site',
       siteUrl: 'https://wordbill.example',
+      appRoot: 'app',
+      appUrl: null,
       searchConsole: { property: 'sc-domain:wordbill.example' },
       product: { name: 'Wordbill', aliases: [], domains: ['wordbill.example'] },
       language: 'en',

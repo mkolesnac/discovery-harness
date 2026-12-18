@@ -8,7 +8,9 @@
  *   discovery-harness setup --yes [--set <key>=<value>]…
  *       writes the file; fails, naming them, while anything is unsettled
  *
- * The keys `--set` takes: siteRoot (the folder holding the site's source, empty for
+ * The keys `--set` takes: appRoot (the folder holding the app's own source, empty for
+ * none), appUrl (where a demo copy of the app runs for screenshots, never production;
+ * empty for none), siteRoot (the folder holding the site's source, empty for
  * none), property (the Search Console property; empty for none yet), siteUrl (empty while
  * the site has no public address), aliases and domains (comma-separated), language
  * (ISO 639-1), market (a country code, empty for none), competitors (`Name=domain` items,
@@ -29,6 +31,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { join, relative, resolve } from 'node:path';
 
 import { client, propertyUrl } from './apis/searchConsole.mjs';
+import { appUrlProblem, findAppRoots } from './app.mjs';
 import { checkSettingsValue, keysSet, loadSchema, readSettings } from './config.mjs';
 import { ASSISTANTS, DEFAULTS } from './defaults.mjs';
 import { HarnessError, UsageError } from './errors.mjs';
@@ -38,7 +41,7 @@ import { excludeStateDir, projectContext } from './projectRoot.mjs';
 import { buyersIn, productName } from './records.mjs';
 import { parseFlags } from './tool.mjs';
 
-const SET_KEYS = ['siteRoot', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
+const SET_KEYS = ['siteRoot', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
 
 /** `--set` values parsed into setting values. */
 export function parseSets(list = []) {
@@ -58,7 +61,7 @@ export function parseSets(list = []) {
             return { name, domain: domain ? domain.toLowerCase().replace(/^www\./, '') : null };
           })
         : [];
-    } else if (key === 'siteUrl') out.siteUrl = value.replace(/\/+$/, '');
+    } else if (key === 'siteUrl' || key === 'appUrl') out[key] = value.replace(/\/+$/, '');
     else if (key === 'language') out.language = value.toLowerCase();
     else out[key] = value;
   }
@@ -85,7 +88,7 @@ const domainOfUrl = (url) => {
  * the arguments carry what the reads returned. A site with no public address yet, or not
  * in Search Console yet, is settled as null: the AI check runs without it.
  */
-export function decide({ current, recordText, siteRoots = [], detectedLanguage = null, properties, keys, sets }) {
+export function decide({ current, recordText, siteRoots = [], appRoots = [], detectedLanguage = null, properties, keys, sets }) {
   const ask = [];
   const has = (k) => Object.prototype.hasOwnProperty.call(sets, k);
   const productRecord = current?.productRecord ?? DEFAULTS.productPath;
@@ -122,6 +125,16 @@ export function decide({ current, recordText, siteRoots = [], detectedLanguage =
     else if (markets.length > 1) ask.push({ key: 'market', why: 'the product record names buyers in several markets; which country do the buyers asked about live in?', options: markets.map(countryOf) });
   }
 
+  // Part 6: the app's source, found by its build files outside the site's folder, and where a demo copy of it runs.
+  let appRoot = has('appRoot') ? sets.appRoot || null : current && 'appRoot' in current ? current.appRoot : null;
+  if (!has('appRoot') && !(current && 'appRoot' in current)) {
+    if (appRoots.length === 1) appRoot = appRoots[0];
+    else if (appRoots.length > 1) ask.push({ key: 'appRoot', why: "several folders hold an app's source; which one is the product's app?", options: appRoots });
+  }
+  const appUrl = has('appUrl') ? sets.appUrl || null : current?.appUrl ?? null;
+  const urlProblem = appUrl ? appUrlProblem(appUrl, domains) : null;
+  if (urlProblem) ask.push({ key: 'appUrl', why: urlProblem, options: [] });
+
   const assistants = sets.assistants ?? Object.keys(ASSISTANTS).filter((a) => keys[a]);
   return {
     settings: {
@@ -129,6 +142,8 @@ export function decide({ current, recordText, siteRoots = [], detectedLanguage =
       productRecord,
       siteRoot,
       siteUrl,
+      appRoot,
+      appUrl,
       searchConsole: { property },
       product: { name, aliases: sets.aliases ?? current?.product?.aliases ?? [], domains },
       language,
@@ -225,6 +240,7 @@ export async function runSetup(args, io) {
   const recordText = existsSync(recordPath) ? readFileSync(recordPath, 'utf8') : '';
   const siteRoots = findSiteRoots(ctx.projectRoot);
   const root = sets.siteRoot ?? current?.siteRoot ?? (siteRoots.length === 1 ? siteRoots[0] : null);
+  const appRoots = findAppRoots(ctx.projectRoot, root);
   let detectedLanguage = root ? sourceLanguage(resolve(ctx.projectRoot, root)) : null;
 
   let properties = null;
@@ -248,8 +264,8 @@ export async function runSetup(args, io) {
     }
   }
 
-  const { settings, ask } = decide({ current, recordText, siteRoots, detectedLanguage, properties, keys: keysSet(io.env), sets });
-  const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, properties: properties?.map((p) => p.property) ?? null };
+  const { settings, ask } = decide({ current, recordText, siteRoots, appRoots, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
 
   if (flags['dry-run']) {
     if (flags.json) io.out(JSON.stringify(report, null, 2));

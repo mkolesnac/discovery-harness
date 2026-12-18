@@ -13,7 +13,11 @@
  *       and on the competitor's record, and a week takes `maxComparisonsPerWeek` of them.
  *       With --refresh, replaces the brief at that route, keeping the date it was first
  *       written: a refresh is no new page, and no cap counts it (part 4 refreshes a
- *       comparison whose lines changed, part 5 a page whose facts or sources did)
+ *       comparison whose lines changed, part 5 a page whose facts or sources did). An
+ *       article about an app change (part 6) adds "change": {"release", "claims":
+ *       [{"text", "change": {"commit", "date"}}], "screenshots": [{"name", "shows",
+ *       "path", "commit", "steps"}]}: each claim rests on a commit of the app, and a week
+ *       takes `maxArticlesPerWeek` of them; `changes draft-branch` puts it on a branch
  *   discovery-harness brief list [--json]
  *       every brief, with its question, route, date and whether its page is live (the
  *       newest index status lists its address); a comparison's also whether it needs a
@@ -45,6 +49,7 @@ import { weekOf } from '../../lib/weeks.mjs';
 import { checkComparison } from '../../lib/comparison.mjs';
 import { comparisonState, competitorSlug } from '../../lib/competitor.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { commitsNamed } from '../changes/changesStore.mjs';
 import { briefsDir, commitToNewBranch, comparisonContext, factSectionsOf, listBriefs, liveUrl, writtenIn } from './briefStore.mjs';
 
 const readStdin = async () => {
@@ -89,6 +94,14 @@ async function main() {
       product: cfg.product.name,
       writtenThisWeek: flags.refresh ? 0 : writtenIn(briefs, week),
       maxPerWeek: DEFAULTS.maxPagesPerWeek,
+      ...(b.change
+        ? {
+            commits: commitsNamed(cfg, [...(b.change.claims || []).map((c) => c.change?.commit), ...(b.change.screenshots || []).map((x) => x.commit)].filter(Boolean)),
+            articlesThisWeek: flags.refresh ? 0 : briefs.filter((x) => x.change && weekOf(x.written) === week).length,
+            maxArticles: DEFAULTS.maxArticlesPerWeek,
+            maxScreenshots: DEFAULTS.maxScreenshots,
+          }
+        : {}),
     });
     errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsThisWeek: flags.refresh ? 0 : briefs.filter((x) => x.compare && weekOf(x.written) === week).length })));
     if (errors.length) throw new HarnessError('the brief was not written:', { details: errors });

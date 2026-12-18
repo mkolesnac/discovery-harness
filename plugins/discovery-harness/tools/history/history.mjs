@@ -40,6 +40,7 @@ async function main() {
     hasReport: existsSync(join(cfg.historyDir, weekOf(today), 'report.md')),
     searchConnected: cfg.searchConnected,
     hasCompetitorRecords: listRecords(cfg.projectRoot).length > 0,
+    hasApp: !!cfg.appRoot,
   });
   if (flags.json) {
     console.log(JSON.stringify(status, null, 2));
@@ -56,6 +57,7 @@ async function main() {
       `places worth a mention: ${yes(status.placesDue)}`,
       `pages worth a fix: ${yes(status.tuningDue)}`,
       `competitors' pages: ${status.competitorsDue ? 'due' : 'done, or no record yet'}`,
+      `app changes: ${status.changesDue ? 'due' : cfg.appRoot ? 'done' : 'no app source set'}`,
       `report: ${yes(status.reportDue)}`,
       `baseline: ${status.baseline ? status.baseline.week : 'not taken yet'}`,
       ...(status.missedAiWeeks.length ? [`weeks with no AI check: ${status.missedAiWeeks.join(', ')}`] : []),

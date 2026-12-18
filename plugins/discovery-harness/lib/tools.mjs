@@ -98,6 +98,12 @@ export const TOOLS = [
     summary: 'fixes to the pages already on the site (titles seen but not clicked, links between pages, stale pages refreshed or retired): the evidence, the week\'s picks, checked tuning briefs on a branch, and whether each fix is live',
   },
   {
+    name: 'changes',
+    run: 'node',
+    path: 'tools/changes/changes.mjs',
+    summary: "the app's releases with no changelog entry yet, from its real commits; save the week's picks; write a checked entry; take screenshots of the running app for an article; put an entry or an article on a branch",
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

@@ -46,6 +46,22 @@
       ],
       "pattern": "^https?://[^/\\s]+/?$"
     },
+    "appRoot": {
+      "description": "The folder that holds the app's own source (the product, as against its site), relative to the project root; '.' where the app and the site share one repository, a folder beside it (../app) where it has its own; null for none. Its commits are what the changelog and the articles about app changes are written from.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "appUrl": {
+      "description": "Where a copy of the app with demo data runs for screenshots, with its scheme: on this machine (http://localhost:5173) or a staging address; never the production app. null for none.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^https?://[^/\\s]+/?$"
+    },
     "searchConsole": {
       "type": "object",
       "additionalProperties": false,
