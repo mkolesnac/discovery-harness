@@ -28,6 +28,7 @@ anything.
   "productRecord": "discovery/product.md",
   "siteRoot": "site",
   "siteUrl": "https://wordbill.example",
+  "articlesRoute": "/blog",
   "appRoot": "app",
   "appUrl": "http://localhost:5173",
   "searchConsole": { "property": "sc-domain:wordbill.example" },
@@ -83,6 +84,18 @@ none. **Setup:** from the Search Console property (`sc-domain:wordbill.example` 
 site is live (`--set siteUrl=…`). **Read by:** `index-status` (robots.txt and the
 sitemaps), and the scoring of AI answers through `product.domains`. **When null:** no
 search data and no index status are taken; the AI check and the report run as ever.
+
+### `articlesRoute`
+
+The site's one folder for articles and guides, as a path: `/blog`, `/guides`, or `/`
+for the top level. Every new page the plugin briefs, comparison pages and articles about
+an app change included, goes directly in it, one level deep (`/blog/<slug>`), so the
+site stays flat. **Setup:** the folder of that kind (blog, articles, guides, resources,
+learn, posts, insights, help, knowledge) that holds most of the site's pages, read from
+`siteRoot` or the live sitemap; `/blog` where none does, with a note; or given with
+`--set articlesRoute=…`. **Read by:** `brief write` and `gaps save` (a new page's route).
+**When missing** (a settings file written before version 2): `brief write` and
+`gaps save` refuse a new page until setup writes the file again.
 
 ### `appRoot`
 
@@ -237,16 +250,23 @@ at `discovery/briefs/<slug>.md`, written by `discovery-harness brief write` alon
 Brief for a new page of Wordbill's site, written 2026-12-17. Language: en.
 
 - Question: q02
+- Also answers: q05
 - Buyer: The freelance translator
 - Route: /blog/per-word-minimum-fee
 
 ## Searches it should win
 - how to invoice a translation agency — 137 a week, Google shows https://wordbill.example/ at 11.2
+## What answers it now
+- https://translatorsforum.example/t/minimum-fees read 2026-12-17. It lacks: a worked job where the words come to less than the minimum.
 ## What the answer says
 1. Multiply the source word count by the client's per-word rate. [fact: In one paragraph]
 2. Agencies expect the word count on the invoice. [source: https://translatorsforum.example/t/minimum-fees, read 2026-12-17]
+## What a reader gets here and not there
+- A worked job: the words times the rate come to less than the minimum fee, so the invoice bills the minimum and still shows the count. [fact: What it does]
 ## What only Wordbill can say
 - Wordbill applies each client's per-word rate and minimum fee. [fact: What it does]
+## Why not a page the site has
+- /blog/invoice-per-word: it explains per-word rates for any job; a worked minimum-fee case would bury its own answer.
 ## What the page must not say
 - It does not translate anything. [fact: What the product never does]
 ## Links
@@ -257,6 +277,12 @@ Brief for a new page of Wordbill's site, written 2026-12-17. Language: en.
 - Description: …
 ```
 
+`brief write` takes it as JSON: `"question"`, `"questionId"`, `"alsoAnswers"` (other
+questions of the set the page answers), `"buyer"`, `"route"`, `"searches"`, `"ranksNow"`
+(`[{"url", "read", "lacks"}]`), `"claims"`, `"adds"` (claims), `"unique"`,
+`"considered"` (`[{"route", "why"}]`), `"mustNot"`, `"links"`, `"title"`,
+`"description"`, and for a comparison `"compare"`, for an article `"change"`.
+
 The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
 
 - every claim rests on a section of the product record (`[fact: …]`, a heading or the
@@ -266,11 +292,36 @@ The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
   and hold its claims' numbers;
 - "What only <product> can say" holds at least one claim, resting on a fact: without
   it there is no page;
-- at most `maxPagesPerWeek` briefs a week.
+- **substance**: the page says `briefMinClaims` things at least (its claims, with a
+  comparison's rows and an article's changes), `briefMinSourced` of its claims rest on
+  outside sources, so it says more about the reader's problem than about the product;
+  „What answers it now" names each page the assistants cite and Google shows for the
+  question, read that day, and what it lacks; „What a reader gets here and not there"
+  holds at least one claim (a worked example, a calculation from the product's rules, a
+  rule with its source);
+- the questions it answers are of the set.
+
+`brief write` holds a new page, every brief but a refresh, to more:
+
+- **a flat site**: its route is directly in `articlesRoute` (`/blog/<slug>`), one level,
+  nothing deeper;
+- **the site's own pages first**: its route is no page the site has (that page takes an
+  update, „The tuning briefs"), and „Why not a page the site has" names the pages
+  closest to the question and why none can hold the answer, each a page this week's
+  `gaps` (or `tune`) read; a site with its homepage alone names none;
+- **earn the next page**: no page added from a brief has moved nothing (below, `refresh`
+  and `retire` in „The tuning briefs") without being refreshed, tuned or retired in the
+  last `pageQuietWeeks` weeks;
+- **a ceiling, never a target**: at most `maxNewPages` new briefs over the last
+  `newPagesWeeks` ISO weeks, comparisons and articles included. A refresh is no new page.
 
 `brief-check --page` holds a page's text to its brief: every number, rating and quote on
-the page is in one of the brief's claims. A page goes live when an index take lists
-`siteUrl` + `Route`; the report then tracks it under "Pages added".
+the page is in one of the brief's claims, and the page says what only the product can
+say and what it adds (at least half of each such line's words of five letters or more).
+A page goes live when an index take lists `siteUrl` + `Route`; the report then tracks it
+under "Pages added". Briefs written before version 2 have no „What answers it now",
+„What a reader gets here and not there" or „Why not a page the site has"; a refresh
+writes them in.
 
 ### Comparison pages
 
@@ -321,8 +372,8 @@ page brief's own:
   ranks the product above others („best", „cheapest", „the only"): only a sourced line
   may;
 - at least one row has the competitor ahead, unless `noRowAhead` says why none does;
-- at most `maxComparisonsPerWeek` comparison briefs a week, counted within
-  `maxPagesPerWeek`.
+- at most `maxComparisons` comparison briefs over `newPagesWeeks` weeks, counted within
+  `maxNewPages`; its route is in `articlesRoute` like any new page's.
 
 `brief-check --page` adds for a comparison page: the page states the date each of the
 competitor's lines was read (2026-12-17, 17 December 2026, December 17, 2026, 17. 12.
@@ -343,8 +394,10 @@ date it was first written (`written …, refreshed …`), and no cap counts it;
 
 A tuning brief (part 5) is one fix to a page already on the site: a new title and
 description for a page Google shows but people rarely click, links between pages, a
-quiet page retired with a redirect, or a page written from a brief refreshed where its
-facts, sources or question no longer hold. The plugin never makes the fix: the brief
+quiet page retired with a redirect, a page written from a brief refreshed where its
+facts, sources or question no longer hold, or an update to what any page says, where
+the product outgrew its words or an answer belongs on it rather than on a new page. The
+plugin never makes the fix: the brief
 goes on a branch, `discovery/tune-<slug>`, and whoever builds the site makes the change
 once the owner merges it. It is kept at `discovery/tuning/<page>-<date>.md`, written by
 `discovery-harness tune write` alone:
@@ -384,7 +437,22 @@ A `links` brief holds „Links to add" (`- On /blog/invoice-per-word, link "mini
 for small jobs" to /blog/minimum-fees. Why: …`) in place of „Now" to „What the words rest
 on"; a `retire` brief „Redirect" (`- To: /`, `- Why: …` and how: a permanent redirect,
 the page out of the sitemap and the site's own links); a `refresh` brief „Refresh"
-(`- Brief: <the page brief's slug>`).
+(`- Brief: <the page brief's slug>`); an `update` brief „Edits", each quoting the page's
+words as it read that day:
+
+```markdown
+## Edits
+
+1. Replace "Wordbill counts the source words and attaches the count." with: Wordbill counts the source words of .docx, .xliff and .txt files and attaches the count. [fact: What it does]
+   Why: The page names no format, and buyers ask which files count.
+2. After "Every invoice with its word count", add: Agencies expect the word count on the invoice. [source: https://translatorsforum.example/t/minimum-fees, read 2026-12-17]
+   Why: It says why the count is there.
+```
+
+An update has no signal of its own: the run reads a page (WebFetch) against the
+product record and the app's recent changes (`tune` lists the changelog entries of the
+last `pageQuietWeeks` weeks as `changes`), and against the week's candidates that
+`"extend"` it. Its slug is `<page>-update-<date>`, so it may go beside another fix.
 
 `discovery-harness tune` gathers the week's evidence and gives each page its signals,
 each in plain words with the numbers it measured:
@@ -416,6 +484,9 @@ The JSON `tune write` takes, by kind:
   "links": [{ "from": "/blog/invoice-per-word", "text": "minimum fees for small jobs", "to": "/blog/minimum-fees", "why": "…" }] }
 { "route": "/about", "kind": "retire", "redirect": { "to": "/", "why": "…" } }
 { "route": "/blog/minimum-fees", "kind": "refresh", "brief": "minimum-fees" }
+{ "route": "/features/word-counts", "kind": "update",
+  "edits": [{ "now": "…the page's words…", "to": "…", "why": "…", "fact": "What it does" },
+            { "after": "…the page's words…", "to": "…", "why": "…", "change": { "commit": "5d6e7f8", "date": "2026-12-10" } }] }
 ```
 
 The rules it holds every tuning brief to (`lib/tuning.mjs`):
@@ -424,7 +495,8 @@ The rules it holds every tuning brief to (`lib/tuning.mjs`):
   searches are the week's evidence, copied, and hold no number the history does not;
   a `links` pick may rest on the run's judgment alone, and its links then say why;
 - at most `maxTuningPerWeek` tuning briefs a week, of every kind, and a page is tuned
-  once in `tuneRepeatWeeks` weeks, so a change can be judged before the next;
+  once in `tuneRepeatWeeks` weeks, so a change can be judged before the next; an update
+  keeps a page true and does not wait. The cap is a ceiling, never a target;
 - a title is at most `titleMaxChars` characters and a description `descriptionMaxChars`;
   the title holds each word of four letters or more of the search the page shows for
   most (or a word that starts as it does); every number in either is in a claim, and
@@ -437,10 +509,16 @@ The rules it holds every tuning brief to (`lib/tuning.mjs`):
   never the homepage;
 - a refresh names the page's own brief, which `brief write --refresh` writes again from
   the product record as it stands before `tune draft-branch` puts both, with the page's
-  new text, on the branch.
+  new text, on the branch;
+- an update holds 1 to `maxEditsPerUpdate` edits, each replacing words of the page
+  (`"now"`) or adding after them (`"after"`), words `tune write` finds on the page as
+  served (or in its source file before launch) that day; each edit's new words rest on
+  a fact, a commit of the app or a dated source, as a page brief's claims do, say why,
+  and use no ranking word unless sourced.
 
 `tune check` reads the site weekly for each tuning brief: the new title served, the
-links in place, the redirect answering 301 or 308 to its page, a refresh's branch merged.
+links in place, the redirect answering 301 or 308 to its page, a refresh's branch merged,
+an update's new words on the page.
 The first week a fix is seen live, the report sets its page's numbers in the
 `tuneWeeks` weeks before against the `tuneWeeks` weeks from then on: "too early" until
 those weeks are final, "noise" for a change of fewer than `tuneNoiseClicks` clicks. A
@@ -477,7 +555,11 @@ brief's:
   at a commit a claim rests on, with at most these steps: `click <selector>`,
   `type <selector> = <text>`, `wait <milliseconds>`, `wait for <selector>`; at most
   `maxScreenshots`;
-- at most `maxArticlesPerWeek` articles a week, within `maxPagesPerWeek`.
+- it answers a buyer question of the set (`questionId`): a change that answers none goes
+  in the changelog alone; and it shows the change at work in at least one screenshot;
+- it is held to every rule of a new page above, substance included: a change alone is
+  no page;
+- at most `maxArticles` articles over `newPagesWeeks` weeks, within `maxNewPages`.
 
 `changes shoot <slug>` takes the screenshots from `appUrl` + each path, only where the
 app's checkout holds the screenshot's commit, with a Chrome, Chromium, Edge or Brave on
@@ -668,9 +750,14 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   products the answer names), `competitorsNamed`, `citedDomains`, or `error`; with the
   question set's version, the names and competitors scored with, and the assistants
   left out for want of a key. Written by `ai-check`, again by `rescore`.
-- `<week>/candidates.json` — the pages worth adding a run suggested that week: each
-  candidate's `questionId`, `question`, `route`, `evidence` and `unique`. Written by
-  `gaps save`; the report lists them.
+- `<week>/gaps.json` — the site's pages as `gaps` read them that week (`route`, `title`,
+  `h1`), and the pages added that moved nothing (`held`). Written by `gaps`; `brief
+  write` checks a new page's route and the pages it considered against it.
+- `<week>/candidates.json` — the pages worth adding a run suggested that week, an empty
+  list where none passed the bar: each candidate's `questionId`, `alsoAnswers`,
+  `question`, `evidence`, `unique`, and `extend` (a page the site has) or `route` and
+  `searches` (a new page). Written by `gaps save`; the report lists them, or says that
+  nothing passed the bar.
 - `<week>/places.json` — the places worth a mention a run picked that week: each
   pick's `url`, `key`, `kind` and `evidence`. Written by `places save`; the report lists
   them.
@@ -681,6 +768,7 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   numbers or `why`, and `pageChanged`). Written by `competitors check`; the report and
   `brief list` read the newest.
 - `<week>/tuning.json` — the pages worth a fix that week (part 5): `searchWeeks`, `cap`,
+  `changes` (the changelog entries of the last `pageQuietWeeks` weeks),
   `pages` (each page's `route`, `title`, `description`, `links`, `linkedFrom`,
   `numbers`, `searches`, `brief`, `tuned` and `signals`, each `{ kind, why }`),
   `comparisons` that need a refresh, and the run's `picks` (`route`, `kind`, `why`,
@@ -692,8 +780,8 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
 - `<week>/changes.json` — the app's releases with no changelog entry yet (part 6):
   `takenAt`, `tagged`, `releases` (each `name`, `tag`, `from`, `to`, `since`, `until`,
   `date`, `more`, and its `commits`: `sha`, `short`, `date`, `subject`, `internal`,
-  `strings`, `files`), and the run's `picks` (`release`, `notable`, `article`). Written
-  by `changes`, its picks by `changes save`; the report reads it.
+  `strings`, `files`), and the run's `picks` (`release`, `notable`, `article`,
+  `question`). Written by `changes`, its picks by `changes save`; the report reads it.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -723,7 +811,14 @@ In `lib/defaults.mjs`, the same for every project:
 - `briefsPath` — where the page briefs go: `discovery/briefs/<slug>.md`.
 - `draftsPath` — where a page's draft text goes on its branch:
   `discovery/drafts/<slug>.md`.
-- `maxPagesPerWeek` — `brief write` refuses a third brief in one ISO week: 2.
+- `maxNewPages`, `newPagesWeeks` — `brief write` refuses a third new page over 4 ISO
+  weeks (this one and the three before), comparisons and articles included. A ceiling,
+  never a target.
+- `briefMinClaims`, `briefMinSourced` — a page says 5 things at least, and 2 of its
+  claims rest on outside sources.
+- `candidateMinAssistants`, `candidateMinImpressions` — `gaps save` takes a new page
+  only where 2 assistants or more answer its question without naming the product, or
+  its searches were shown 50 times or more in the newest search week.
 - `mentionsPath` — where the mention drafts go, under the state folder, outside git:
   `mentions`.
 - `maxMentionsPerWeek` — `mention write` refuses a fourth draft in one ISO week, and
@@ -737,7 +832,8 @@ In `lib/defaults.mjs`, the same for every project:
   (`thread`), directories and review sites (`listing`), and the sites that get no draft
   (`never`: encyclopedias, whose conflict-of-interest rules forbid it, and video and
   social sites). A site not listed is `unknown` until the run reads it.
-- `pageCandidates` — the report suggests at most 3 pages worth adding a week.
+- `pageCandidates` — the report suggests at most 3 pages worth adding a week, and none
+  where none passes the bar.
 - `pageQuietWeeks` — a page live 8 weeks whose searches showed nothing, and that no
   assistant names the product for or cites, is flagged in the report.
 - `questionCount` — a set holds 5 to 40 questions.
@@ -756,8 +852,8 @@ In `lib/defaults.mjs`, the same for every project:
 - `maxCompetitorRecords` — `competitors write` refuses a record for a fourth competitor.
 - `competitorLineMaxDays` — a comparison may rest on a competitor line read at most 90
   days before; older, the page needs a refresh.
-- `maxComparisonsPerWeek` — `brief write` refuses a second comparison brief in one ISO
-  week; it counts within `maxPagesPerWeek`.
+- `maxComparisons` — `brief write` refuses a second comparison brief over
+  `newPagesWeeks` weeks; it counts within `maxNewPages`.
 - `comparisonMinRows` — a comparison holds at least 3 rows.
 - **The competitor record's sections** (`COMPETITOR_SECTIONS` in the same file) and
   **the comparison kinds** (`COMPARISON_KINDS`): above, „The competitor records" and
@@ -777,12 +873,14 @@ In `lib/defaults.mjs`, the same for every project:
 - `titleMaxChars`, `descriptionMaxChars` — a suggested title takes at most 60
   characters, a description 160: about what Google shows.
 - `maxLinksPerBrief` — a tuning brief adds 5 links at most.
+- `maxEditsPerUpdate` — an update holds 5 edits at most; more is a page to rewrite
+  from a brief.
 - `tuneNoiseClicks` — a change of fewer than 10 clicks between the weeks before a fix and
   after is noise.
 - **The tuning kinds** (`TUNING_KINDS` in the same file): above, „The tuning briefs".
 - `changelogPath` — where the changelog entries go: `discovery/changelog/<release>.md`.
-- `maxArticlesPerWeek` — `brief write` refuses a second article about an app change in
-  one ISO week; it counts within `maxPagesPerWeek`.
+- `maxArticles` — `brief write` refuses a second article about an app change over
+  `newPagesWeeks` weeks; it counts within `maxNewPages`.
 - `maxChangesPerEntry` — a changelog entry holds 8 changes at most.
 - `changeStartWeeks` — with no version tags and no entry yet, the first entry covers
   the last 4 ended weeks.

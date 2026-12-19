@@ -23,7 +23,9 @@ Run `discovery-harness config show --json`.
 
 - Exit 3 (no settings file): the first run. Go to step 1.
 - Exit 0: a later run, unless the question set is missing (`questionsPath` does not
-  exist), in which case go to step 5 and on from there. Go to step 9 otherwise.
+  exist), in which case go to step 5 and on from there. Where the settings have no
+  `articlesRoute` (a file written before version 2), run step 4 first, which settles
+  it, and commit the file as step 8 does. Go to step 9 otherwise.
 - Any other exit: it printed what is wrong. Where the settings are invalid, go to step
   1: setup writes them again.
 
@@ -131,6 +133,10 @@ settle:
 - `appUrl`: the address given is the production app. Screenshots are never taken there,
   since its screens show customers' data: ask for the address of a copy with demo data
   (on this machine, or staging).
+
+Where its `notes` say the site has no folder for articles yet, tell the owner in the
+step's message that new pages will go under the folder it chose (`/blog`), and that they
+can name another.
 
 Then `discovery-harness setup --yes` with a `--set <key>=<value>` for each answer, and
 `--set siteUrl=<address>` where the owner gave one in step 2 and Search Console gave
@@ -274,6 +280,13 @@ Where the owner's message asked for something besides the weekly run:
   mention dropped <slug> --why <their reason, in a few words>`.
 - **Draft the mentions** a scheduled run picked: step 10c from its third item.
 - **Refresh a comparison page**: step 10d for that page.
+- **Update a page** ("the pricing page still says $10", "the formats page should
+  mention .pdf now"): step 10e, as an update, with `tune save --add` where `tune` has
+  run this week.
+- **Write more pages** ("write a page every week", "suggest more"): say plainly that the
+  ceiling (`maxNewPages` in `newPagesWeeks` weeks) and the bar hold whatever is asked,
+  because thin pages cost the site more than they bring, and offer the additions to
+  existing pages instead.
 - **Fix a page** ("write the title fix", "retire the about page", "suggest fixes"): step
   10e, from its third item for the picks they name, or from its first for new ones.
 - **Write about an app change** ("write the changelog for 1.4", "write an article about
@@ -290,59 +303,97 @@ yes. A scheduled run changes neither.
 Skip this step where `history --json` said `candidatesDue: false`, unless the owner asked
 for new suggestions.
 
+The aim is few pages, each worth reading. A ceiling is the most the site takes, never a
+target: where nothing passes the bar below, suggest nothing. That is a good week.
+
 Run `discovery-harness gaps`. It prints, as JSON, the evidence a candidate rests on:
 each question of the set with this week's AI evidence (the assistants that answered
 without naming the product, the competitors named, the sites cited instead), the
 newest search week's searches with the page Google showed for each (`onHomepage`: no
 page answers it), the site's pages with their titles and headings, the briefs already
-written, and how many briefs this week still takes.
+written, the `ceiling` (new pages over the last weeks), the `bar` a new page's evidence
+must pass, and `held`: pages added before that moved nothing. While `held` lists one, no
+new page is suggested: say so, and suggest that page's rework or retirement in step 10e.
 
-Judge each question, and each strong search without a question behind it:
+Judge each question, and each strong search without a question behind it, in this order:
 
-- **Is it answered already?** Where a page's title or heading answers it, it is no gap,
-  however weak that page's numbers: that page is part 5's to tune, not a new one.
-- **Does it matter?** The stronger the evidence, the higher it ranks: assistants that
-  answer without naming the product, impressions of the searches behind it, the
-  homepage showing for it at a low place.
-- **What only this product can say?** Find the line of the product record that answers the question as no competitor's page could. No such line: drop
-  the question.
-- **A comparison page?** `gaps` gives, per watched competitor, the questions whose
-  answers name it and not the product, the searches that hold its name, its record and
-  the comparisons written. Where a `comparison` or `alternative` question, or a search
-  with a competitor's name, is answered by naming that competitor without the product,
-  a comparison page may be the candidate: `vs` where buyers weigh the two,
-  `alternatives` where they look for something instead of it. One a week at most
-  (`cap.comparisons`), and only for a competitor whose record has lines on what the
-  buyers weigh; a competitor without a record gets one first (step 7's last paragraph)
-  when the owner chooses the page.
+1. **Is it answered already?** Where a page's title or heading answers it, it is no gap,
+   however weak that page's numbers: that page is step 10e's to tune.
+2. **Could a page the site has hold it?** Read the pages closest to the question
+   (WebFetch, or their source files before launch). Where one covers the topic and the
+   answer would be a section or a paragraph of it (a feature page that can say which
+   formats count, an article whose next question this is), the candidate is an addition
+   to that page: `"extend": <its route>`. This is the usual outcome. A new page is the
+   exception, for a question no page of the site is about.
+3. **Is the evidence strong enough for a new page?** At least `bar.assistantsNotNaming`
+   assistants answer it without naming the product, or its searches were shown
+   `bar.searchImpressions` times or more in the newest search week. Weaker: drop it.
+4. **Is there more to say than what answers it now?** Read the pages the assistants cite
+   for it and Google shows for its searches. A new page must give a reader what those do
+   not: a worked example, a calculation from the product's own rules, a rule or a
+   regulation with its source, a deep and niche case the others skip. Where they already
+   say it all, or the page would be a list of tips anyone could write, drop it.
+5. **What only this product can say?** Find the line of the product record that answers
+   the question as no competitor's page could. No such line: drop the question.
+6. **A comparison page?** `gaps` gives, per watched competitor, the questions whose
+   answers name it and not the product, the searches that hold its name, its record and
+   the comparisons written. Where a `comparison` or `alternative` question, or a search
+   with a competitor's name, is answered by naming that competitor without the product,
+   a comparison page may be the candidate: `vs` where buyers weigh the two,
+   `alternatives` where they look for something instead of it. One in the ceiling's
+   weeks at most (`ceiling.comparisons`), and only for a competitor whose record has
+   lines on what the buyers weigh; a competitor without a record gets one first (step
+   7's last paragraph) when the owner chooses the page.
 
-Save at most three, strongest first, with `discovery-harness gaps save`, a JSON list of
-`{"questionId", "question", "route", "evidence", "unique"}`, and for a comparison page
-`"competitor"` and `"comparison"` (`vs` or `alternatives`): `evidence` one line in plain
-words ("3 of 4 assistants answer without naming Wordbill; the homepage shows for 'how to
-invoice a translation agency' at 11"), `unique` the fact's line, `route` a short path
-under the site's articles or guides, in the site's language. A question asked in the
-question set keeps its id; a search without a question takes `null`.
+Where several questions share one answer, they make one candidate: `"alsoAnswers"`
+lists the others.
+
+Save the candidates that passed, at most three, strongest first, with
+`discovery-harness gaps save`, a JSON list of `{"questionId", "alsoAnswers",
+"question", "evidence", "unique"}` with either `"extend"` (the page to add to) or
+`"route"` and `"searches"` (a new page: the searches behind it, as `gaps` printed them),
+and for a comparison page `"competitor"` and `"comparison"` (`vs` or `alternatives`):
+`evidence` one line in plain words ("3 of 4 assistants answer without naming Wordbill;
+the homepage shows for 'how to invoice a translation agency' at 11"), `unique` the
+fact's line, `route` directly in the articles folder (`bar.articlesRoute` +
+`/<slug>`, one level, nothing deeper), in the site's language. A question asked in the
+question set keeps its id; a search without a question takes `null`. Where none passed,
+save `[]`: the report then says that nothing passed the bar.
 
 Where the owner typed this command themselves (a scheduled run never asks), show the
 candidates in one message and ask (AskUserQuestion, multiSelect, one option each):
-"Which pages should I write?", with "None this week" last. Step 10b writes those
-chosen, at most two a week (`brief write` refuses more). A scheduled run stops here: the
-report lists the candidates, and the owner picks the next time they type the command.
+"Which of these should I write?", with "None this week" last. Say for each whether it is
+an addition to a page (which one) or a new page. Step 10b writes those chosen; `brief
+write` refuses a new page past the ceiling. A scheduled run stops here: the report lists
+the candidates, and the owner picks the next time they type the command.
 
 ## 10b — Write a page
 
-For each page the owner chose:
+For each **addition** the owner chose: it is an update to that page (step 10e, third
+item, „an update"): run `discovery-harness tune` where it has not run this week, add the
+pick with `discovery-harness tune save --add` (`[{"route": <the page>, "kind":
+"update"}]`), and write the edits from the candidate's evidence and the product record.
+
+For each **new page** the owner chose:
 
 1. **Draft the brief** in the buyers' language, from the product record, its buyers and
    the candidate's evidence. Every claim names its basis: a section of the record, or an
    outside source you read today, with its address and
    today's date. Use an outside source only for what the record cannot say (how agencies
    pay, what a regulation requires), and read it before you cite it. No number, rating,
-   review or quote that is not in the record or a source. "What only <product> can say"
-   holds the candidate's `unique` line at least. "What the page must not say" holds the
-   record's "never does" lines that touch the question. Links: the site's pages that
-   answer the next question a reader has, and the pages that should point here.
+   review or quote that is not in the record or a source.
+   - „What answers it now" (`ranksNow`): each page the assistants cite and Google shows
+     for the question, read today, and in a line what it lacks.
+   - „What the answer says" (`claims`): at least `briefMinClaims`, of which at least
+     `briefMinSourced` rest on outside sources about the reader's problem.
+   - „What a reader gets here and not there" (`adds`): what step 10a's fourth question
+     found, as claims: the worked example, the calculation, the rule with its source.
+   - „What only <product> can say" holds the candidate's `unique` line at least.
+   - „Why not a page the site has" (`considered`): the pages of the site closest to the
+     question, read in step 10a, and in a line each why it cannot hold the answer.
+   - „What the page must not say" holds the record's "never does" lines that touch the
+     question. Links: the site's pages that answer the next question a reader has, and
+     the pages that should point here.
    For a **comparison page**, the brief also holds `"compare"` (`settings` → „Comparison
    pages"): at least three rows of what a buyer of this product weighs, each with the
    product's side from its record and the competitor's side copied from a line of the
@@ -355,9 +406,12 @@ For each page the owner chose:
 2. **Write it** with `discovery-harness brief write < <the JSON>`; it refuses a brief
    that breaks a rule, naming each problem. Then `discovery-harness brief-check <slug>
    --fetch`: every source must answer and hold its numbers. Fix and write again where
-   either fails.
+   either fails. Where it refuses for want of substance and the substance is not there,
+   do not pad the brief: drop the page, or make it an addition to the page closest to
+   it, and tell the owner why.
 3. **Draft the page's text** in Markdown, in the buyers' language, from the brief alone:
-   its claims, nothing more. It is the text of the page, not its design: no layout, no
+   its claims, nothing more, with what only the product can say and what the page adds
+   at its heart. It is the text of the page, not its design: no layout, no
    markup, no structured data. Save it outside the repository (the session's scratch
    folder), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
    It checks the text against the brief and puts the brief and the draft on the branch
@@ -382,7 +436,8 @@ new drafts. The plugin never posts: every draft is the owner's to post or drop.
    its kind from the table of well-known platforms, the assistants and questions behind
    it, its drafts, when its site takes another draft; with the week's cap and the drafts
    still waiting for the owner.
-2. **Pick** at most the cap's `max` less `writtenThisWeek`, strongest first. For each
+2. **Pick** at most the cap's `max` less `writtenThisWeek`, strongest first, and none
+   where no place is worth a mention: the cap is a ceiling, never a target. For each
    place, read the page (WebFetch) and decide what it is: a thread (forum, Q&A), a
    listing page (directory, review site, "alternatives to"), an article that lists
    tools, or none of these (a competitor's page under another name, a news story, a page
@@ -451,10 +506,17 @@ branch (`settings` → „The tuning briefs").
    `links` (no page links to it; a link its brief asked for is missing), `refresh` (a
    page brief whose facts, sources or question no longer hold, or that moved nothing),
    `retire` (moved nothing, or its question was retired). Its `comparisons` are step
-   10d's, not this step's.
-2. **Pick** at most `cap.max` less `cap.writtenThisWeek`, strongest first: a title
-   whose page is shown most, a refresh whose page says what no longer holds, then links
-   and retires. For a page with both a `refresh` and a `retire` signal: refresh where
+   10d's, not this step's; its `changes` are the changelog entries of the last weeks,
+   for the updates below.
+2. **Pick** at most `cap.max` less `cap.writtenThisWeek`, strongest first, and none
+   where no page needs a fix: a page that says what no longer holds first (an update or
+   a refresh), then a title whose page is shown most, then links and retires.
+   An `update` has no signal: read each page that describes a feature one of `changes`
+   touched, and each page this week's candidates `"extend"` (WebFetch, or the source
+   file before launch), against the product record. Where the page now says something
+   wrong or out of date (an old limit, a removed option, a format it does not name), or
+   lacks what a new feature or a buyer question adds to it, pick it as an `update`. A
+   page added from a brief whose facts changed is a `refresh` instead. For a page with both a `refresh` and a `retire` signal: refresh where
    the question still has buyers (searches the page shows for, assistants answering it
    without the product), retire where it has none or another page answers it better.
    A `links` pick may also join two pages the run judges answer one reader's next
@@ -481,10 +543,19 @@ branch (`settings` → „The tuning briefs").
    - a **refresh**: write the page brief again first (step 10b, first item, from the
      record as it now stands), with `discovery-harness brief write --refresh`, check it
      with `brief-check <slug> --fetch`, and draft the page's text again from it into the
-     session's scratch folder.
+     session's scratch folder;
+   - an **update**: read the page today (WebFetch), and for each edit quote its words
+     exactly as they read (`"now"`, to replace them, or `"after"`, to add after them),
+     give the new words in the page's own voice (`"to"`), why in plain words, and the
+     basis: a section of the record (`"fact"`), a commit of the app (`"change"`, as
+     `changes` printed it), or a source read today. At most `maxEditsPerUpdate` edits;
+     where a page needs more, it needs a rewrite from a brief, which is the owner's
+     call.
    Then `discovery-harness tune draft-branch <slug>` (for a refresh, with `--draft
    <that file>`): it puts the tuning brief, and for a refresh the page brief and its
-   new text, on `discovery/tune-<slug>`, without touching the owner's checkout.
+   new text, on `discovery/tune-<slug>`, without touching the owner's checkout. A pick
+   added after `tune save` (an addition from step 10b, an update from step 10f) is saved
+   with `tune save --add`.
 4. **Tell the owner** in one line per fix: what changes on which page and why, and the
    branch where it waits. Whoever builds the site makes the change once they merge it;
    the report then sets the page's numbers before the fix against those after.
@@ -493,8 +564,8 @@ branch (`settings` → „The tuning briefs").
 
 Skip this step where `history --json` said `changesDue: false` (done this week, or no
 app source set), unless the owner asked to write about an app change. Nothing is
-published: each changelog entry and article leaves on a branch (`settings` → „The
-changelog entries", „Articles about an app change").
+published: each changelog entry, update and article leaves on a branch (`settings` →
+„The changelog entries", „The tuning briefs", „Articles about an app change").
 
 1. Read what `discovery-harness changes` printed: each release with no entry yet, and
    its commits with their diffs. A scheduled run that has no evidence yet runs it.
@@ -504,11 +575,13 @@ changelog entries", „Articles about an app change").
    fix to something a buyer met. Read each commit's diff and the words it adds, not its
    message alone. Never a commit that changes only tests, dependencies, tooling or
    docs, or a refactor a buyer cannot tell apart; `internal: true` marks those. At most
-   `cap.maxChangesPerEntry` a release. A release with none gets no entry. Then pick at
-   most `cap.articles` less `cap.articlesThisWeek` changes for an article: one that
-   answers a question of the set, or lets the site say something only this product can
-   say, and that the screens show. Save the picks: `discovery-harness changes save`, a
-   JSON list of `{"release", "notable": [commits], "article": <commit> | null}`. A
+   `cap.maxChangesPerEntry` a release. A release with none gets no entry. An article is
+   rare: pick one (at most `cap.articlesLeft`, and usually none) only for a change that
+   answers a buyer question of the set in depth, that the screens show at work, and
+   that would pass step 10a's bar for a new page; otherwise the change is a changelog
+   line and an update to the pages that describe it. Save the picks:
+   `discovery-harness changes save`, a JSON list of `{"release", "notable": [commits],
+   "article": <commit> | null, "question": <the question id, with an article>}`. A
    scheduled run stops here: the report lists the releases, and the next run the owner
    types writes them. Where the owner typed the command, show each release's picks in
    one message, a line each in plain words, and ask (AskUserQuestion, one question a
@@ -522,11 +595,22 @@ changelog entries", „Articles about an app change").
    <the JSON>` (`{"release", "changes": [{"text", "commits", "fact"}]}`); it refuses an
    entry that breaks a rule, naming each problem. Fix and write again. Then
    `discovery-harness changes draft-branch <release slug>`.
+   - **The pages that describe what changed.** For each change of the entry, find the
+     site's pages that describe that feature (their titles and headings in the evidence
+     `discovery-harness tune` prints, then the pages themselves, read today), and where one no
+     longer says what the app does, or a new feature belongs on it, write an update
+     (step 10e, third item, „an update"; its edits rest on the commit, `"change"`).
+     Write the change into the product record first where it alters what the product
+     does (step 3a's write, with the owner's yes). Save each pick with `discovery-harness
+     tune save --add`. An update is the first answer to a change; an article is the
+     exception.
 4. **An article**, where the owner said yes:
    - Where the change alters what the product does, write it into the product record
      first (step 3a's write, from the record as it stands, with the owner's yes): the
      article's "What only …" rests on the record, never on a commit.
-   - Draft the brief as step 10b does, with `"change"`: the release, its claims (each
+   - Draft the brief as step 10b does, with every section it asks for (an article is
+     held to a new page's bar), its `questionId` the pick's question, and `"change"`:
+     the release, its claims (each
      on the commit and its date, as `changes` printed them), and the screenshots, at
      most `maxScreenshots`: for each, a file name, what it shows in a few words, the
      app's path where it shows, the commit, and the steps that bring the screen there
@@ -548,8 +632,8 @@ changelog entries", „Articles about an app change").
      a screenshot does not show said of it. Then `discovery-harness changes
      draft-branch <slug> --draft <that file>`: it puts the brief, the text and the
      screenshots on `discovery/change-<slug>-<date>`.
-5. **Tell the owner** in one line per entry and article: the release, what it says, and
-   the branch where it waits. Whoever builds the site shows the entry in the site's
+5. **Tell the owner** in one line per entry, update and article: the release, what it
+   says or what changes on which page, and the branch where it waits. Whoever builds the site shows the entry in the site's
    changelog and turns the article into a page once they merge it; the report then
    tracks the article like any page added.
 

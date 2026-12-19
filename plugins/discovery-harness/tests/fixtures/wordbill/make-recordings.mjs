@@ -118,7 +118,8 @@ write('site.json', [
 ]);
 // Each page's served HTML: what `gaps` and `tune` read of the live site. No page links
 // to /blog/minimum-fees or /about, and the per-word article does not link to the word
-// counts, so `tune` has links to suggest.
+// counts, so `tune` has links to suggest. Each page's text says what its description
+// says, so an update to a page can quote its words.
 const PAGE_HTML = {
   '/': ['Wordbill: invoicing for freelance translators', 'Bill a translation job in a minute', 'Wordbill counts the words, applies the rate and sends the invoice.'],
   '/pricing': ['Pricing | Wordbill', 'One plan, $12 a month', 'Unlimited clients and invoices.'],
@@ -140,7 +141,7 @@ write(
   Object.entries(PAGE_HTML).map(([p, [t, h, d]]) => ({
     match: { method: 'GET', url: `${SITE}${p}` },
     status: 200,
-    body: `<!doctype html><html lang="en"><head><title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}</head><body><header><a href="/">Wordbill</a></header><main><h1>${h}</h1><p>…</p>${PAGE_LINKS[p].map((l) => `<a href="${l}">more</a>`).join(' ')}</main></body></html>`,
+    body: `<!doctype html><html lang="en"><head><title>${t}</title>${d ? `<meta name="description" content="${d}">` : ''}</head><body><header><a href="/">Wordbill</a></header><main><h1>${h}</h1><p>${d ?? '…'}</p>${PAGE_LINKS[p].map((l) => `<a href="${l}">more</a>`).join(' ')}</main></body></html>`,
   })),
 );
 write(

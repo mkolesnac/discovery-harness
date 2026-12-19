@@ -167,6 +167,6 @@ describe('two weeks in the fixture', () => {
     expect(part).toContain('| Tallybook | 5 | – | – | none yet |');
     expect(part).toContain('- Ledgerly: "Plans from $9 a month." (https://ledgerly.example/pricing, read 2026-12-17): the page no longer holds 9.');
     expect(part).toContain("**Named in this week's answers, not watched:** Quillbill (quillbill.example, 1 answer).");
-    expect(part).toContain('| /compare/wordbill-vs-ledgerly | Ledgerly | not yet | need a refresh: "Plans from $9 a month.": its page no longer holds 9 |');
+    expect(part).toContain('| /blog/wordbill-vs-ledgerly | Ledgerly | not yet | need a refresh: "Plans from $9 a month.": its page no longer holds 9 |');
   });
 });

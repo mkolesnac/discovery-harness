@@ -12,7 +12,7 @@ const num = (n) => (n === null || n === undefined ? '–' : nf.format(Math.round
 const pct = (n) => `${(n * 100).toFixed(1)}%`;
 const label = (a) => ASSISTANTS[a]?.label ?? a;
 const cell = (s) => String(s).replace(/\|/g, '\\|');
-const FIX = { title: 'new title and description', links: 'links', retire: 'retire with a redirect', refresh: 'refresh' };
+const FIX = { title: 'new title and description', links: 'links', retire: 'retire with a redirect', refresh: 'refresh', update: 'update what it says' };
 
 /** A short date: 2026-12-07 → Dec 7. */
 export function shortDate(d) {
@@ -239,12 +239,23 @@ export function buildReport(data, d = DEFAULTS.report) {
     }
   }
 
-  if (data.candidates?.length) {
+  if (data.candidates) {
     L.push('## Pages worth adding', '');
-    L.push(`Questions buyers ask that the site does not answer yet, with the evidence. Tell the weekly run which to write (${DEFAULTS.maxPagesPerWeek} a week at most).`, '');
-    L.push('| Question | Why | What only the product can say |', '| --- | --- | --- |');
-    for (const c of data.candidates) L.push(`| ${cell(c.question)}${c.competitor ? ` (a comparison with ${cell(c.competitor)})` : ''} | ${cell(c.evidence)} | ${cell(c.unique)} |`);
-    L.push('');
+    const fresh = data.candidates.filter((c) => !c.extend);
+    const grow = data.candidates.filter((c) => c.extend);
+    if (!data.candidates.length) L.push('No new pages this week: nothing passed the bar. That is a good outcome, not a gap: a page goes up only where buyers ask a question the site does not answer and the page can say more than what answers it now.', '');
+    if (grow.length) {
+      L.push('Questions a page the site has should answer, rather than a new page. Tell the weekly run which to add.', '');
+      L.push('| Question | Add to | Why | What only the product can say |', '| --- | --- | --- | --- |');
+      for (const c of grow) L.push(`| ${cell(c.question)} | ${cell(c.extend)} | ${cell(c.evidence)} | ${cell(c.unique)} |`);
+      L.push('');
+    }
+    if (fresh.length) {
+      L.push(`Questions buyers ask that no page of the site can hold, with the evidence. Tell the weekly run which to write: ${DEFAULTS.maxNewPages} new pages in ${DEFAULTS.newPagesWeeks} weeks at most, and none is fine.`, '');
+      L.push('| Question | Why | What only the product can say |', '| --- | --- | --- |');
+      for (const c of fresh) L.push(`| ${cell(c.question)}${c.competitor ? ` (a comparison with ${cell(c.competitor)})` : ''} | ${cell(c.evidence)} | ${cell(c.unique)} |`);
+      L.push('');
+    }
   }
 
   if (data.pagesAdded?.length) {
@@ -259,7 +270,7 @@ export function buildReport(data, d = DEFAULTS.report) {
     }
     L.push('');
     const quiet = data.pagesAdded.filter((p) => p.quiet);
-    if (quiet.length) L.push(`**Moved nothing in ${d.quietWeeks ?? DEFAULTS.pageQuietWeeks} weeks:** ${quiet.map((p) => p.route).join(', ')}. Worth reworking or retiring.`, '');
+    if (quiet.length) L.push(`**Moved nothing in ${d.quietWeeks ?? DEFAULTS.pageQuietWeeks} weeks:** ${quiet.map((p) => p.route).join(', ')}. Worth reworking or retiring; until then the site takes no new page.`, '');
   }
 
   const tu = data.tuning;
@@ -287,7 +298,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   const ac = data.appChanges;
   if (ac && (ac.pending.length || ac.entries.length || ac.articles.length)) {
     L.push('## App changes', '');
-    L.push(`What changed in ${cell(product)}'s app, from its commits. Each release a buyer would notice gets a changelog entry, and a change that gives the site something only ${cell(product)} can say may get an article with screenshots of the real app (${DEFAULTS.maxArticlesPerWeek} a week at most). Both wait on a branch for you to merge.`, '');
+    L.push(`What changed in ${cell(product)}'s app, from its commits. Each release a buyer would notice gets a changelog entry, and the pages that describe a changed feature get an update. Rarely, a change that answers a buyer question in depth gets an article with screenshots of the real app (${DEFAULTS.maxArticles} in ${DEFAULTS.newPagesWeeks} weeks at most, and none is fine). Each waits on a branch for you to merge.`, '');
     if (ac.pending.length) {
       L.push('**Without an entry yet:**', '', '| Release | Date | Commits | A buyer may notice |', '| --- | --- | --- | --- |');
       for (const r of ac.pending) L.push(`| ${cell(r.name)} | ${r.date} | ${num(r.commits)} | ${num(r.notable)} |`);

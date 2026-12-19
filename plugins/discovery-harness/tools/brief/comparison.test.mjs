@@ -22,8 +22,8 @@ const FACTS = {
   'What it does': "- Counts the words of each source file: .docx, .xliff and .txt.\n- Applies each client's per-word rate and minimum fee.\n- Costs $12 a month, or $120 a year.",
   'What it never does': '- It does not translate anything.',
 };
-const ctx = { factSections: FACTS, records: new Map([['ledgerly', { name: 'Ledgerly', lines: LEDGERLY.lines }]]), product: 'Wordbill', today: '2026-12-17', maxDays: 90, minRows: 3, comparisonsThisWeek: 0, maxPerWeek: 1 };
-const PAGE = "# Wordbill or Ledgerly?\n\nWordbill counts the words of each source file: .docx, .xliff and .txt. Ledgerly does not count words; it sends hourly and fixed-price invoices. Ledgerly's plans start at $9 a month, Wordbill costs $12 a month, or $120 a year.\n\nWhat Ledgerly offers is as its own pages showed it on December 17, 2026.";
+const ctx = { factSections: FACTS, records: new Map([['ledgerly', { name: 'Ledgerly', lines: LEDGERLY.lines }]]), product: 'Wordbill', today: '2026-12-17', maxDays: 90, minRows: 3, comparisonsInWindow: 0, maxComparisons: 1, windowWeeks: 4 };
+const PAGE = "# Wordbill or Ledgerly?\n\nWordbill counts the words of each source file: .docx, .xliff and .txt. Ledgerly does not count words; it sends hourly and fixed-price invoices. Ledgerly's plans start at $9 a month, Wordbill costs $12 a month, or $120 a year.\n\nWhat Ledgerly offers is as its own pages showed it on December 17, 2026. Each side is set out as its own pages say it, read on a named date, row by row on what a translator weighs.";
 
 describe('the comparison section', () => {
   test('written and read back', () => {
@@ -59,7 +59,7 @@ describe('the comparison section', () => {
     ]);
     expect(checkComparison({ ...BRIEF.compare, rows: BRIEF.compare.rows.slice(0, 2), competitor: 'Tallybook' }, ctx).slice(0, 2)).toEqual(['Tallybook has no competitor record: write it first (competitors write)', 'the comparison holds 2 row(s); it takes at least 3']);
     expect(checkComparison(BRIEF.compare, { ...ctx, today: '2027-04-01' })[0]).toBe('row 1 "Word counts": the line was read 105 days ago; read its page again first (at most 90 days)');
-    expect(checkComparison(BRIEF.compare, { ...ctx, comparisonsThisWeek: 1 })).toEqual(['1 comparison page(s) were written this week, the most a week takes (1)']);
+    expect(checkComparison(BRIEF.compare, { ...ctx, comparisonsInWindow: 1 })).toEqual(['1 comparison page(s) were briefed in the last 4 week(s), the ceiling (1)']);
   });
 
   test('a page names the date the competitor\'s lines were read, and ranks nothing no sourced line ranks', () => {
@@ -80,14 +80,14 @@ describe('run in the fixture', () => {
     return p;
   };
 
-  test('write, the weekly cap, check, and a draft with its dates on a branch', () => {
+  test('write, the ceiling, check, and a draft with its dates on a branch', () => {
     const { dir, env } = setUp();
     const w = run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify(BRIEF) });
     expect(w.stderr).toBe('');
-    expect(w.stdout.trim()).toBe('wrote the brief for /compare/wordbill-vs-ledgerly (discovery/briefs/wordbill-vs-ledgerly.md)');
-    const second = run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, route: '/compare/ledgerly-alternatives', compare: { ...BRIEF.compare, kind: 'alternatives' } }) });
+    expect(w.stdout.trim()).toBe('wrote the brief for /blog/wordbill-vs-ledgerly (discovery/briefs/wordbill-vs-ledgerly.md)');
+    const second = run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, route: '/blog/ledgerly-alternatives', compare: { ...BRIEF.compare, kind: 'alternatives' } }) });
     expect(second.status).toBe(1);
-    expect(second.stderr).toContain('1 comparison page(s) were written this week, the most a week takes (1)');
+    expect(second.stderr).toContain('1 comparison page(s) were briefed in the last 4 week(s), the ceiling (1)');
     expect(run(['brief-check', 'wordbill-vs-ledgerly', '--fetch'], { cwd: dir, env }).stdout.trim()).toBe('ok');
 
     const page = join(tempDir(), 'draft.md');
@@ -118,9 +118,9 @@ describe('run in the fixture', () => {
 
     const rows = BRIEF.compare.rows.map((r) => (r.what === 'Price' ? { ...r, theirs: { text: 'Plans from $11 a month.', source: { url: 'https://ledgerly.example/pricing', read: '2026-12-24' } } } : r));
     const refreshed = { ...BRIEF, compare: { ...BRIEF.compare, rows } };
-    expect(run(['brief', 'write'], { cwd: dir, env: later, input: JSON.stringify(refreshed) }).stderr).toContain('there is a brief for /compare/wordbill-vs-ledgerly already');
+    expect(run(['brief', 'write'], { cwd: dir, env: later, input: JSON.stringify(refreshed) }).stderr).toContain('there is a brief for /blog/wordbill-vs-ledgerly already');
     const r = run(['brief', 'write', '--refresh'], { cwd: dir, env: later, input: JSON.stringify(refreshed) });
-    expect(r.stdout.trim()).toBe('refreshed the brief for /compare/wordbill-vs-ledgerly (discovery/briefs/wordbill-vs-ledgerly.md)');
+    expect(r.stdout.trim()).toBe('refreshed the brief for /blog/wordbill-vs-ledgerly (discovery/briefs/wordbill-vs-ledgerly.md)');
     const text = readFileSync(join(dir, 'discovery', 'briefs', 'wordbill-vs-ledgerly.md'), 'utf8');
     expect(text).toContain('written 2026-12-17, refreshed 2026-12-24.');
     // A brief fresh from the record still waits for the next check of that page.

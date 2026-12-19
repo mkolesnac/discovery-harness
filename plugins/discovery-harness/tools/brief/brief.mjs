@@ -4,20 +4,28 @@
  *
  *   discovery-harness brief write [--date <YYYY-MM-DD>] < brief.json
  *       writes discovery/briefs/<slug>.md from a JSON object: {"question", "questionId",
- *       "buyer", "route", "searches": [{"query", "impressions", "page", "position"}],
- *       "claims": [{"text", "fact"} | {"text", "source": {"url", "read"}}], "unique":
- *       [{"text", "fact"}], "mustNot": [{"text", "fact"}], "links": {"to": [], "from": []},
- *       "title", "description", "compare"}; refuses a brief that breaks a rule, naming
- *       each, and a week past `maxPagesPerWeek`. A comparison page's brief adds
- *       "compare" (lib/comparison.mjs says its form): its rows rest on the product record
- *       and on the competitor's record, and a week takes `maxComparisonsPerWeek` of them.
- *       With --refresh, replaces the brief at that route, keeping the date it was first
- *       written: a refresh is no new page, and no cap counts it (part 4 refreshes a
- *       comparison whose lines changed, part 5 a page whose facts or sources did). An
- *       article about an app change (part 6) adds "change": {"release", "claims":
- *       [{"text", "change": {"commit", "date"}}], "screenshots": [{"name", "shows",
- *       "path", "commit", "steps"}]}: each claim rests on a commit of the app, and a week
- *       takes `maxArticlesPerWeek` of them; `changes draft-branch` puts it on a branch
+ *       "alsoAnswers": [question ids], "buyer", "route", "searches": [{"query",
+ *       "impressions", "page", "position"}], "ranksNow": [{"url", "read", "lacks"}],
+ *       "claims": [{"text", "fact"} | {"text", "source": {"url", "read"}}], "adds":
+ *       [claims], "unique": [{"text", "fact"}], "considered": [{"route", "why"}],
+ *       "mustNot": [{"text", "fact"}], "links": {"to": [], "from": []}, "title",
+ *       "description", "compare"}; refuses a brief that breaks a rule (lib/brief.mjs),
+ *       naming each: too little substance (`briefMinClaims`, `briefMinSourced`, what
+ *       answers it now and what the page adds), a route not directly in the articles
+ *       folder (`articlesRoute`), a page the site has already, no word on why no page
+ *       the site has can hold it, a page added before that moved nothing, or the
+ *       ceiling of `maxNewPages` over `newPagesWeeks` weeks reached. A comparison
+ *       page's brief adds "compare" (lib/comparison.mjs says its form): its rows rest on
+ *       the product record and on the competitor's record, `maxComparisons` of them in
+ *       the window. With --refresh, replaces the brief at that route, keeping the date
+ *       it was first written: a refresh is no new page, so neither the ceiling nor the
+ *       rules for a new page's place count it (part 4 refreshes a comparison whose
+ *       lines changed, part 5 a page whose facts or sources did); the substance rules
+ *       hold. An article about an app change (part 6) adds "change": {"release",
+ *       "claims": [{"text", "change": {"commit", "date"}}], "screenshots": [{"name",
+ *       "shows", "path", "commit", "steps"}]}: it answers a question of the set, each
+ *       claim rests on a commit of the app, it shows at least one screenshot, and the
+ *       window takes `maxArticles` of them; `changes draft-branch` puts it on a branch
  *   discovery-harness brief list [--json]
  *       every brief, with its question, route, date and whether its page is live (the
  *       newest index status lists its address); a comparison's also whether it needs a
@@ -44,13 +52,14 @@ import { resolveSite } from '../../lib/config.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { listWeeks, readWeek } from '../../lib/history.mjs';
+import { parseQuestions } from '../../lib/questions.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
 import { checkComparison } from '../../lib/comparison.mjs';
 import { comparisonState, competitorSlug } from '../../lib/competitor.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
 import { commitsNamed } from '../changes/changesStore.mjs';
-import { briefsDir, commitToNewBranch, comparisonContext, factSectionsOf, listBriefs, liveUrl, writtenIn } from './briefStore.mjs';
+import { briefsDir, commitToNewBranch, comparisonContext, factSectionsOf, heldPages, knownPages, listBriefs, liveUrl, writtenInWindow } from './briefStore.mjs';
 
 const readStdin = async () => {
   let s = '';
@@ -89,21 +98,31 @@ async function main() {
     if (flags.refresh && existing.compare && !b.compare) throw new HarnessError('a refreshed comparison brief keeps its comparison');
     const week = weekOf(today);
     const factSections = factSectionsOf(resolveSite(cfg));
+    const newPage = !flags.refresh;
+    const set = existsSync(cfg.questionsPath) ? parseQuestions(readFileSync(cfg.questionsPath, 'utf8')) : null;
     const errors = checkBrief(b, {
       factSections,
       product: cfg.product.name,
-      writtenThisWeek: flags.refresh ? 0 : writtenIn(briefs, week),
-      maxPerWeek: DEFAULTS.maxPagesPerWeek,
+      newPage,
+      articlesRoute: cfg.articlesRoute ?? null,
+      sitePages: knownPages(cfg.historyDir, week),
+      held: newPage ? heldPages(cfg, briefs, today) : [],
+      pagesInWindow: newPage ? writtenInWindow(briefs, today) : 0,
+      maxNewPages: DEFAULTS.maxNewPages,
+      windowWeeks: DEFAULTS.newPagesWeeks,
+      minClaims: DEFAULTS.briefMinClaims,
+      minSourced: DEFAULTS.briefMinSourced,
+      questionIds: set ? set.questions.map((q) => q.id) : null,
       ...(b.change
         ? {
             commits: commitsNamed(cfg, [...(b.change.claims || []).map((c) => c.change?.commit), ...(b.change.screenshots || []).map((x) => x.commit)].filter(Boolean)),
-            articlesThisWeek: flags.refresh ? 0 : briefs.filter((x) => x.change && weekOf(x.written) === week).length,
-            maxArticles: DEFAULTS.maxArticlesPerWeek,
+            articlesInWindow: newPage ? writtenInWindow(briefs, today, (x) => !!x.change) : 0,
+            maxArticles: DEFAULTS.maxArticles,
             maxScreenshots: DEFAULTS.maxScreenshots,
           }
         : {}),
     });
-    errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsThisWeek: flags.refresh ? 0 : briefs.filter((x) => x.compare && weekOf(x.written) === week).length })));
+    errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsInWindow: newPage ? writtenInWindow(briefs, today, (x) => !!x.compare) : 0 })));
     if (errors.length) throw new HarnessError('the brief was not written:', { details: errors });
     const dir = briefsDir(cfg.projectRoot);
     mkdirSync(dir, { recursive: true });

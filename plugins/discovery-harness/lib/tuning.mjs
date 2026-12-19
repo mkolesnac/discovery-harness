@@ -27,26 +27,41 @@
  *
  * A `links` brief has „Links to add" (`- On <from>, link "<words>" to <to>. Why: …`) in
  * place of „Now" … „What the words rest on"; a `retire` brief „Redirect" (`- To: <route>`,
- * `- Why: …`); a `refresh` brief „Refresh" (`- Brief: <slug>`). The „Why" lines are
- * the tool's own, copied from the week's evidence, so every number in a brief was
- * measured. The rules are `checkTuning`.
+ * `- Why: …`); a `refresh` brief „Refresh" (`- Brief: <slug>`); an `update` brief
+ * „Edits", each a change to what the page says, on its basis:
+ *
+ *   1. Replace "<the page's words now>" with: <the new words> [fact: What it does]
+ *   2. After "<the page's words>", add: <the new words> [change: 5d6e7f8, 2026-12-14]
+ *      Why: <in plain words>
+ *
+ * An update is how a page the site has keeps up with the product (a feature changed, a
+ * new one belongs on it) and takes an answer that would otherwise be a new page. The
+ * „Why" lines are the tool's own, copied from the week's evidence, so every number in
+ * a brief was measured. The rules are `checkTuning`.
  */
-import { claimProblems, hasQuote, hasRating, numbersIn, slugOf, SUPERLATIVE } from './brief.mjs';
+import { basisText, claimOf, claimProblems, hasQuote, hasRating, numbersIn, slugOf, SUPERLATIVE } from './brief.mjs';
 import { DEFAULTS, TUNING_KINDS } from './defaults.mjs';
 import { weekOf } from './weeks.mjs';
 
 /** A page's slug for a tuning brief: `home` for the homepage, else the route's last part. */
 export const pageSlug = (route) => (!route || route === '/' ? 'home' : slugOf(route));
 
-/** A tuning brief's slug: the page's and the day it was written, `word-counts-2026-12-17`. */
-export const tuningSlug = (route, written) => `${pageSlug(route)}-${written}`;
+/** A tuning brief's slug: the page's and the day it was written, `word-counts-2026-12-17`; an update's `word-counts-update-2026-12-17`, so it may go beside another fix. */
+export const tuningSlug = (route, written, kind = null) => `${pageSlug(route)}-${kind === 'update' ? 'update-' : ''}${written}`;
 
 const HEADINGS = {
   title: 'a new title and description',
   links: 'links to add',
   retire: 'retire it with a redirect',
   refresh: 'refresh it from its brief',
+  update: 'update what it says',
 };
+
+/** A tuning kind's heading, in plain words. */
+export const tuningHeading = (kind) => HEADINGS[kind];
+
+const quoteOf = (t) => String(t ?? '').replace(/\s+/g, ' ').trim().replace(/"/g, '\u201d');
+const EDIT = /^(\d+)\.\s+(?:Replace "(.+?)" with|After "(.+?)", add):\s+(.+?)\s+\[(fact|source|change):\s*(.+?)\]\s*$/;
 
 const basis = (c) => (c.fact ? `[fact: ${c.fact}]` : `[page: read ${c.page}]`);
 
@@ -69,6 +84,13 @@ export function formatTuning(t, { product, written, language, pick }) {
     L.push('## Redirect', '', `- To: ${t.redirect.to}`, `- Why: ${t.redirect.why.trim()}`, `- How: a permanent redirect (301) from ${t.route} to ${t.redirect.to}; ${t.route} leaves the sitemap, and the site's own links to it point to ${t.redirect.to}.`, '');
   } else if (t.kind === 'refresh') {
     L.push('## Refresh', '', `- Brief: ${t.brief}`, `- How: the page's brief is written again from the product record as it stands, and its text drafted again from that brief.`, '');
+  } else if (t.kind === 'update') {
+    L.push('## Edits', '');
+    t.edits.forEach((e, i) => {
+      const head = e.now ? `Replace "${quoteOf(e.now)}" with` : `After "${quoteOf(e.after)}", add`;
+      L.push(`${i + 1}. ${head}: ${e.to.replace(/\s+/g, ' ').trim()} ${basisText(e)}`, `   Why: ${e.why.replace(/\s+/g, ' ').trim()}`);
+    });
+    L.push('', `- How: the page keeps its place, its design and the rest of its words; whoever builds the site makes these edits in the page's own voice, adding nothing they do not say.`, '');
   }
   return L.join('\n');
 }
@@ -95,6 +117,15 @@ export function parseTuning(text) {
     links: [...section('Links to add').matchAll(/^- On (\S+), link "(.+?)" to (\S+)\. Why: (.+)$/gm)].map((m) => ({ from: m[1], text: m[2], to: m[3], why: m[4] })),
     redirect: /^- To: (\S+)$/m.test(section('Redirect')) ? { to: /^- To: (\S+)$/m.exec(section('Redirect'))[1], why: /^- Why: (.+)$/m.exec(section('Redirect'))?.[1] ?? '' } : null,
     brief: /^- Brief: (\S+)$/m.exec(section('Refresh'))?.[1] ?? null,
+    edits: section('Edits')
+      .split('\n')
+      .reduce((out, line) => {
+        const m = EDIT.exec(line.trim());
+        if (m) out.push({ ...claimOf(m[4], m[5], m[6]), to: m[4], now: m[2] ?? null, after: m[3] ?? null, why: '' });
+        else if (/^Why:\s+/.test(line.trim()) && out.length) out.at(-1).why = line.trim().replace(/^Why:\s+/, '');
+        return out;
+      }, [])
+      .map(({ text, ...e }) => e),
   };
 }
 
@@ -109,6 +140,9 @@ export function holdsWord(title, word) {
     .split(/[^\p{L}\p{N}]+/u)
     .some((w) => w.startsWith(stem));
 }
+
+/** A text with its spaces and quotation marks made plain and its case lowered, to find one in another. */
+export const squash = (t) => String(t ?? '').replace(/[\u201c\u201d\u201e\u00ab\u00bb]/g, '"').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase();
 
 const days = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
@@ -126,7 +160,8 @@ export function checkTuning(t, ctx) {
   if (!ctx.pick) errors.push(`${t.route} was not picked for "${t.kind}" this week: \`tune save\` picks it from the week's evidence first`);
   const written = ctx.tunings.filter((x) => x.written && weekOf(x.written) === weekOf(ctx.today));
   if (written.length >= lim.maxTuningPerWeek) errors.push(`${written.length} tuning brief(s) were written this week, the most a week takes (${lim.maxTuningPerWeek})`);
-  const before = ctx.tunings.filter((x) => x.route === t.route && days(x.written, ctx.today) < lim.tuneRepeatWeeks * 7).sort((a, b) => b.written.localeCompare(a.written))[0];
+  // An update keeps a page true: it never waits for an earlier fix to be judged.
+  const before = t.kind === 'update' ? null : ctx.tunings.filter((x) => x.route === t.route && days(x.written, ctx.today) < lim.tuneRepeatWeeks * 7).sort((a, b) => b.written.localeCompare(a.written))[0];
   if (before) errors.push(`${t.route} was tuned on ${before.written}; a page is tuned once in ${lim.tuneRepeatWeeks} weeks, so the change can be judged first`);
 
   if (t.kind === 'title') {
@@ -187,6 +222,26 @@ export function checkTuning(t, ctx) {
     }
     if (!(t.redirect?.why || '').trim()) errors.push('the brief says not why its page goes to that one');
     else if (/\d/.test(t.redirect.why)) errors.push("the redirect's why states a number; the brief's numbers are the evidence's");
+  }
+
+  if (t.kind === 'update') {
+    const page = ctx.pageText ? squash(ctx.pageText) : null;
+    if (!ctx.pages.get(t.route)) errors.push(`${t.route} is not a page of the site`);
+    if (page === null) errors.push(`${t.route} could not be read today: an update quotes the page's own words`);
+    if (!t.edits?.length) errors.push('the brief holds no edit');
+    if ((t.edits?.length ?? 0) > lim.maxEditsPerUpdate) errors.push(`the brief holds ${t.edits.length} edits; one update holds ${lim.maxEditsPerUpdate} at most, and more is a page to rewrite from a brief`);
+    for (const [i, e] of (t.edits || []).entries()) {
+      const at = `edit ${i + 1}`;
+      const to = String(e.to ?? '').trim();
+      if (!to) errors.push(`${at}: it says no new words`);
+      if (!!e.now === !!e.after) errors.push(`${at}: it either replaces the page's words ("now") or adds after them ("after")`);
+      const anchor = e.now ?? e.after;
+      if (anchor && page !== null && !page.includes(squash(anchor))) errors.push(`${at}: "${anchor.slice(0, 60)}" is not on ${t.route} as it reads today`);
+      if (e.now && squash(e.now) === squash(to)) errors.push(`${at}: the new words are the ones the page has`);
+      if (!String(e.why ?? '').trim()) errors.push(`${at}: it says not why`);
+      if (to) errors.push(...claimProblems('claim', { ...e, text: to }, ctx.factSections, ctx.commits ?? null).map((x) => `${at}: ${x}`));
+      if (to && !e.source) for (const m of to.matchAll(SUPERLATIVE)) errors.push(`${at}: it says "${m[0]}", which only a sourced line may say`);
+    }
   }
 
   if (t.kind === 'refresh') {

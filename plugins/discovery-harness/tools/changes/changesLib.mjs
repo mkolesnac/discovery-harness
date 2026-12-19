@@ -38,11 +38,12 @@ export function keptRelease(r) {
 
 /**
  * The picks' problems against the week's evidence, one line each. A pick is
- * { release, notable: [commits], article: commit | null }: the notable commits are of
- * the release and change code a buyer uses; at most `maxChanges` of them; an article's
- * commit is one of them; at most `articlesLeft` articles over every pick.
+ * { release, notable: [commits], article: commit | null, question }: the notable
+ * commits are of the release and change code a buyer uses; at most `maxChanges` of
+ * them; an article's commit is one of them, and it answers `question`, one of
+ * `questionIds`; at most `articlesLeft` articles over every pick.
  */
-export function checkPicks(picks, { releases, maxChanges, articlesLeft }) {
+export function checkPicks(picks, { releases, maxChanges, articlesLeft, questionIds = null }) {
   const errors = [];
   if (!Array.isArray(picks)) return ['the picks are a JSON list of {"release", "notable", "article"}'];
   const byName = new Map(releases.map((r) => [r.name, r]));
@@ -64,8 +65,10 @@ export function checkPicks(picks, { releases, maxChanges, articlesLeft }) {
       articles++;
       const c = find(p.article);
       if (!c || !notable.some(([, x]) => x === c)) errors.push(`${p.release}: the article's commit ${p.article} is not one of its notable changes`);
+      if (!p.question) errors.push(`${p.release}: an article answers a buyer question of the set ("question"); a change that answers none goes in the changelog alone`);
+      else if (questionIds && !questionIds.includes(p.question)) errors.push(`${p.release}: ${p.question} is not a question of the set`);
     }
   }
-  if (articles > articlesLeft) errors.push(`${articles} articles picked, and the week has room for ${articlesLeft}`);
+  if (articles > articlesLeft) errors.push(`${articles} article(s) picked, and the ceiling leaves room for ${articlesLeft}`);
   return errors;
 }

@@ -6,12 +6,24 @@
   "searches": [
     { "query": "how to invoice a translation agency", "impressions": 137, "page": "https://wordbill.example/", "position": 11.2 }
   ],
+  "ranksNow": [
+    { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17", "lacks": "It says to bill a minimum but never works through a job where the words come to less, nor what the invoice shows then." }
+  ],
   "claims": [
     { "text": "Multiply the source word count by the client's per-word rate.", "fact": "In one paragraph" },
-    { "text": "Agencies expect the word count on the invoice.", "source": { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17" } }
+    { "text": "Agencies expect the word count on the invoice.", "source": { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17" } },
+    { "text": "Translators bill a minimum fee whenever words times rate comes to less.", "source": { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17" } },
+    { "text": "Send the invoice dated, with the word count attached.", "fact": "What it does" },
+    { "text": "Each client keeps its own per-word rate and minimum fee.", "fact": "What it does" }
+  ],
+  "adds": [
+    { "text": "A worked job: the words times the rate come to less than the client's minimum fee, so the invoice bills the minimum and still shows the word count.", "fact": "What it does" }
   ],
   "unique": [
     { "text": "Wordbill applies each client's per-word rate and minimum fee.", "fact": "What it does" }
+  ],
+  "considered": [
+    { "route": "/blog/invoice-per-word", "why": "It explains per-word rates for any job; a worked minimum-fee case would double its length and bury its own answer." }
   ],
   "mustNot": [
     { "text": "It does not translate anything.", "fact": "What it never does" }

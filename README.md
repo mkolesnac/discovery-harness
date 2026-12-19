@@ -16,8 +16,10 @@ week it tells you:
   your site, which competitors it names instead, and which sites it cites;
 - **what changed** since last week and since the first week it measured (the baseline),
   and whether anything needs you;
-- **which pages are worth adding**: up to three questions buyers ask that your site does
-  not answer yet, each with its evidence;
+- **which pages are worth adding, if any**: at most three questions buyers ask that
+  your site does not answer yet, each with its evidence. A question one of your pages
+  could answer is suggested as an addition to that page, not as a new one, and a week
+  with no suggestion is a good week, not a gap to fill;
 - **where a mention would count**: up to three pages on other sites (forum threads,
   directories, review sites, "best tools" articles) that the assistants cite when they
   answer without naming your product;
@@ -25,8 +27,8 @@ week it tells you:
   each one, what their own pages said when last read, and which of those lines no
   longer hold;
 - **which pages are worth a fix**: up to three a week, among titles Google shows but
-  people rarely click, pages no other page links to, and pages that say what no longer
-  holds or that nobody finds;
+  people rarely click, pages no other page links to, pages that say what no longer
+  holds or that nobody finds, and pages your product has outgrown;
 - **what changed in your app**: each release with nothing written about it yet, and
   which of its changes a buyer would notice, read from the app's real code changes.
 
@@ -37,9 +39,9 @@ mention, it writes a draft for you to post under your own name: a forum reply, a
 directory listing, or a short note to an article's author. It never publishes or posts
 anything itself, and it never changes your existing pages: a fix to one leaves as a
 brief for whoever builds your site. For each release of your app, it writes a
-changelog entry from the real code changes and, where a change gives your site
-something only your product can say, an article about it with screenshots of the real
-app, both on a branch.
+changelog entry from the real code changes, suggests updates to the pages that describe
+what changed and, rarely, where a change answers a buyer question in depth, an article
+about it with screenshots of the real app, each on a branch.
 
 It works with any site, however you build it. It needs only a short product record
 (what the product does, for whom, in which country), which it drafts from your
@@ -79,8 +81,9 @@ project:
 
 **Every later week**, it measures what is due, suggests the pages worth adding, writes
 the week's report, and tells you the headline in a few lines. When you typed the command
-yourself, it then asks which suggested pages to write, two a week at most. A scheduled
-run asks nothing: the suggestions wait in the report until you next type the command.
+yourself, it then asks which suggested pages to write: two new pages in four weeks at
+most, and none at all is a fine answer. A scheduled run asks nothing: the suggestions
+wait in the report until you next type the command.
 
 For each page you choose:
 
@@ -91,6 +94,37 @@ For each page you choose:
 - whoever builds your site turns the draft into the page in its design;
 - once the page is live, the report tracks it: whether Google indexed it, the searches
   it was written for, and whether the assistants now name your product and cite it.
+
+### Few pages, each worth reading
+
+Search engines and AI assistants pass over pages that say nothing new, and a site that
+fills with them is worth less to everyone. So the plugin holds every new page to a bar,
+and suggests nothing when nothing clears it:
+
+- **A question buyers really ask.** A new page is suggested only where at least two
+  assistants answer the question without naming your product, or its searches were
+  shown 50 times in a week. Anything weaker is left alone.
+- **Your existing pages first.** Before it suggests a new page, Claude reads your
+  site's pages. Where one of them could hold the answer, it suggests adding a section
+  to that page instead. A new page's brief names the pages it considered and says why
+  none of them could hold the answer, or it is refused.
+- **More than what answers it now.** The brief names the pages the assistants and
+  Google turn to today, read that day, and what each one lacks. It then says what a
+  reader gets on your page and nowhere else: a worked example, a calculation from your
+  product's own rules, a rule with its source. It holds at least five claims, at least
+  two of them from outside sources about the reader's problem rather than about your
+  product. A page that would only repeat what is out there, or a "10 tips" list, does
+  not get past this.
+- **A flat site.** Every new page goes straight into your site's one folder for
+  articles (`/blog/<name>`, or the folder your site already uses), never deeper.
+- **A ceiling, never a target.** Two new pages in four weeks at most, comparison pages
+  and articles about your app included. And while a page the plugin added has moved
+  nothing for eight weeks (not shown in Google once, and no assistant naming your
+  product for its question), no new page is suggested: that page is reworked or
+  retired first.
+- **The draft says what the page is for.** A draft that leaves out what only your
+  product can say, or what the page adds, is refused like one that states a number its
+  brief does not hold.
 
 ### Mentions on other sites
 
@@ -128,7 +162,7 @@ which lines changed (a price moved) or are gone, and it names the products the
 assistants mention that you don't watch yet.
 
 Where buyers ask about a competitor, the run may suggest a **comparison page**:
-"Wordbill vs Ledgerly", or "alternatives to Ledgerly", one a week at most. Its brief is
+"Wordbill vs Ledgerly", or "alternatives to Ledgerly", one in four weeks at most. Its brief is
 a table of what a buyer weighs, with your side resting on your product record and the
 competitor's side on a dated line of its record. The rules are strict:
 
@@ -163,12 +197,18 @@ already on your site and suggests up to three fixes, strongest first:
   retired: the brief and the page's text are written again from the product record as
   it stands;
 - **retiring a page** that nobody has found for eight weeks, with a permanent redirect
-  to the page that now answers its question, so any link to it keeps working.
+  to the page that now answers its question, so any link to it keeps working;
+- **an update to what a page says**, for any page of your site, whoever wrote it: where
+  a feature it describes changed (an old limit, a removed option, a missing new
+  format), where a new feature belongs on it, or where a buyer question belongs on it
+  rather than on a new page. Each edit quotes the page's words as they read that day
+  and says what replaces them, or what to add after them, each resting on your product
+  record, a code change of your app or a dated source.
 
 Each fix you choose becomes a short **tuning brief**, saying exactly what to change and
 why, on a branch, `discovery/tune-<page>-<date>`, for whoever builds your site. The
 plugin changes no page itself. A page is tuned once in eight weeks, so each change has
-time to show. Once the change is live (the run sees the new title served, the links in
+time to show; an update that keeps a page true does not wait. Once the change is live (the run sees the new title served, the links in
 place, the redirect answering), the report sets the page's numbers in the four weeks
 before against the four weeks after, and says "too early" until those weeks are in.
 
@@ -188,9 +228,13 @@ it wrote about:
 - each release gets a **changelog entry**, at most eight lines, in your buyers' words,
   every line naming the code change it rests on. A number in it is one the change
   itself holds;
-- at most once a week, a change that gives your site something only your product can
-  say also gets an **article**: a page brief and a draft of its text, like any page
-  added, with screenshots of the real app showing the change.
+- the pages of your site that describe what changed get an **update** (above, "Fixes to
+  the pages you already have"), so they keep saying what the app does;
+- rarely, a change that answers one of your buyer questions in depth also gets an
+  **article**: a page brief and a draft of its text, held to the same bar as any new
+  page, with at least one screenshot of the real app showing the change at work. A
+  change that answers no buyer question stays in the changelog. One article in four
+  weeks at most, within the two new pages.
 
 The screenshots come from a copy of your app running on your machine or on a staging
 address, with demo data, never from the app your customers use. A Chrome, Edge or Brave
@@ -242,8 +286,9 @@ Then:
 - **AI answers**: for each question and assistant, whether your product was named (and
   in what place among the products named) or your site cited; the competitors named
   instead; and the sites cited when you were not.
-- **Pages worth adding**: the suggested questions, why each matters, and what only your
-  product can say about it.
+- **Pages worth adding**: the questions an existing page should answer, the questions
+  worth a new page, why each matters, and what only your product can say about it; or
+  that nothing passed the bar this week.
 - **Pages added**: each page written from a brief, once live: in Google or not, its
   searches' numbers, and the AI answers about its question.
 - **Mentions on other sites**: the places worth a mention this week, the drafts waiting
@@ -348,8 +393,9 @@ competitor or another spelling of your product's name.
 
 The plan, in build order. Everything it publishes is left on a branch for you to merge;
 every claim traces to a product fact or a cited source; it invents no statistics,
-reviews or quotes; it writes no article without something only your product can say;
-and it caps how much it writes.
+reviews or quotes; it writes no page without something only your product can say and
+something the pages that answer the question now lack; it updates a page you have
+before it adds one; and it sets a ceiling on how much it writes, never a target.
 
 The parts come in the order they are expected to move the measurements most:
 
@@ -371,6 +417,33 @@ The parts come in the order they are expected to move the measurements most:
    real code change, with real screenshots. Built: the releases read from the app's
    commits, the checked changelog entries, the articles with screenshots of a demo
    copy of the app, each on a branch, and their tracking.
+
+## Upgrading from 1.x
+
+Version 2 writes fewer, deeper pages, and keeps the pages you have up to date before it
+adds any. What changes for a project:
+
+- **A new setting, `articlesRoute`**: the folder every new page goes in. The weekly run
+  sets it up the first time it runs on version 2, from the folder your site's articles
+  already use, else `/blog`. Until then `brief write` refuses a new page.
+- **A page brief holds more** (`docs/settings.md` → "The page briefs"): "What answers it
+  now", "What a reader gets here and not there" and "Why not a page the site has", at
+  least five claims of which two rest on outside sources. Briefs written by 1.x stay as
+  they are; a refresh writes one again in the new form.
+- **The ceilings are counted over four weeks**: `maxPagesPerWeek` is now `maxNewPages`
+  over `newPagesWeeks`, `maxComparisonsPerWeek` is `maxComparisons`, and
+  `maxArticlesPerWeek` is `maxArticles`.
+- **`gaps` prints `ceiling`, `bar` and `held`** in place of `cap`, and `gaps save` takes
+  `"extend"` (an addition to a page the site has) and `"searches"`; a new page needs the
+  evidence the bar asks for.
+- **A new route rule**: a new page's route is directly in `articlesRoute`. Comparison
+  pages go there too, not under a folder of their own.
+- **An article about an app change answers a buyer question**: `changes save` takes
+  `"question"` with each article, and `changes` prints `articlesLeft` in place of
+  `articlesThisWeek`.
+- **A new tuning kind, `update`**, with `"edits"`; `tune save --add` adds picks to the
+  week's.
+- **The history gains `<week>/gaps.json`**, the site's pages as `gaps` read them.
 
 ## Reference
 

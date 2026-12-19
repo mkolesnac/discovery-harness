@@ -85,7 +85,9 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   Tests use invented keys and a key pair made on the spot.
 - **Nothing is published by part 1.** Later parts leave every change to the site on a
   branch for the owner to merge; every claim traces to a product fact or a cited source;
-  no invented statistics, reviews or quotes; a cap on volume. Drafts for other sites are
+  no invented statistics, reviews or quotes; few pages, each with substance, a page the
+  site has updated before a new one is added, every new page one level under the
+  site's articles folder, and a ceiling on volume that is never a target. Drafts for other sites are
   the owner's to post: they stay outside git, and no command signs in, posts, sends or
   fills a form anywhere. What a competitor offers comes only from its own or another
   public page, read on a named date, never from an AI answer; a comparison page states
