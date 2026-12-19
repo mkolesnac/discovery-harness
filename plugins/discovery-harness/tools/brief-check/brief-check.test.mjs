@@ -38,7 +38,14 @@ test('a page against its brief', () => {
   run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify(BRIEF) });
   const page = join(dir, 'page.txt');
   writeFileSync(page, 'Invoice per word. Wordbill applies each client\'s per-word rate and minimum fee. 9 in 10 agencies agree.');
-  const r = run(['brief-check', 'per-word-minimum-fee', '--page', page], { cwd: dir, env });
+  let r = run(['brief-check', 'per-word-minimum-fee', '--page', page], { cwd: dir, env });
   expect(r.status).toBe(1);
-  expect(r.stdout.trim().split('\n')).toEqual(['the page states 9, which no claim of the brief holds', 'the page states 10, which no claim of the brief holds']);
+  expect(r.stdout.trim().split('\n')).toEqual([
+    'the page states 9, which no claim of the brief holds',
+    'the page states 10, which no claim of the brief holds',
+    'the page leaves out what the page adds: "A worked job: the words times the rate come to less than the…": it is why the page exists',
+  ]);
+  writeFileSync(page, 'Wordbill applies each client\'s per-word rate and minimum fee. When the words times the rate come to less than the minimum fee, the invoice bills the minimum and shows the word count.');
+  r = run(['brief-check', 'per-word-minimum-fee', '--page', page], { cwd: dir, env });
+  expect(r.stdout.trim()).toBe('ok');
 });

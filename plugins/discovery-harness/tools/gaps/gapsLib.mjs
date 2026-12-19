@@ -63,19 +63,46 @@ export function competitorEvidence(competitors, { ai, search, records = new Map(
   });
 }
 
-/** The candidates a run saves: their problems, one line each. */
-export function checkCandidates(list, { max, questionIds, briefedIds, competitors = [], kinds = [] }) {
+/**
+ * The candidates a run saves: their problems, one line each. A candidate is a new page
+ * (`route` directly in `articlesRoute`) or an addition to a page the site has
+ * (`extend`: its route, part 5's update). A new page needs strong evidence: a question
+ * at least `minAssistants` assistants answer without naming the product this week
+ * (`questions`, as `questionEvidence` gives them), or searches (`searches`, their
+ * words) shown at least `minImpressions` times in the newest search week (`search`, as
+ * `searchEvidence` gives it); and no page added before that moved nothing (`held`).
+ * An empty list is a good week's answer: nothing passed the bar.
+ */
+export function checkCandidates(list, { max, questionIds, briefedIds, competitors = [], kinds = [], articlesRoute = null, inArticles = () => true, sitePages = null, questions = [], search = [], held = [], minAssistants = 0, minImpressions = 0 }) {
   const errors = [];
   if (!Array.isArray(list)) return ['give a JSON list of candidates'];
-  if (list.length > max) errors.push(`${list.length} candidates; a week suggests at most ${max}`);
+  if (list.length > max) errors.push(`${list.length} candidates; a week suggests at most ${max}, and none where none passes the bar`);
+  const known = sitePages ? new Set(sitePages) : null;
+  if (held.length && list.some((c) => !c.extend)) for (const h of held) errors.push(`${h.route} has moved nothing: ${h.why} Rework or retire it before the site takes another new page; an addition to a page the site has ("extend") is still fine`);
   list.forEach((c, i) => {
     const at = `candidate ${i + 1}`;
     if (!c.question?.trim()) errors.push(`${at}: no question`);
-    if (c.questionId && !questionIds.includes(c.questionId)) errors.push(`${at}: ${c.questionId} is not in the question set`);
-    if (c.questionId && briefedIds.includes(c.questionId)) errors.push(`${at}: ${c.questionId} has a brief already`);
+    for (const q of [c.questionId, ...(c.alsoAnswers || [])].filter(Boolean)) {
+      if (!questionIds.includes(q)) errors.push(`${at}: ${q} is not in the question set`);
+      else if (briefedIds.includes(q)) errors.push(`${at}: ${q} has a brief already`);
+    }
     if (!c.evidence?.trim()) errors.push(`${at}: no evidence`);
     if (!c.unique?.trim()) errors.push(`${at}: nothing only the product can say`);
+    if (c.extend !== undefined && c.extend !== null) {
+      if (!/^\/[a-z0-9/_-]*$/i.test(c.extend)) errors.push(`${at}: extend names a page by its route, such as /blog/minimum-fees`);
+      else if (known && !known.has(c.extend)) errors.push(`${at}: ${c.extend} is not a page of the site`);
+      if (c.competitor) errors.push(`${at}: a comparison is a page of its own, not an addition to another`);
+      return;
+    }
     if (!c.route || !/^\/[a-z0-9/_-]*$/i.test(c.route)) errors.push(`${at}: no route such as /blog/<slug>`);
+    else if (!articlesRoute) errors.push(`${at}: the site has no articles folder set (articlesRoute): setup settles it`);
+    else if (!inArticles(c.route, articlesRoute)) errors.push(`${at}: ${c.route} is not directly in the articles folder (${articlesRoute}/<slug>, one level, nothing deeper)`);
+    else if (known && known.has(c.route)) errors.push(`${at}: ${c.route} is a page the site has: give it as "extend"`);
+    const q = c.questionId ? questions.find((x) => x.id === c.questionId) : null;
+    const strongAi = !!q && q.answers > 0 && q.notNamedBy.length >= minAssistants;
+    const shown = (c.searches || []).reduce((n, s) => n + (search.find((x) => x.query === s)?.impressions ?? 0), 0);
+    for (const s of c.searches || []) if (!search.some((x) => x.query === s)) errors.push(`${at}: "${s}" is not a search of the newest search week`);
+    if (!strongAi && shown < minImpressions) errors.push(`${at}: the evidence is too weak for a new page: fewer than ${minAssistants} assistants answer its question without naming the product${c.searches?.length ? `, and its searches were shown ${shown} times, fewer than ${minImpressions}` : ', and it names no search shown ' + minImpressions + ' times or more'}`);
     if (c.competitor !== undefined && c.competitor !== null) {
       if (!competitors.some((n) => n.toLowerCase() === String(c.competitor).toLowerCase())) errors.push(`${at}: ${c.competitor} is not a watched competitor`);
       if (!kinds.includes(c.comparison)) errors.push(`${at}: a comparison page is one of ${kinds.join(', ')} ("comparison")`);

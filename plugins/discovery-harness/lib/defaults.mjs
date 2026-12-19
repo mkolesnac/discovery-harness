@@ -58,9 +58,10 @@ export const COMPARISON_KINDS = ['vs', 'alternatives'];
 
 /**
  * The kinds of fix a tuning brief holds (part 5): a new title and description, links
- * between pages, a page retired with a redirect, a page refreshed from its brief.
+ * between pages, a page retired with a redirect, a page refreshed from its brief, and
+ * an update to what a page says (wording that no longer holds, or a new section).
  */
-export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh'];
+export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh', 'update'];
 
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
@@ -71,10 +72,21 @@ export const DEFAULTS = {
   briefsPath: 'discovery/briefs',
   /** Where a draft of a page's text goes on its branch. */
   draftsPath: 'discovery/drafts',
-  /** Briefs written in one ISO week at most. */
-  maxPagesPerWeek: 2,
-  /** Pages the report suggests adding each week. */
+  /**
+   * New pages briefed at most over `newPagesWeeks` ISO weeks (this one and those before
+   * it), comparisons and articles about an app change included. A ceiling, never a target.
+   */
+  maxNewPages: 2,
+  newPagesWeeks: 4,
+  /** Pages the report suggests adding at most in a week; none where none passes the bar. */
   pageCandidates: 3,
+  /** Claims a page's answer holds at least, and of them, at least this many rest on an outside source. */
+  briefMinClaims: 5,
+  briefMinSourced: 2,
+  /** A new page is suggested only where at least this many assistants answer its question without naming the product… */
+  candidateMinAssistants: 2,
+  /** …or its searches were shown at least this many times in the newest search week. */
+  candidateMinImpressions: 50,
   /** Weeks a page may be live with nothing moved before the report flags it. */
   pageQuietWeeks: 8,
   /** How many questions a set may hold. */
@@ -114,8 +126,8 @@ export const DEFAULTS = {
   maxCompetitorRecords: 3,
   /** Days a competitor line may be old on a comparison page. */
   competitorLineMaxDays: 90,
-  /** Comparison pages a week at most, counted within `maxPagesPerWeek`. */
-  maxComparisonsPerWeek: 1,
+  /** Comparison pages at most over `newPagesWeeks` weeks, counted within `maxNewPages`. */
+  maxComparisons: 1,
   /** Rows a comparison holds at least. */
   comparisonMinRows: 3,
   /** Where the tuning briefs go, relative to the project root (part 5; tracked). */
@@ -137,12 +149,14 @@ export const DEFAULTS = {
   descriptionMaxChars: 160,
   /** Links one tuning brief adds at most. */
   maxLinksPerBrief: 5,
+  /** Edits one update to a page holds at most. */
+  maxEditsPerUpdate: 5,
   /** A change of fewer clicks than this between the weeks before and after a fix is noise. */
   tuneNoiseClicks: 10,
   /** Where the changelog entries go, relative to the project root (part 6; tracked). */
   changelogPath: 'discovery/changelog',
-  /** Articles about an app change written in one ISO week at most, counted within `maxPagesPerWeek`. */
-  maxArticlesPerWeek: 1,
+  /** Articles about an app change at most over `newPagesWeeks` weeks, counted within `maxNewPages`. */
+  maxArticles: 1,
   /** Changes one changelog entry holds at most: those a buyer notices most. */
   maxChangesPerEntry: 8,
   /** With no version tags and no entry yet, the first entry covers this many ended weeks of commits; nothing older is written about. */

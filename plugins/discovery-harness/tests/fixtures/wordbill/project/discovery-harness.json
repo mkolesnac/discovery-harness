@@ -3,6 +3,7 @@
   "productRecord": "discovery/product.md",
   "siteRoot": "site",
   "siteUrl": "https://wordbill.example",
+  "articlesRoute": "/blog",
   "appRoot": "app",
   "appUrl": "http://localhost:5173",
   "searchConsole": {

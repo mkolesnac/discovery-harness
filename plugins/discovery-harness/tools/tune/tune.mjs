@@ -11,27 +11,34 @@
  *       last `tuneWeeks` final search weeks, the searches it shows for, its page brief,
  *       when it was last tuned, and its signals ({"kind", "why": [lines]}): `title`,
  *       `links`, `refresh`, `retire`; the comparison pages that need a refresh (part 4
- *       handles those); the week's cap. With --fetch, the sources the briefs of live
+ *       handles those); the app's changes the changelog took in the last
+ *       `pageQuietWeeks` weeks (`changes`: a page describing a changed feature may need
+ *       an update); the week's ceiling. With --fetch, the sources the briefs of live
  *       pages cite are read again, and a source that no longer holds is a reason to
  *       refresh
- *   discovery-harness tune save < picks.json
+ *   discovery-harness tune save [--add] < picks.json
  *       keeps the run's picks for the week: a JSON list of {"route", "kind"}, at most
  *       `maxTuningPerWeek` less the briefs written this week, each with a signal of its
  *       kind in the week's evidence (a `links` pick may rest on the run's own judgment of
- *       which pages answer a reader's next question), no page tuned in the last
- *       `tuneRepeatWeeks` weeks
+ *       which pages answer a reader's next question, an `update` on its reading of the
+ *       page against the product record and the app's changes), no page tuned in the
+ *       last `tuneRepeatWeeks` weeks (an update aside). With --add, the picks join
+ *       those the week holds already
  *   discovery-harness tune write [--date <YYYY-MM-DD>] < tuning.json
  *       writes discovery/tuning/<page>-<date>.md for a pick: {"route", "kind"} and, by
  *       kind, "title", "description", "claims": [{"text", "fact"} | {"text", "page":
  *       "<date read>"}]; "links": [{"from", "text", "to", "why"}]; "redirect": {"to",
- *       "why"}; "brief" (the page brief's slug). Its "Why" and the searches are the
- *       week's evidence, copied; it refuses a brief that breaks a rule (lib/tuning.mjs),
- *       naming each
+ *       "why"}; "brief" (the page brief's slug); "edits": [{"now" | "after" (the page's
+ *       words today), "to", "why", and its basis: "fact", "change": {"commit", "date"}
+ *       or "source": {"url", "read"}}], the page read again today to find each. Its
+ *       "Why" and the searches are the week's evidence, copied; it refuses a brief that
+ *       breaks a rule (lib/tuning.mjs), naming each
  *   discovery-harness tune list [--json]
  *       every tuning brief, with whether its change is live (the newest `tune check`)
  *   discovery-harness tune check
  *       reads the site for each tuning brief: the new title served, the links in place,
- *       the redirect answering (301 or 308 to its page), a refresh's branch merged; kept
+ *       the redirect answering (301 or 308 to its page), a refresh's branch merged, an
+ *       update's new words on the page; kept
  *       as <history>/<week>/tuned.json, so the report can set the weeks before a fix
  *       against the weeks after
  *   discovery-harness tune draft-branch <slug> [--draft <file>]
@@ -57,13 +64,14 @@ import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { listWeeks, readWeek, writeWeek } from '../../lib/history.mjs';
 import { request } from '../../lib/net.mjs';
 import { parseQuestions } from '../../lib/questions.mjs';
-import { livePages, readHtml, sourcePages } from '../../lib/sitePages.mjs';
+import { livePages, readHtml, sourcePages, textOf } from '../../lib/sitePages.mjs';
 import { sourceProblems } from '../../lib/sources.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
-import { checkTuning, formatTuning, tuningSlug } from '../../lib/tuning.mjs';
+import { checkTuning, formatTuning, squash, tuningHeading, tuningSlug } from '../../lib/tuning.mjs';
 import { lastFinalSearchWeek, weekOf } from '../../lib/weeks.mjs';
 import { briefsDir, commitToNewBranch, factSectionsOf, listBriefs } from '../brief/briefStore.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { commitsNamed, listEntries } from '../changes/changesStore.mjs';
 import { checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, periodOf, quietLine, staleLines, titleSignals, urlOf } from './tuneLib.mjs';
 import { listTunings, newestTuned, refreshMerged, tuneBranch, tuningDir } from './tuneStore.mjs';
 
@@ -73,6 +81,19 @@ const readStdin = async () => {
   return s;
 };
 const norm = (u) => (u || '').replace(/\/+$/, '') || '/';
+const daysSince = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/** A page's words today: served, where the site has a public address, else from its source file; null where it cannot be read. */
+async function pageText(cfg, route) {
+  if (cfg.siteUrl) {
+    const html = await fetchPage(urlOf(cfg.siteUrl, route));
+    return html ? textOf(html) : null;
+  }
+  const site = resolveSite(cfg);
+  if (!site.root) return null;
+  const page = sourcePages(site.root, DEFAULTS.indexMaxPages).find((p) => p.route === route);
+  return page ? textOf(readFileSync(join(site.root, page.file), 'utf8')) : null;
+}
 const readJson = async (what) => {
   try {
     return JSON.parse(await readStdin());
@@ -133,7 +154,10 @@ async function evidence(cfg, { today, fetch }) {
     takenAt: today,
     pagesFrom: cfg.siteUrl ? 'the live site' : site.root ? 'the source folder' : 'nowhere: no public address and no site folder',
     searchWeeks: recent.length ? `${recent[0][0]} to ${recent.at(-1)[0]}` : null,
-    cap: { max: DEFAULTS.maxTuningPerWeek, writtenThisWeek: tunings.filter((t) => t.written && weekOf(t.written) === week).length, repeatWeeks: DEFAULTS.tuneRepeatWeeks },
+    cap: { max: DEFAULTS.maxTuningPerWeek, writtenThisWeek: tunings.filter((t) => t.written && weekOf(t.written) === week).length, repeatWeeks: DEFAULTS.tuneRepeatWeeks, note: 'The most fixes a week takes, never a target: pick none where no page needs one.' },
+    changes: listEntries(cfg.projectRoot)
+      .filter((e) => e.written && daysSince(e.written, today) < DEFAULTS.pageQuietWeeks * 7)
+      .map((e) => ({ release: e.release, written: e.written, changes: e.changes.map((c) => ({ text: c.text, commits: c.commits.map((k) => k.commit), ...(c.fact ? { fact: c.fact } : {}) })) })),
     pages: pageEvidence({
       pages,
       numbers,
@@ -175,6 +199,12 @@ async function liveState(cfg, t) {
     const served = readHtml(html, cfg.siteUrl);
     return ws(served.title) === ws(t.title) ? { live: true, detail: 'the new title is served' } : { live: false, detail: `the page's title is still "${served.title ?? 'none'}"` };
   }
+  if (t.kind === 'update') {
+    const text = await pageText(cfg, t.route);
+    if (text === null) return { live: false, detail: 'the page does not answer' };
+    const n = t.edits.filter((e) => squash(text).includes(squash(e.to))).length;
+    return n === t.edits.length ? { live: true, detail: `all ${n} edits are on the page` } : { live: false, detail: `${n} of ${t.edits.length} edits are on the page` };
+  }
   if (t.kind === 'links') {
     let n = 0;
     for (const k of t.links) {
@@ -199,7 +229,7 @@ async function liveState(cfg, t) {
 async function main() {
   const [sub, ...rest] = process.argv.slice(2);
   const args = sub && !sub.startsWith('--') ? rest : process.argv.slice(2);
-  const { flags, positional } = parseFlags(args, { json: 'bool', date: 'string', draft: 'string', fetch: 'bool' });
+  const { flags, positional } = parseFlags(args, { json: 'bool', date: 'string', draft: 'string', fetch: 'bool', add: 'bool' });
   const cfg = config();
   const today = flags.date ?? todayFrom();
   if (flags.date && !/^\d{4}-\d{2}-\d{2}$/.test(flags.date)) throw new UsageError('--date takes YYYY-MM-DD');
@@ -220,15 +250,17 @@ async function main() {
     const ev = readWeek(h, week, 'tuning');
     if (!ev) throw new HarnessError('there is no evidence for this week yet: `discovery-harness tune` reads it first');
     const tunings = listTunings(cfg.projectRoot);
-    const errors = checkPicks(picks, ev.pages, { writtenThisWeek: tunings.filter((t) => t.written && weekOf(t.written) === week).length });
+    const before = flags.add ? (ev.picks || []).filter((k) => !tunings.some((t) => t.route === k.route && t.kind === k.kind && t.written && weekOf(t.written) === week)) : [];
+    const errors = checkPicks([...before, ...(Array.isArray(picks) ? picks : [])], ev.pages, { writtenThisWeek: tunings.filter((t) => t.written && weekOf(t.written) === week).length });
+    if (!Array.isArray(picks)) errors.unshift('the picks are a JSON list of {"route", "kind"}');
     if (errors.length) throw new HarnessError('the picks were not saved:', { details: errors });
     const kept = picks.map((p) => {
       const page = ev.pages.find((e) => e.route === p.route);
       const signal = page.signals.find((s) => s.kind === p.kind);
       return { route: p.route, kind: p.kind, why: signal?.why ?? [], searches: p.kind === 'title' ? page.searches : [], now: { title: page.title, description: page.description } };
     });
-    writeWeek(h, week, 'tuning', { ...ev, picks: kept });
-    console.log(`saved ${kept.length} tuning pick(s) for ${week}`);
+    writeWeek(h, week, 'tuning', { ...ev, picks: [...(flags.add ? ev.picks || [] : []), ...kept] });
+    console.log(`saved ${kept.length} tuning pick(s) for ${week}${flags.add && ev.picks?.length ? `, beside ${ev.picks.length} kept already` : ''}`);
     return 0;
   }
 
@@ -240,7 +272,14 @@ async function main() {
     const tunings = listTunings(cfg.projectRoot);
     const pages = new Map((ev?.pages || []).map((p) => [p.route, p]));
     const briefs = new Map(listBriefs(cfg.projectRoot).map((b) => [b.slug, b]));
+    const updating = t.kind === 'update' && Array.isArray(t.edits);
     const errors = checkTuning(t, {
+      ...(updating
+        ? {
+            pageText: await pageText(cfg, t.route),
+            commits: t.edits.some((e) => e.change) ? commitsNamed(cfg, t.edits.map((e) => e.change?.commit).filter(Boolean)) : null,
+          }
+        : {}),
       factSections: factSectionsOf(resolveSite(cfg)),
       product: cfg.product.name,
       pick,
@@ -255,10 +294,13 @@ async function main() {
       // A links pick the evidence gave no signal: its why is the run's own, given per link.
       pick.why = ["The week's evidence gave this page no link signal: these links rest on the run's judgment that the pages answer one reader's next question, as each link's why says."];
     }
+    if (pick && t.kind === 'update' && !pick.why.length) {
+      pick.why = ['The page was read against the product record and the app\'s changes: each edit says what no longer holds or what the page lacks, and why.'];
+    }
     if (errors.length) throw new HarnessError('the tuning brief was not written:', { details: errors });
     const dir = tuningDir(cfg.projectRoot);
     mkdirSync(dir, { recursive: true });
-    const slug = tuningSlug(t.route, today);
+    const slug = tuningSlug(t.route, today, t.kind);
     const path = join(dir, `${slug}.md`);
     if (existsSync(path)) throw new HarnessError(`there is a tuning brief ${slug} already`);
     writeFileSync(path, formatTuning(t, { product: cfg.product.name, written: today, language: cfg.language, pick }));
@@ -311,7 +353,7 @@ async function main() {
     const tmp = mkdtempSync(join(tmpdir(), 'dsh-index-'));
     try {
       const branch = tuneBranch(slug);
-      const commit = commitToNewBranch(cfg.projectRoot, branch, files, `Tune ${t.route}: ${{ title: 'a new title and description', links: 'links to add', retire: 'retire it with a redirect', refresh: 'refresh it from its brief' }[t.kind]}`, join(tmp, 'index'));
+      const commit = commitToNewBranch(cfg.projectRoot, branch, files, `Tune ${t.route}: ${tuningHeading(t.kind)}`, join(tmp, 'index'));
       console.log(`put the tuning brief${t.kind === 'refresh' ? ', the refreshed brief and the draft' : ''} on ${branch} (${commit.slice(0, 7)})`);
     } finally {
       rmSync(tmp, { recursive: true, force: true });

@@ -71,6 +71,19 @@ export function readHtml(html, siteUrl = null) {
   return { title: title ? strip(title) : null, h1: h1 ? strip(h1) : null, description: desc ? strip(desc) : null, links: readLinks(html, siteUrl) };
 }
 
+/**
+ * A page's words as a reader reads them: the text of its <main> (else its <body>, else
+ * the whole file less its frontmatter), without scripts, styles, tags or Markdown marks.
+ * An update to a page (part 5) quotes these.
+ */
+export function textOf(content) {
+  const c = String(content ?? '');
+  const body = /<main[^>]*>([\s\S]*?)<\/main>/i.exec(c)?.[1] ?? /<body[^>]*>([\s\S]*?)<\/body>/i.exec(c)?.[1] ?? c.replace(/^---\n[\s\S]*?\n---/, '');
+  const noCode = body.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/^(import|export)\s.*$/gm, ' ');
+  const md = noCode.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/^\s{0,3}(#{1,6}|[-*+]|\d+[.)])\s+/gm, '').replace(/(\*\*|__|\*|`)/g, '');
+  return strip(md);
+}
+
 /** A source file's title and main heading: frontmatter `title:`, <title>, <h1>, or a Markdown `# ` heading. */
 export function readSource(text) {
   const front = /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? '';

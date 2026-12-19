@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { route, toolHeader } from '../lib/cli.mjs';
 import { findAppRoots } from '../lib/app.mjs';
-import { decide, findSiteRoots, htmlLang, parseSets, sourceLanguage } from '../lib/setup.mjs';
+import { articlesFolderOf, decide, findSiteRoots, htmlLang, parseSets, sourceLanguage } from '../lib/setup.mjs';
 import { TOOLS } from '../lib/tools.mjs';
 import { PLUGIN_ROOT, cleanup, git, makeProject, run, tempDir } from './helpers.mjs';
 
@@ -159,6 +159,18 @@ describe('setup', () => {
     expect(parseSets(['appUrl=http://localhost:5173/', 'appRoot=../app'])).toEqual({ appUrl: 'http://localhost:5173', appRoot: '../app' });
   });
 
+  test("the site's folder for articles: the one its pages use, else /blog, or the owner's", () => {
+    expect(articlesFolderOf(['/', '/pricing', '/features/word-counts', '/blog/a', '/blog/b', '/guides/c'])).toBe('/blog');
+    expect(articlesFolderOf(['/guides/a', '/guides/b', '/blog/c'])).toBe('/guides');
+    expect(articlesFolderOf(['/', '/pricing', '/features/word-counts', '/blog/2026/a'])).toBeNull();
+    const base = { current: null, recordText: '# What Wordbill does\n', detectedLanguage: 'en', properties: null, keys: {}, sets: {} };
+    expect(decide({ ...base, pageRoutes: ['/guides/a'] }).settings.articlesRoute).toBe('/guides');
+    expect(decide({ ...base, pageRoutes: ['/'] }).settings.articlesRoute).toBe('/blog');
+    expect(decide({ ...base, current: { articlesRoute: '/learn' }, pageRoutes: ['/guides/a'] }).settings.articlesRoute).toBe('/learn');
+    expect(decide({ ...base, sets: parseSets(['articlesRoute=Resources/']) }).settings.articlesRoute).toBe('/resources');
+    expect(parseSets(['articlesRoute=']).articlesRoute).toBe('/');
+  });
+
   test('a first setup in the fixture writes the settings from what it reads', () => {
     const { dir, env } = makeProject({ settings: false });
     delete env.PERPLEXITY_API_KEY;
@@ -170,6 +182,7 @@ describe('setup', () => {
       productRecord: 'discovery/product.md',
       siteRoot: 'site',
       siteUrl: 'https://wordbill.example',
+      articlesRoute: '/blog',
       appRoot: 'app',
       appUrl: null,
       searchConsole: { property: 'sc-domain:wordbill.example' },

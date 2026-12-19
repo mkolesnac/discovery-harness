@@ -1,7 +1,8 @@
 /**
  * tune: the evidence's signals and the tuning brief's rules (pure), then the tool in
  * the fixture: a title seen but not clicked, a page nobody links to, a quiet page
- * retired, a page whose facts changed refreshed, each fix checked live and measured.
+ * retired, a page whose facts changed refreshed, a page the product outgrew updated,
+ * each fix checked live and measured.
  */
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,7 +10,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { formatTuning, holdsWord, parseTuning, pageSlug, checkTuning } from '../../lib/tuning.mjs';
-import { cleanup, FIXTURE, git, makeProject, run, tempDir } from '../../tests/helpers.mjs';
+import { cleanup, DRAFT, FIXTURE, git, makeProject, run, tempDir } from '../../tests/helpers.mjs';
 import { beforeAfter, checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, quietLine, staleLines, titleSignals } from './tuneLib.mjs';
 
 afterAll(cleanup);
@@ -83,7 +84,7 @@ describe('the pure half', () => {
       'pick 1: the week\'s evidence gives /a no reason to change its title',
       'pick 2: / was tuned on 2026-12-01; it may be tuned again from 2027-01-26',
       'pick 3: /z is not a page of the site',
-      'pick 4: "rewrite" is none of title, links, retire, refresh',
+      'pick 4: "rewrite" is none of title, links, retire, refresh, update',
     ]);
   });
 
@@ -128,6 +129,43 @@ describe('the pure half', () => {
     expect(checkTuning({ ...retire, route: '/', redirect: { to: '/', why: '' } }, { ...ctx, pick: { ...pick, kind: 'retire' } })).toEqual(['the homepage is never retired', 'a page does not redirect to itself', '/ is not a page of the site', 'the brief says not why its page goes to that one']);
   });
 
+  const UPDATE = {
+    route: '/features/word-counts',
+    kind: 'update',
+    edits: [
+      { now: 'Wordbill counts the source words and attaches the count.', to: 'Wordbill counts the source words of .docx, .xliff and .txt files and attaches the count.', why: 'The page names no format, and buyers ask which files count.', fact: 'What it does' },
+      { after: 'Every invoice with its word count', to: 'Agencies expect the word count on the invoice.', why: 'It says why the count is there.', source: { url: 'https://translatorsforum.example/t/minimum-fees', read: '2026-12-17' } },
+    ],
+  };
+  const PAGE_TEXT = 'Every invoice with its word count Wordbill counts the source words and attaches the count.';
+
+  test("an update's rules: the page's own words quoted, each edit on its basis", () => {
+    const uctx = { ...ctx, pick: { ...pick, kind: 'update', why: [] }, pageText: PAGE_TEXT, tunings: [{ route: '/features/word-counts', written: '2026-12-10', kind: 'title' }] };
+    // An update keeps a page true, so a fix a week before does not hold it back.
+    expect(checkTuning(UPDATE, uctx)).toEqual([]);
+    const bad = {
+      ...UPDATE,
+      edits: [
+        { now: 'Wordbill counts every word.', to: 'Counts words for $9 a month, the best there is.', why: '', fact: 'What it does' },
+        { now: 'x', after: 'y', to: '', why: 'w', fact: 'What it does' },
+        { now: 'Wordbill counts the source words and attaches the count.', to: 'wordbill counts the source words and attaches the count.', why: 'w', fact: 'What it does' },
+      ],
+    };
+    expect(checkTuning(bad, uctx)).toEqual([
+      'edit 1: "Wordbill counts every word." is not on /features/word-counts as it reads today',
+      'edit 1: it says not why',
+      'edit 1: claim "Counts words for $9 a month, the best there is.": 9 is not in the record\'s "What it does"',
+      'edit 1: it says "best", which only a sourced line may say',
+      'edit 2: it says no new words',
+      'edit 2: it either replaces the page\'s words ("now") or adds after them ("after")',
+      'edit 2: "x" is not on /features/word-counts as it reads today',
+      'edit 3: the new words are the ones the page has',
+    ]);
+    expect(checkTuning({ ...UPDATE, edits: Array(6).fill(UPDATE.edits[0]) }, uctx)).toContain('the brief holds 6 edits; one update holds 5 at most, and more is a page to rewrite from a brief');
+    expect(checkTuning(UPDATE, { ...uctx, pageText: null })).toEqual(['/features/word-counts could not be read today: an update quotes the page\'s own words']);
+    expect(checkPicks([{ route: '/a', kind: 'update' }, { route: '/a', kind: 'title' }], [{ route: '/a', tuned: { on: '2026-12-10', again: '2027-02-04' }, signals: [{ kind: 'title' }] }])).toEqual(['pick 2: /a was tuned on 2026-12-10; it may be tuned again from 2027-02-04']);
+  });
+
   test('the form, written and read back', () => {
     const text = formatTuning(TITLE, { product: 'Wordbill', written: '2026-12-17', language: 'en', pick });
     expect(text).toContain('# Tune /features/word-counts: a new title and description\n\nTuning brief for a page of Wordbill\'s site, written 2026-12-17. Language: en.');
@@ -138,6 +176,9 @@ describe('the pure half', () => {
     expect(l.links).toEqual([{ from: '/b', text: 'see a', to: '/a', why: 'Next question.' }]);
     expect(parseTuning(formatTuning({ route: '/a', kind: 'retire', redirect: { to: '/', why: 'It says the same.' } }, { product: 'W', written: '2026-12-17', language: 'en', pick: { why: ['x'] } })).redirect).toEqual({ to: '/', why: 'It says the same.' });
     expect(pageSlug('/')).toBe('home');
+    const u = formatTuning(UPDATE, { product: 'W', written: '2026-12-17', language: 'en', pick: { why: ['x'] } });
+    expect(u).toContain('1. Replace "Wordbill counts the source words and attaches the count." with: Wordbill counts the source words of .docx, .xliff and .txt files and attaches the count. [fact: What it does]\n   Why: The page names no format, and buyers ask which files count.');
+    expect(parseTuning(u).edits).toEqual(UPDATE.edits.map((e) => ({ now: null, after: null, ...e })));
   });
 });
 
@@ -158,7 +199,7 @@ describe('run in the fixture', () => {
     for (const t of ['search-data', 'index-status', 'ai-check']) run([t], { cwd: dir, env });
     const ev = JSON.parse(run(['tune'], { cwd: dir, env }).stdout);
     expect(ev.pagesFrom).toBe('the live site');
-    expect(ev.cap).toEqual({ max: 3, writtenThisWeek: 0, repeatWeeks: 8 });
+    expect(ev.cap).toMatchObject({ max: 3, writtenThisWeek: 0, repeatWeeks: 8 });
     const wc = ev.pages.find((p) => p.route === '/features/word-counts');
     expect(wc.signals.map((s) => s.kind)).toEqual(['title']);
     expect(wc.links).toEqual(['/', '/pricing']);
@@ -223,7 +264,7 @@ describe('run in the fixture', () => {
 
     // The refresh: the brief written again from the record as it stands, then its draft, on one branch.
     const draft = join(tempDir(), 'draft.md');
-    writeFileSync(draft, '# Minimum fees\n\nWordbill costs $14 a month.\n');
+    writeFileSync(draft, `${DRAFT}\nWordbill costs $14 a month.\n`);
     expect(run(['tune', 'draft-branch', 'minimum-fees-2026-12-17', '--draft', draft], { cwd: dir, env }).stderr).toContain('the page brief minimum-fees was not refreshed since 2026-12-17');
     const fresh = { ...brief, claims: [...BRIEF.claims, { text: 'Wordbill costs $14 a month.', fact: 'What it does' }] };
     expect(run(['brief', 'write', '--refresh'], { cwd: dir, env, input: JSON.stringify(fresh) }).stdout.trim()).toBe('refreshed the brief for /blog/minimum-fees (discovery/briefs/minimum-fees.md)');
@@ -240,6 +281,24 @@ describe('run in the fixture', () => {
     for (const f of ['discovery/briefs/minimum-fees.md', 'discovery/tuning/minimum-fees-2026-12-17.md']) rmSync(join(dir, f));
     git(['merge', '-q', '--no-ff', '-m', 'merge', 'discovery/tune-minimum-fees-2026-12-17'], dir);
     expect(run(['tune', 'check'], { cwd: dir, env: later(env, '2027-01-14', replay) }).stdout.trim().split('\n').sort()).toEqual(['/about (retire): live, it redirects to /', '/blog/minimum-fees (refresh): live, its branch is merged']);
+  });
+
+  test('a feature changed: the page that describes it is updated, quoted from the page as it reads today, and live once its new words are', () => {
+    const { dir, env } = makeProject();
+    const ev = JSON.parse(run(['tune'], { cwd: dir, env }).stdout);
+    expect(ev.changes).toEqual([]);
+    expect(run(['tune', 'save'], { cwd: dir, env, input: JSON.stringify([{ route: '/blog/minimum-fees', kind: 'links' }]) }).status).toBe(0);
+    expect(run(['tune', 'save', '--add'], { cwd: dir, env, input: JSON.stringify([{ route: '/features/word-counts', kind: 'update' }]) }).stdout.trim()).toBe('saved 1 tuning pick(s) for 2026-W51, beside 1 kept already');
+    const update = { route: '/features/word-counts', kind: 'update', edits: [{ now: 'Wordbill counts the source words and attaches the count.', to: 'Wordbill counts the source words of .docx, .xliff and .txt files and attaches the count.', why: 'The page names no format, and buyers ask which files count.', fact: 'What it does' }] };
+    expect(run(['tune', 'write'], { cwd: dir, env, input: JSON.stringify({ ...update, edits: [{ ...update.edits[0], now: 'Wordbill counts words.' }] }) }).stderr).toContain('"Wordbill counts words." is not on /features/word-counts as it reads today');
+    expect(run(['tune', 'write'], { cwd: dir, env, input: JSON.stringify(update) }).stdout.trim()).toBe('wrote the tuning brief for /features/word-counts (discovery/tuning/word-counts-update-2026-12-17.md)');
+    const text = readFileSync(join(dir, 'discovery/tuning/word-counts-update-2026-12-17.md'), 'utf8');
+    expect(text).toContain('# Tune /features/word-counts: update what it says');
+    expect(text).toContain("- The page was read against the product record and the app's changes");
+    expect(run(['tune', 'draft-branch', 'word-counts-update-2026-12-17'], { cwd: dir, env }).stdout).toMatch(/^put the tuning brief on discovery\/tune-word-counts-update-2026-12-17/);
+    expect(run(['tune', 'check'], { cwd: dir, env }).stdout).toContain('/features/word-counts (update): not live, 0 of 1 edits are on the page');
+    const served = { match: { method: 'GET', url: 'https://wordbill.example/features/word-counts' }, status: 200, body: `<!doctype html><html><head><title>Word counts</title></head><body><main><h1>Every invoice with its word count</h1><p>${update.edits[0].to}</p></main></body></html>` };
+    expect(run(['tune', 'check'], { cwd: dir, env: later(env, '2026-12-24', replayWith([served])) }).stdout).toContain('/features/word-counts (update): live, all 1 edits are on the page');
   });
 
   test('before launch, the pages and their links come from the source folder', () => {

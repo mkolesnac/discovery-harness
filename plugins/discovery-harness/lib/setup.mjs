@@ -8,7 +8,8 @@
  *   discovery-harness setup --yes [--set <key>=<value>]…
  *       writes the file; fails, naming them, while anything is unsettled
  *
- * The keys `--set` takes: appRoot (the folder holding the app's own source, empty for
+ * The keys `--set` takes: articlesRoute (the site's folder for articles, /blog; / for
+ * the top level), appRoot (the folder holding the app's own source, empty for
  * none), appUrl (where a demo copy of the app runs for screenshots, never production;
  * empty for none), siteRoot (the folder holding the site's source, empty for
  * none), property (the Search Console property; empty for none yet), siteUrl (empty while
@@ -20,7 +21,8 @@
  *
  * What it reads: the product record (lib/product.mjs) for the product's name and its
  * buyers' market; the repository for a folder holding a site (a web framework's config
- * file) and the language its pages declare (`<html lang>`), or the live homepage's; the
+ * file), the language its pages declare (`<html lang>`), or the live homepage's, and
+ * its folder for articles (the pages' routes, from the source or the sitemap); the
  * properties the service account sees in Search Console (where its key file is in
  * place); and which assistants have a key. A site with no public address and no Search
  * Console property yet is settled as such: the AI check needs neither.
@@ -37,11 +39,12 @@ import { ASSISTANTS, DEFAULTS } from './defaults.mjs';
 import { HarnessError, UsageError } from './errors.mjs';
 import { searchConsoleKeyStatus } from './keys.mjs';
 import { request } from './net.mjs';
+import { livePages, sourcePages } from './sitePages.mjs';
 import { excludeStateDir, projectContext } from './projectRoot.mjs';
 import { buyersIn, productName } from './records.mjs';
 import { parseFlags } from './tool.mjs';
 
-const SET_KEYS = ['siteRoot', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
+const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
 
 /** `--set` values parsed into setting values. */
 export function parseSets(list = []) {
@@ -63,6 +66,7 @@ export function parseSets(list = []) {
         : [];
     } else if (key === 'siteUrl' || key === 'appUrl') out[key] = value.replace(/\/+$/, '');
     else if (key === 'language') out.language = value.toLowerCase();
+    else if (key === 'articlesRoute') out.articlesRoute = `/${value.toLowerCase().replace(/^\/+|\/+$/g, '')}`;
     else out[key] = value;
   }
   return out;
@@ -73,6 +77,23 @@ export function countryOf(market) {
   if (!market) return null;
   const m = market.toUpperCase();
   return m === 'UK' ? 'GB' : m;
+}
+
+/** Folder names sites give their articles and guides, most usual first. */
+export const ARTICLE_FOLDERS = ['blog', 'articles', 'guides', 'resources', 'learn', 'posts', 'insights', 'help', 'knowledge'];
+
+/**
+ * The site's folder for articles, from its pages' routes: the folder of that kind
+ * ({@link ARTICLE_FOLDERS}) that holds the most pages, or null where none holds one.
+ */
+export function articlesFolderOf(routes) {
+  const count = new Map();
+  for (const r of routes) {
+    const parts = (r || '').split('/').filter(Boolean);
+    if (parts.length === 2 && ARTICLE_FOLDERS.includes(parts[0].toLowerCase())) count.set(parts[0].toLowerCase(), (count.get(parts[0].toLowerCase()) || 0) + 1);
+  }
+  const best = [...count.entries()].sort((a, b) => b[1] - a[1] || ARTICLE_FOLDERS.indexOf(a[0]) - ARTICLE_FOLDERS.indexOf(b[0]))[0];
+  return best ? `/${best[0]}` : null;
 }
 
 const domainOfUrl = (url) => {
@@ -88,7 +109,7 @@ const domainOfUrl = (url) => {
  * the arguments carry what the reads returned. A site with no public address yet, or not
  * in Search Console yet, is settled as null: the AI check runs without it.
  */
-export function decide({ current, recordText, siteRoots = [], appRoots = [], detectedLanguage = null, properties, keys, sets }) {
+export function decide({ current, recordText, siteRoots = [], appRoots = [], pageRoutes = [], detectedLanguage = null, properties, keys, sets }) {
   const ask = [];
   const has = (k) => Object.prototype.hasOwnProperty.call(sets, k);
   const productRecord = current?.productRecord ?? DEFAULTS.productPath;
@@ -110,6 +131,9 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], det
   }
 
   const siteUrl = has('siteUrl') ? sets.siteUrl || null : property ? propertyUrl(property).replace(/\/+$/, '') : current?.siteUrl ?? null;
+
+  // Part 2: where new pages go. The site's own folder for articles where it has one, else /blog.
+  const articlesRoute = has('articlesRoute') ? sets.articlesRoute : current?.articlesRoute ?? articlesFolderOf(pageRoutes) ?? '/blog';
 
   const name = productName(recordText);
   if (!name) ask.push({ key: 'product', why: `there is no product record yet (${productRecord}): the weekly run drafts it with the owner (discovery-harness product write)`, options: [] });
@@ -142,6 +166,7 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], det
       productRecord,
       siteRoot,
       siteUrl,
+      articlesRoute,
       appRoot,
       appUrl,
       searchConsole: { property },
@@ -264,7 +289,9 @@ export async function runSetup(args, io) {
     }
   }
 
-  const { settings, ask } = decide({ current, recordText, siteRoots, appRoots, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, io.env)).map((p) => p.route) : [];
+  const { settings, ask } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  if (!sets.articlesRoute && !current?.articlesRoute && !articlesFolderOf(pageRoutes)) notes.push(`the site has no folder for articles yet: new pages go under ${settings.articlesRoute} (--set articlesRoute=<path> to choose another)`);
   const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
 
   if (flags['dry-run']) {

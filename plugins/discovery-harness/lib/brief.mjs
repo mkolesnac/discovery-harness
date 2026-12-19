@@ -8,16 +8,23 @@
  *   Brief for a new page of <product>'s site, written 2026-12-18. Language: en.
  *
  *   - Question: q02
+ *   - Also answers: q05
  *   - Buyer: <a kind of buyer from the product record>
  *   - Route: /blog/<slug>
  *
  *   ## Searches it should win
  *   - <search> — 413 a week, Google shows <page> at 10.7
+ *   ## What answers it now
+ *   - <address> read 2026-12-18. It lacks: <what a reader does not get there>
  *   ## What the answer says
  *   1. <claim> [fact: <a section of the product record>]
  *   2. <claim> [source: <address>, read 2026-12-18]
+ *   ## What a reader gets here and not there
+ *   - <claim> [fact: <section>] (a worked example, a calculation, a rule with its source)
  *   ## What only <product> can say
  *   - <claim> [fact: <section>]
+ *   ## Why not a page the site has
+ *   - /blog/invoice-per-word: <why it cannot hold this answer>
  *   ## What the page must not say
  *   - <claim> [fact: <section>]
  *   ## Links
@@ -30,7 +37,11 @@
  * Every claim carries its basis: a section of the product record, or an outside source
  * with the date it was read. The rules (`checkBrief`, `checkPage`) are the plugin's
  * publishing rules: every claim traces to a fact or a source; no number, rating or
- * quote that is not in one; something only this product can say; a cap on volume.
+ * quote that is not in one; something only this product can say; substance enough
+ * for a page of its own (claims, outside sources, what it adds to the pages that
+ * answer the question now); no new page where a page the site has could hold the
+ * answer; every new page one level under the site's articles folder; a ceiling on
+ * volume, never a target.
  */
 
 const CLAIM = /^(?:\d+\.|-)\s+(.+?)\s+\[(fact|source|change):\s*(.+?)\]\s*$/;
@@ -47,7 +58,8 @@ export function slugOf(route, question = '') {
     .slice(0, 60) || 'page';
 }
 
-const basisText = (c) => (c.fact ? `[fact: ${c.fact}]` : c.change ? `[change: ${c.change.commit}, ${c.change.date}]` : `[source: ${c.source.url}, read ${c.source.read}]`);
+/** A claim's basis as a brief writes it: `[fact: …]`, `[change: <commit>, <date>]` or `[source: <address>, read <date>]`. */
+export const basisText = (c) => (c.fact ? `[fact: ${c.fact}]` : c.change ? `[change: ${c.change.commit}, ${c.change.date}]` : `[source: ${c.source.url}, read ${c.source.read}]`);
 
 /** A screenshot's step in a brief's words: click <selector>, type <selector> = <text>, wait <ms>, wait for <selector>. */
 export function formatStep(s) {
@@ -101,6 +113,7 @@ export function formatBrief(b, { product, written, refreshed = null }) {
     `Brief for a new page of ${product}'s site, written ${written}${refreshed ? `, refreshed ${refreshed}` : ''}. Language: ${b.language}.`,
     '',
     `- Question: ${b.questionId ?? 'none'}`,
+    ...(b.alsoAnswers?.length ? [`- Also answers: ${b.alsoAnswers.join(', ')}`] : []),
     `- Buyer: ${b.buyer}`,
     `- Route: ${b.route}`,
     '',
@@ -108,14 +121,17 @@ export function formatBrief(b, { product, written, refreshed = null }) {
     '',
     ...(b.searches?.length ? b.searches.map((s) => `- ${s.query} — ${s.impressions} a week${s.page ? `, Google shows ${s.page} at ${s.position}` : ''}`) : ['- None measured yet.']),
     '',
+    ...(b.ranksNow?.length ? ['## What answers it now', '', ...b.ranksNow.map((r) => `- ${r.url} read ${r.read}. It lacks: ${oneLine(r.lacks)}`), ''] : []),
     '## What the answer says',
     '',
     ...b.claims.map((c, i) => `${i + 1}. ${c.text.trim()} ${basisText(c)}`),
     '',
+    ...(b.adds?.length ? ['## What a reader gets here and not there', '', ...list(b.adds), ''] : []),
     `## What only ${product} can say`,
     '',
     ...list(b.unique || []),
     '',
+    ...(b.considered?.length ? ['## Why not a page the site has', '', ...b.considered.map((c) => `- ${c.route}: ${oneLine(c.why)}`), ''] : []),
     ...(b.change ? formatChange(b.change) : []),
     ...(b.compare ? formatCompare(b.compare, product) : []),
     '## What the page must not say',
@@ -136,6 +152,7 @@ export function formatBrief(b, { product, written, refreshed = null }) {
   ].join('\n');
 }
 
+const oneLine = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
 const esc = (t) => t.trim().replace(/\|/g, '\\|');
 const unesc = (t) => t.trim().replace(/\\\|/g, '|');
 
@@ -179,12 +196,15 @@ function parseCompare(heading, body, product) {
   };
 }
 
+/** A claim from its text and its basis as a brief writes it (`fact`, `change` or `source`, and what follows the colon). */
+export const claimOf = (text, kind, value) => (kind === 'fact' ? { text, fact: value.trim() } : kind === 'change' ? { text, change: parseChange(value) } : { text, source: parseSource(value) });
+
 function claimsUnder(section) {
   return (section || '')
     .split('\n')
     .map((l) => CLAIM.exec(l.trim()))
     .filter(Boolean)
-    .map((m) => (m[2] === 'fact' ? { text: m[1], fact: m[3].trim() } : m[2] === 'change' ? { text: m[1], change: parseChange(m[3]) } : { text: m[1], source: parseSource(m[3]) }));
+    .map((m) => claimOf(m[1], m[2], m[3]));
 }
 
 function parseChange(s) {
@@ -219,6 +239,7 @@ export function parseBrief(text) {
     refreshed: /refreshed (\d{4}-\d{2}-\d{2})/.exec(text)?.[1] ?? null,
     language: /Language: ([a-z]{2})\./.exec(text)?.[1] ?? null,
     questionId: (field('Question') ?? 'none') === 'none' ? null : field('Question'),
+    alsoAnswers: (field('Also answers') ?? '').split(/[,\s]+/).filter(Boolean),
     buyer: field('Buyer'),
     route: field('Route'),
     searches: get('Searches it should win')
@@ -226,7 +247,18 @@ export function parseBrief(text) {
       .map((l) => /^-\s+(.+?)\s+—\s+(\d+) a week/.exec(l))
       .filter(Boolean)
       .map((m) => ({ query: m[1], impressions: Number(m[2]) })),
+    ranksNow: get('What answers it now')
+      .split('\n')
+      .map((l) => /^-\s+(\S+)\s+read\s+(\d{4}-\d{2}-\d{2})\.\s+It lacks:\s+(.+)$/.exec(l.trim()))
+      .filter(Boolean)
+      .map((m) => ({ url: m[1], read: m[2], lacks: m[3] })),
     claims: claimsUnder(get('What the answer says')),
+    adds: claimsUnder(get('What a reader gets here')),
+    considered: get('Why not a page the site has')
+      .split('\n')
+      .map((l) => /^-\s+(\/\S*):\s+(.+)$/.exec(l.trim()))
+      .filter(Boolean)
+      .map((m) => ({ route: m[1], why: m[2] })),
     unique: claimsUnder(get('What only')),
     mustNot: claimsUnder(get('What the page must not say')),
     change: changeHeading ? { release: changeHeading.replace(/^What changed in\s+/, '').trim(), claims: claimsUnder(sec[changeHeading].join('\n')), screenshots: parseScreenshots(get('Screenshots')) } : null,
@@ -353,27 +385,118 @@ function changeProblems(c, { commits, maxScreenshots }) {
   return errors;
 }
 
+const ROUTE = /^\/[a-z0-9/_-]*$/i;
+const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+const norm = (r) => (r || '').replace(/\/+$/, '') || '/';
+
+/** Whether a route sits directly in the site's articles folder: `/blog/<slug>`, one level, nothing deeper. */
+export function inArticles(route, articlesRoute) {
+  if (!route || !articlesRoute) return false;
+  const base = norm(articlesRoute);
+  const prefix = base === '/' ? '/' : `${base}/`;
+  if (!route.startsWith(prefix)) return false;
+  return SLUG.test(route.slice(prefix.length));
+}
+
 /**
  * The brief's problems, one line each: empty when it may be written.
- * `factSections` maps each heading of the product record to its text.
+ * `factSections` maps each heading of the product record to its text. A new page
+ * (`newPage`, every brief but a refresh) is held to more: its route sits directly in
+ * `articlesRoute`; it names the pages of the site that came closest (`considered`,
+ * each one of `sitePages` where the run's evidence lists them) and why none could hold
+ * the answer; no page added before has moved nothing (`held`); and the ceiling over
+ * the last `windowWeeks` weeks (`pagesInWindow` of `maxNewPages`, `articlesInWindow`
+ * of `maxArticles`) has room. A ceiling is never a target: no rule asks for a page.
  */
-export function checkBrief(b, { factSections, product, writtenThisWeek = 0, maxPerWeek = Infinity, commits = null, articlesThisWeek = 0, maxArticles = Infinity, maxScreenshots = Infinity }) {
+export function checkBrief(b, {
+  factSections,
+  product,
+  newPage = true,
+  articlesRoute = null,
+  sitePages = null,
+  held = [],
+  pagesInWindow = 0,
+  maxNewPages = Infinity,
+  windowWeeks = 1,
+  minClaims = 1,
+  minSourced = 0,
+  commits = null,
+  articlesInWindow = 0,
+  maxArticles = Infinity,
+  maxScreenshots = Infinity,
+  questionIds = null,
+}) {
   const errors = [];
   if (!b.question?.trim()) errors.push('the brief has no question');
-  if (!b.route || !/^\/[a-z0-9/_-]*$/i.test(b.route)) errors.push(`the route "${b.route ?? ''}" is not a path such as /blog/how-to-invoice-per-word`);
+  if (!b.route || !ROUTE.test(b.route)) errors.push(`the route "${b.route ?? ''}" is not a path such as /blog/how-to-invoice-per-word`);
   if (!b.buyer) errors.push('the brief names no buyer');
   if (!b.claims?.length) errors.push('"What the answer says" holds no claim');
   if (!b.unique?.length) errors.push(`"What only ${product} can say" is empty: without something only this product can say, there is no page`);
-  const all = [...(b.claims || []).map((c) => ['claim', c]), ...(b.unique || []).map((c) => ['only', c]), ...(b.mustNot || []).map((c) => ['must not', c])];
-  for (const [where, c] of all) errors.push(...claimProblems(where, c, factSections, commits));
+  const all = [
+    ...(b.claims || []).map((c) => ['claim', c]),
+    ...(b.adds || []).map((c) => ['adds', c]),
+    ...(b.unique || []).map((c) => ['only', c]),
+    ...(b.mustNot || []).map((c) => ['must not', c]),
+  ];
+  for (const [where, c] of all) errors.push(...claimProblems(where === 'adds' ? 'claim' : where, c, factSections, commits).map((e) => (where === 'adds' ? e.replace(/^claim /, 'what it adds ') : e)));
+  if (questionIds) for (const q of [b.questionId, ...(b.alsoAnswers || [])].filter(Boolean)) if (!questionIds.includes(q)) errors.push(`${q} is not a question of the set`);
+
+  // Substance: enough to stand as a page, more than the pages that answer it now.
+  const rows = (b.compare?.rows || []).map((r) => r.theirs).filter(Boolean);
+  // A comparison's rows and an article's changes are part of what the page says.
+  const said = (b.claims?.length ?? 0) + (b.change?.claims?.length ?? 0) + (b.compare?.rows?.length ?? 0);
+  if (said < minClaims) errors.push(`the page says ${said} thing(s); a page of its own says ${minClaims} at least, or it is a paragraph for a page the site has`);
+  const sourced = [...(b.claims || []), ...rows].filter((c) => c.source).length;
+  if (sourced < minSourced) errors.push(`${sourced} claim(s) rest on an outside source; a page holds ${minSourced} at least, so it says more about the reader's problem than about ${product}`);
+  if (!b.ranksNow?.length) errors.push('"What answers it now" is empty: read the pages the assistants cite and Google shows for the question, and say what each lacks');
+  for (const r of b.ranksNow || []) {
+    const at = `"What answers it now": ${r.url ?? 'a page'}`;
+    if (!r.url || !/^https?:\/\//.test(r.url)) errors.push(`${at} has no address`);
+    if (!r.read || !/^\d{4}-\d{2}-\d{2}$/.test(r.read)) errors.push(`${at} has no date it was read`);
+    if (!String(r.lacks ?? '').trim()) errors.push(`${at} does not say what it lacks`);
+  }
+  if (!b.adds?.length) errors.push('"What a reader gets here and not there" is empty: a page that adds nothing to what answers the question now is filler');
+
+  if (newPage) {
+    if (!articlesRoute) errors.push('the site has no articles folder set (articlesRoute): setup settles it');
+    else if (b.route && !inArticles(b.route, articlesRoute)) errors.push(`the route ${b.route} is not directly in the articles folder: a new page goes at ${norm(articlesRoute) === '/' ? '' : norm(articlesRoute)}/<slug>, one level, nothing deeper`);
+    const known = sitePages ? new Set(sitePages.map(norm)) : null;
+    if (known && b.route && known.has(norm(b.route))) errors.push(`${b.route} is a page the site has already: update it (a tuning brief, kind update) rather than brief it again`);
+    const others = known ? [...known].filter((r) => r !== '/') : null;
+    if (!b.considered?.length && (others === null || others.length)) errors.push('"Why not a page the site has" is empty: name the pages of the site closest to the question and why none can hold the answer');
+    for (const c of b.considered || []) {
+      if (!c.route || !ROUTE.test(c.route)) errors.push(`"Why not a page the site has": "${c.route ?? ''}" is not a path`);
+      else if (known && !known.has(norm(c.route))) errors.push(`"Why not a page the site has": ${c.route} is not a page of the site`);
+      if (!String(c.why ?? '').trim()) errors.push(`"Why not a page the site has": ${c.route ?? 'a page'} says not why`);
+    }
+    for (const h of held) errors.push(`${h.route} has moved nothing: ${h.why} Rework or retire it before the site takes another new page`);
+    if (pagesInWindow >= maxNewPages) errors.push(`${pagesInWindow} new page(s) were briefed in the last ${windowWeeks} week(s), the ceiling (${maxNewPages}); the ceiling is the most, never a target`);
+  }
   if (b.change) {
     // The release's own name ("v1.4.0") may be said of it.
     for (const c of b.change.claims || []) errors.push(...claimProblems('change', c, factSections, commits, numbersIn(b.change.release || '')));
     errors.push(...changeProblems(b.change, { commits, maxScreenshots }));
-    if (articlesThisWeek >= maxArticles) errors.push(`${articlesThisWeek} article(s) about an app change were written this week, the most a week takes (${maxArticles})`);
+    if (!b.questionId) errors.push('an article about an app change answers a buyer question of the set (questionId): without one, the change goes in the changelog alone');
+    if (!b.change.screenshots?.length) errors.push('an article about an app change shows the change at work in at least one screenshot of the real app');
+    if (newPage && articlesInWindow >= maxArticles) errors.push(`${articlesInWindow} article(s) about an app change were briefed in the last ${windowWeeks} week(s), the ceiling (${maxArticles})`);
   }
-  if (writtenThisWeek >= maxPerWeek) errors.push(`${writtenThisWeek} brief(s) were written this week, the most a week takes (${maxPerWeek})`);
   return errors;
+}
+
+const WORD = /[\p{L}\p{N}]+/gu;
+const stemOf = (w) => w.slice(0, Math.max(5, w.length - 2));
+
+/**
+ * Whether a page's text says what a claim says, near enough: at least half the claim's
+ * words of five letters or more are on the page (a word that starts as it does counts).
+ * A claim with fewer than two such words is taken as said.
+ */
+export function says(pageText, claimText) {
+  const words = [...new Set((claimText.toLowerCase().match(WORD) || []).filter((w) => w.length >= 5))];
+  if (words.length < 2) return true;
+  const page = (pageText.toLowerCase().match(WORD) || []);
+  const hit = words.filter((w) => page.some((p) => p.startsWith(stemOf(w)))).length;
+  return hit * 2 >= words.length;
 }
 
 /**
@@ -384,7 +507,7 @@ export function checkBrief(b, { factSections, product, writtenThisWeek = 0, maxP
 export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {}) {
   const errors = [];
   const rows = (b.compare?.rows || []).flatMap((r) => [r.ours, r.theirs]);
-  const claims = [...b.claims, ...(b.unique || []), ...rows, ...(b.change?.claims || [])].map((c) => c.text).join('\n');
+  const claims = [...b.claims, ...(b.adds || []), ...(b.unique || []), ...rows, ...(b.change?.claims || [])].map((c) => c.text).join('\n');
   const allowed = new Set(numbersIn(claims));
   // List numbers and heading levels are not claims; nor are the dates a comparison's lines were read.
   let text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
@@ -405,6 +528,9 @@ export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {})
     for (const m of text.matchAll(SUPERLATIVE)) if (!sourced.includes(m[0].toLowerCase())) errors.push(`${what} says "${m[0]}", which no sourced line of the ${of} says`);
   }
   for (const n of numbersIn(text)) if (!allowed.has(n)) errors.push(`${what} states ${n}, which no claim of the ${of} holds`);
+  for (const [heading, list] of [['what only the product can say', b.unique || []], ['what the page adds', b.adds || []]]) {
+    for (const c of list) if (!says(pageText, c.text)) errors.push(`${what} leaves out ${heading}: "${c.text.slice(0, 60)}${c.text.length > 60 ? '…' : ''}": it is why the page exists`);
+  }
   for (const m of text.matchAll(QUOTE)) if (!claims.includes(m[1])) errors.push(`${what} quotes "${m[1].slice(0, 60)}", which no claim of the ${of} holds`);
   if (RATING.test(text) && !RATING.test(claims)) errors.push(`${what} states a rating no claim of the ${of} holds`);
   return errors;

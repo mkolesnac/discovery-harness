@@ -7,13 +7,16 @@
  *       the brief's rules (lib/brief.mjs → checkBrief): every claim rests on a section
  *       of the product record or on an outside source with the date it was read; a number
  *       resting on a fact is in that fact; no rating or quote rests on a fact; something
- *       only this product can say; a comparison's rows rest on the product record and on
+ *       only this product can say; substance enough for a page of its own (`briefMinClaims`
+ *       claims, `briefMinSourced` on outside sources, what answers the question now and
+ *       what the page adds to it); a comparison's rows rest on the product record and on
  *       lines of the competitor's record, read at most `competitorLineMaxDays` before the
  *       brief was written. With --fetch, each outside source must also answer, and hold
  *       the numbers of the claims that rest on it.
  *   discovery-harness brief-check <slug> --page <file>
  *       a page's text (the draft, or the page as built, as text): every
- *       number, rating and quote it states is in one of the brief's claims; on a
+ *       number, rating and quote it states is in one of the brief's claims; it says what
+ *       only the product can say and what the page adds (most of each line's long words); on a
  *       comparison page, the date each competitor line was read is stated, and no
  *       ranking word ("best", "cheapest") is used that no sourced line uses
  *
@@ -50,10 +53,11 @@ async function main() {
   } else {
     const factSections = factSectionsOf(resolveSite(cfg));
     const named = brief.change ? [...brief.change.claims.map((c) => c.change?.commit), ...brief.change.screenshots.map((x) => x.commit)].filter(Boolean) : [];
-    problems = checkBrief(brief, { factSections, product: cfg.product.name, ...(brief.change ? { commits: commitsNamed(cfg, named), maxScreenshots: DEFAULTS.maxScreenshots } : {}) });
+    // Where a page goes and how many there are were settled when it was written; what it says is checked again.
+    problems = checkBrief(brief, { factSections, product: cfg.product.name, newPage: false, minClaims: DEFAULTS.briefMinClaims, minSourced: DEFAULTS.briefMinSourced, ...(brief.change ? { commits: commitsNamed(cfg, named), maxScreenshots: DEFAULTS.maxScreenshots } : {}) });
     // The day a comparison is checked on is the day it was written or refreshed: its lines' age counts to then.
     problems.push(...checkComparison(brief.compare, comparisonContext(cfg, { factSections, today: brief.refreshed ?? brief.written })));
-    if (flags.fetch) problems.push(...(await sourceProblems([...brief.claims, ...(brief.compare?.rows || []).map((r) => r.theirs)])));
+    if (flags.fetch) problems.push(...(await sourceProblems([...brief.claims, ...(brief.adds || []), ...(brief.compare?.rows || []).map((r) => r.theirs)])));
   }
   console.log(problems.length ? problems.join('\n') : 'ok');
   return problems.length ? 1 : 0;

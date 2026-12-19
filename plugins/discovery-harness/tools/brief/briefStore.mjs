@@ -8,10 +8,13 @@ import { join, resolve } from 'node:path';
 
 import { parseBrief } from '../../lib/brief.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
+import { listWeeks, readWeek } from '../../lib/history.mjs';
 import { sections } from '../../lib/records.mjs';
 import { HarnessError } from '../../lib/errors.mjs';
-import { weekOf } from '../../lib/weeks.mjs';
+import { lastFinalSearchWeek, shiftWeek, weekOf } from '../../lib/weeks.mjs';
 import { recordsBySlug } from '../competitors/competitorsStore.mjs';
+import { pageNumbers, quietLine, urlOf } from '../tune/tuneLib.mjs';
+import { listTunings } from '../tune/tuneStore.mjs';
 
 export function briefsDir(projectRoot) {
   return resolve(projectRoot, DEFAULTS.briefsPath);
@@ -27,9 +30,59 @@ export function listBriefs(projectRoot) {
     .sort((a, b) => (a.written ?? '').localeCompare(b.written ?? '') || a.slug.localeCompare(b.slug));
 }
 
-/** How many briefs were written in a week. */
-export function writtenIn(briefs, week) {
-  return briefs.filter((b) => b.written && weekOf(b.written) === week).length;
+/** The weeks the ceiling on new pages counts, oldest first: this one and the `newPagesWeeks` − 1 before it. */
+export function windowOf(today, weeks = DEFAULTS.newPagesWeeks) {
+  const w = weekOf(today);
+  return { from: shiftWeek(w, -(weeks - 1)), to: w, weeks };
+}
+
+/** How many briefs were first written in the window (a refresh is no new page), of those `pred` keeps. */
+export function writtenInWindow(briefs, today, pred = () => true) {
+  const { from, to } = windowOf(today);
+  return briefs.filter((b) => b.written && weekOf(b.written) >= from && weekOf(b.written) <= to && pred(b)).length;
+}
+
+const days = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+
+/**
+ * The pages added from a brief that moved nothing (`quietLine`): in the sitemap
+ * `pageQuietWeeks` weeks, not shown in Google once over as many final search weeks, and
+ * no answer to their question naming the product or citing them. Until each is
+ * reworked (its brief refreshed, or a tuning brief written for it, within those weeks)
+ * or retired, the site takes no new page: [{ route, why }].
+ */
+export function heldPages(cfg, briefs, today) {
+  if (!cfg.siteUrl || !briefs.length) return [];
+  const h = cfg.historyDir;
+  const week = weekOf(today);
+  const quiet = DEFAULTS.pageQuietWeeks;
+  const lastFinal = lastFinalSearchWeek(today, DEFAULTS.searchLagDays);
+  const span = listWeeks(h)
+    .filter((w) => w <= lastFinal)
+    .map((w) => [w, readWeek(h, w, 'search')])
+    .filter(([, s]) => s?.final)
+    .slice(-quiet);
+  const takes = listWeeks(h).map((w) => [w, readWeek(h, w, 'index')]).filter(([, i]) => i);
+  const ai = listWeeks(h).filter((w) => w <= week).reverse().map((w) => readWeek(h, w, 'ai')).find(Boolean) ?? null;
+  const tunings = listTunings(cfg.projectRoot);
+  const norm = (u) => (u || '').replace(/\/+$/, '') || '/';
+  const out = [];
+  for (const b of briefs) {
+    if (b.refreshed && days(b.refreshed, today) < quiet * 7) continue;
+    if (tunings.some((t) => t.route === b.route && (t.kind === 'retire' || (t.written && days(t.written, today) < quiet * 7)))) continue;
+    const url = urlOf(cfg.siteUrl, b.route);
+    const liveSince = takes.find(([, i]) => i.pages.some((p) => norm(p.url) === norm(url)))?.[0] ?? null;
+    const answers = b.questionId && ai ? ai.results.filter((r) => r.question === b.questionId && !r.error).map((r) => ({ mentioned: r.mentioned, citesPage: (r.citedUrls || []).some((u) => norm(u) === norm(url)) })) : null;
+    const why = quietLine({ liveSince, week, searchWeeks: span.map(([w]) => w), impressions: pageNumbers(span.map(([, s]) => s), url).impressions, answers, quietWeeks: quiet });
+    if (why) out.push({ route: b.route, why });
+  }
+  return out;
+}
+
+/** The site's pages as this week's evidence read them (`gaps`, else `tune`): their routes, or null where neither ran. */
+export function knownPages(historyDir, week) {
+  const ev = readWeek(historyDir, week, 'gaps') ?? readWeek(historyDir, week, 'tuning');
+  return ev?.pages ? ev.pages.map((p) => p.route) : null;
 }
 
 const norm = (u) => u.replace(/\/+$/, '') || '/';
@@ -42,7 +95,7 @@ export function liveUrl(brief, siteUrl, index) {
 }
 
 /** What a comparison is checked against: the competitor records, the product, the day and the limits. */
-export function comparisonContext(cfg, { factSections, today, comparisonsThisWeek = 0 }) {
+export function comparisonContext(cfg, { factSections, today, comparisonsInWindow = 0 }) {
   return {
     factSections,
     records: recordsBySlug(cfg.projectRoot),
@@ -50,8 +103,9 @@ export function comparisonContext(cfg, { factSections, today, comparisonsThisWee
     today,
     maxDays: DEFAULTS.competitorLineMaxDays,
     minRows: DEFAULTS.comparisonMinRows,
-    comparisonsThisWeek,
-    maxPerWeek: DEFAULTS.maxComparisonsPerWeek,
+    comparisonsInWindow,
+    maxComparisons: DEFAULTS.maxComparisons,
+    windowWeeks: DEFAULTS.newPagesWeeks,
   };
 }
 

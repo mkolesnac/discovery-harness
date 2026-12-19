@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * changes — the app's notable changes (part 6): a changelog entry for each release,
- * written from its real commits, and an article about a change where it gives the site
- * something only this product can say, illustrated with screenshots of the real app.
+ * written from its real commits, and, rarely, an article about a change that answers a
+ * buyer question in depth, illustrated with screenshots of the real app.
  * Nothing is published: each entry and article leaves on a branch.
  *
  *   discovery-harness changes
@@ -15,9 +15,11 @@
  *       the words it adds that a user may read, and its diff, trimmed
  *   discovery-harness changes save < picks.json
  *       keeps the run's picks for the week: a JSON list of {"release", "notable":
- *       [commits], "article": <commit> | null}; the notable commits change code a buyer
- *       uses, at most `maxChangesPerEntry` a release, and the articles at most
- *       `maxArticlesPerWeek` less those written this week
+ *       [commits], "article": <commit> | null, "question": <question id>}; the notable
+ *       commits change code a buyer uses, at most `maxChangesPerEntry` a release; an
+ *       article answers a buyer question of the set, and the articles are at most
+ *       `maxArticles` over `newPagesWeeks` weeks, within `maxNewPages`. Ceilings, never
+ *       targets: an empty list is a fine week
  *   discovery-harness changes write [--date <YYYY-MM-DD>] < entry.json
  *       writes discovery/changelog/<release>.md from {"release", "title", "changes":
  *       [{"text", "commits": [<commit>…], "fact"}]}: every change rests on commits of the
@@ -57,7 +59,8 @@ import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { readWeek, writeJson, writeWeek } from '../../lib/history.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
-import { briefsDir, commitToNewBranch, factSectionsOf, listBriefs } from '../brief/briefStore.mjs';
+import { parseQuestions } from '../../lib/questions.mjs';
+import { briefsDir, commitToNewBranch, factSectionsOf, listBriefs, writtenInWindow } from '../brief/briefStore.mjs';
 import { checkPicks, endedWeeks, keptRelease } from './changesLib.mjs';
 import { appHead, appRepo, changeBranch, changelogDir, holds, listEntries, releaseCommits, screenshotsDir, takenShot, versionTags } from './changesStore.mjs';
 
@@ -85,7 +88,8 @@ function evidence(cfg, today) {
   return { repo, tags, releases };
 }
 
-const articlesIn = (briefs, week) => briefs.filter((b) => b.change && b.written && weekOf(b.written) === week).length;
+/** Articles the window still takes: within `maxArticles`, and within `maxNewPages` with every other new page. */
+const articlesLeft = (briefs, today) => Math.max(0, Math.min(DEFAULTS.maxArticles - writtenInWindow(briefs, today, (b) => !!b.change), DEFAULTS.maxNewPages - writtenInWindow(briefs, today)));
 
 async function main() {
   const [sub, ...rest] = process.argv.slice(2);
@@ -107,7 +111,13 @@ async function main() {
           app: relative(cfg.projectRoot, repo.dir) || '.',
           tagged: tags.length > 0,
           releases: releases.map((r) => ({ name: r.name, slug: r.slug, tag: r.tag, from: r.from ?? null, date: r.date, ...(r.since ? { since: r.since, until: r.until } : {}), more: r.more, commits: r.commits.map(({ added, ...c }) => c) })),
-          cap: { maxChangesPerEntry: DEFAULTS.maxChangesPerEntry, articles: DEFAULTS.maxArticlesPerWeek, articlesThisWeek: articlesIn(briefs, week) },
+          cap: {
+            note: 'Ceilings, never targets: a release with nothing a buyer notices gets no entry, and a change that answers no buyer question gets no article.',
+            maxChangesPerEntry: DEFAULTS.maxChangesPerEntry,
+            articles: DEFAULTS.maxArticles,
+            weeks: DEFAULTS.newPagesWeeks,
+            articlesLeft: articlesLeft(briefs, today),
+          },
         },
         null,
         2,
@@ -120,7 +130,8 @@ async function main() {
     const kept = readWeek(cfg.historyDir, week, 'changes');
     if (!kept) throw new HarnessError('there is no evidence this week yet: run `discovery-harness changes` first');
     const picks = await readJson('save');
-    const errors = checkPicks(picks, { releases: kept.releases, maxChanges: DEFAULTS.maxChangesPerEntry, articlesLeft: DEFAULTS.maxArticlesPerWeek - articlesIn(listBriefs(cfg.projectRoot), week) });
+    const set = existsSync(cfg.questionsPath) ? parseQuestions(readFileSync(cfg.questionsPath, 'utf8')) : { questions: [] };
+    const errors = checkPicks(picks, { releases: kept.releases, maxChanges: DEFAULTS.maxChangesPerEntry, articlesLeft: articlesLeft(listBriefs(cfg.projectRoot), today), questionIds: set.questions.map((q) => q.id) });
     if (errors.length) throw new HarnessError('the picks were not saved:', { details: errors });
     writeWeek(cfg.historyDir, week, 'changes', { ...kept, picks });
     console.log(`saved ${picks.length} release(s) to write this week`);

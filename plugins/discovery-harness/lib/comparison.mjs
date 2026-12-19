@@ -19,10 +19,10 @@ const ranks = (t) => new RegExp(SUPERLATIVE.source, 'i').test(t || '');
 
 /**
  * The comparison's problems, one line each. `records` maps a competitor's slug to its
- * parsed record; `comparisonsThisWeek` counts the comparison briefs of the week, unless
- * this is a refresh.
+ * parsed record; `comparisonsInWindow` counts the comparison briefs of the last
+ * `windowWeeks` weeks, unless this is a refresh.
  */
-export function checkComparison(c, { factSections, records, product, today, maxDays, minRows, comparisonsThisWeek = 0, maxPerWeek = Infinity }) {
+export function checkComparison(c, { factSections, records, product, today, maxDays, minRows, comparisonsInWindow = 0, maxComparisons = Infinity, windowWeeks = 1 }) {
   if (!c) return [];
   const errors = [];
   const record = c.competitor ? records.get(competitorSlug(c.competitor)) : null;
@@ -55,6 +55,6 @@ export function checkComparison(c, { factSections, records, product, today, maxD
   if (rows.length && !rows.some((r) => r.ahead === 'competitor') && !c.noRowAhead?.trim()) {
     errors.push(`no row has ${c.competitor} ahead: add the row where it is (its record, or ${product}'s "never does" lines), or say in "noRowAhead" why there is none`);
   }
-  if (comparisonsThisWeek >= maxPerWeek) errors.push(`${comparisonsThisWeek} comparison page(s) were written this week, the most a week takes (${maxPerWeek})`);
+  if (comparisonsInWindow >= maxComparisons) errors.push(`${comparisonsInWindow} comparison page(s) were briefed in the last ${windowWeeks} week(s), the ceiling (${maxComparisons})`);
   return errors;
 }

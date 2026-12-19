@@ -4,23 +4,31 @@
  * matter, so a run can suggest pages worth adding.
  *
  *   discovery-harness gaps [--json]
- *       what a run judges the candidates from, as JSON: the question set with this
- *       week's AI evidence per question (who answered without naming the product, the
- *       competitors named, the sites cited instead); the newest search week's searches,
- *       each with the page Google showed and whether it was the homepage; the site's
- *       pages (title, main heading, description), read from the live site or, before
- *       launch, from its source folder; the briefs already written; how many briefs
- *       this week still takes; and per watched competitor, what a comparison page would
+ *       what a run judges the candidates from, as JSON, kept as <history>/<week>/gaps.json:
+ *       the question set with this week's AI evidence per question (who answered
+ *       without naming the product, the competitors named, the sites cited instead);
+ *       the newest search week's searches, each with the page Google showed and whether
+ *       it was the homepage; the site's pages (title, main heading, description), read
+ *       from the live site or, before launch, from its source folder; the briefs
+ *       already written; the ceiling on new pages (`maxNewPages` over `newPagesWeeks`
+ *       weeks), how many the window has briefed, and the pages added before that moved
+ *       nothing (`held`: while any is, no new page is suggested); the bar a new page's
+ *       evidence must pass; and per watched competitor, what a comparison page would
  *       rest on (its record, the questions whose answers name it and not the product,
  *       the searches that hold its name, the comparison briefs about it)
  *   discovery-harness gaps save [--date <YYYY-MM-DD>] < candidates.json
- *       saves the run's candidates for the report: a JSON list of {"questionId",
- *       "question", "route", "evidence" (one line), "unique" (what only the product can
- *       say, from its facts), and for a comparison page "competitor" and "comparison"
- *       (vs or alternatives)}, at most `pageCandidates`, none already briefed
+ *       saves the run's candidates for the report: a JSON list, empty where nothing
+ *       passed the bar, of {"questionId", "alsoAnswers", "question", "evidence" (one
+ *       line), "unique" (what only the product can say, from its facts), and either
+ *       "extend" (a page the site has that should hold the answer) or "route" (a new
+ *       page, directly in `articlesRoute`) with "searches" (the searches behind it) and,
+ *       for a comparison page, "competitor" and "comparison" (vs or alternatives)}, at
+ *       most `pageCandidates`, none already briefed; a new page only on strong evidence
+ *       (`candidateMinAssistants`, `candidateMinImpressions`) and while no page is held
  *
- * Which question a page already answers is the run's judgment, made from this
- * evidence; the tool never guesses it. Writes <history>/<this week>/candidates.json.
+ * Which question a page already answers, and whether a page the site has could hold
+ * it, is the run's judgment, made from this evidence; the tool never guesses it.
+ * Writes <history>/<this week>/candidates.json.
  *
  * Exit 0 · 1 the candidates have problems · 2 used wrongly · 3 no settings file.
  *
@@ -36,7 +44,8 @@ import { parseQuestions } from '../../lib/questions.mjs';
 import { livePages, sourcePages } from '../../lib/sitePages.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { lastFinalSearchWeek, weekOf } from '../../lib/weeks.mjs';
-import { listBriefs, writtenIn } from '../brief/briefStore.mjs';
+import { inArticles } from '../../lib/brief.mjs';
+import { heldPages, knownPages, listBriefs, windowOf, writtenInWindow } from '../brief/briefStore.mjs';
 import { competitorSlug } from '../../lib/competitor.mjs';
 import { COMPARISON_KINDS } from '../../lib/defaults.mjs';
 import { recordsBySlug } from '../competitors/competitorsStore.mjs';
@@ -76,7 +85,23 @@ async function main() {
     } catch {
       throw new UsageError('gaps save: stdin is not JSON');
     }
-    const errors = checkCandidates(list, { max: DEFAULTS.pageCandidates, questionIds: set.questions.map((q) => q.id), briefedIds: briefs.map((b) => b.questionId).filter(Boolean), competitors: cfg.competitors.map((c) => c.name), kinds: COMPARISON_KINDS });
+    const ai = newest(cfg.historyDir, 'ai', week);
+    const search = newest(cfg.historyDir, 'search', lastFinalSearchWeek(today, DEFAULTS.searchLagDays));
+    const errors = checkCandidates(list, {
+      max: DEFAULTS.pageCandidates,
+      questionIds: set.questions.map((q) => q.id),
+      briefedIds: briefs.flatMap((b) => [b.questionId, ...(b.alsoAnswers || [])]).filter(Boolean),
+      competitors: cfg.competitors.map((c) => c.name),
+      kinds: COMPARISON_KINDS,
+      articlesRoute: cfg.articlesRoute ?? null,
+      inArticles,
+      sitePages: knownPages(cfg.historyDir, week),
+      questions: questionEvidence(set, ai),
+      search: searchEvidence(search, cfg.siteUrl, Infinity),
+      held: heldPages(cfg, briefs, today),
+      minAssistants: DEFAULTS.candidateMinAssistants,
+      minImpressions: DEFAULTS.candidateMinImpressions,
+    });
     if (errors.length) throw new HarnessError('the candidates were not saved:', { details: errors });
     writeWeek(cfg.historyDir, week, 'candidates', { week, savedAt: flags.date ?? today, candidates: list });
     console.log(`saved ${list.length} page candidate(s) for ${week}`);
@@ -92,18 +117,24 @@ async function main() {
     week,
     language: cfg.language,
     pagesFrom: cfg.siteUrl ? 'the live site' : site.root ? 'the source folder' : 'nowhere: no public address and no site folder',
-    cap: {
-      max: DEFAULTS.maxPagesPerWeek,
-      writtenThisWeek: writtenIn(briefs, week),
-      suggest: DEFAULTS.pageCandidates,
-      comparisons: { max: DEFAULTS.maxComparisonsPerWeek, writtenThisWeek: briefs.filter((b) => b.compare && weekOf(b.written) === week).length },
+    ceiling: {
+      note: 'The most new pages the site takes, never a target: where no candidate passes the bar, suggest none.',
+      maxNewPages: DEFAULTS.maxNewPages,
+      weeks: DEFAULTS.newPagesWeeks,
+      since: windowOf(today).from,
+      briefed: writtenInWindow(briefs, today),
+      comparisons: { max: DEFAULTS.maxComparisons, briefed: writtenInWindow(briefs, today, (b) => !!b.compare) },
+      suggestAtMost: DEFAULTS.pageCandidates,
     },
+    bar: { assistantsNotNaming: DEFAULTS.candidateMinAssistants, searchImpressions: DEFAULTS.candidateMinImpressions, articlesRoute: cfg.articlesRoute ?? null },
+    held: heldPages(cfg, briefs, today),
     questions: questionEvidence(set, ai),
     searches: searchEvidence(search, cfg.siteUrl),
     competitors: competitorEvidence(cfg.competitors, { ai, search, records: recordsBySlug(cfg.projectRoot), briefs, slugOf: competitorSlug }),
     pages,
-    briefs: briefs.map((b) => ({ slug: b.slug, questionId: b.questionId, question: b.question, route: b.route })),
+    briefs: briefs.map((b) => ({ slug: b.slug, questionId: b.questionId, alsoAnswers: b.alsoAnswers ?? [], question: b.question, route: b.route })),
   };
+  writeWeek(cfg.historyDir, week, 'gaps', { week, takenAt: today, pagesFrom: out.pagesFrom, pages: pages.map((p) => ({ route: p.route, title: p.title ?? null, h1: p.h1 ?? null })), held: out.held });
   console.log(JSON.stringify(out, null, 2));
   return 0;
 }

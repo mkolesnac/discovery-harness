@@ -46,6 +46,11 @@
       ],
       "pattern": "^https?://[^/\\s]+/?$"
     },
+    "articlesRoute": {
+      "description": "The site's one folder for articles and guides, as a path (/blog); every new page the plugin briefs goes directly in it, one level deep: /blog/<slug>. '/' puts them at the top level.",
+      "type": "string",
+      "pattern": "^/([a-z0-9_-]+(/[a-z0-9_-]+)*)?$"
+    },
     "appRoot": {
       "description": "The folder that holds the app's own source (the product, as against its site), relative to the project root; '.' where the app and the site share one repository, a folder beside it (../app) where it has its own; null for none. Its commits are what the changelog and the articles about app changes are written from.",
       "type": [

@@ -10,6 +10,8 @@
  *   refresh  a page written from a brief whose product facts, sources or question no
  *            longer hold, or that moved nothing for weeks
  *   retire   a page that moved nothing for weeks, or whose question was retired
+ *   update   no signal of its own: the run reads a page against the product record and
+ *            the app's recent changes, and quotes what no longer holds or what it lacks
  */
 import { factSection, numbersIn } from '../../lib/brief.mjs';
 import { DEFAULTS, TUNING_KINDS } from '../../lib/defaults.mjs';
@@ -199,10 +201,12 @@ export function checkPicks(picks, evidence, { max = DEFAULTS.maxTuningPerWeek, w
     }
     const page = evidence.find((e) => e.route === p.route);
     if (!page) errors.push(`${at}: ${p.route} is not a page of the site`);
-    else if (page.tuned && page.tuned.again !== 'now') errors.push(`${at}: ${p.route} was tuned on ${page.tuned.on}; it may be tuned again from ${page.tuned.again}`);
-    else if (!page.signals.some((s) => s.kind === p.kind) && p.kind !== 'links') errors.push(`${at}: the week's evidence gives ${p.route} no reason to ${p.kind === 'title' ? 'change its title' : p.kind}`);
-    if (seen.has(p.route)) errors.push(`${at}: ${p.route} is picked twice; a page takes one fix at a time`);
-    seen.add(p.route);
+    else if (page.tuned && page.tuned.again !== 'now' && p.kind !== 'update') errors.push(`${at}: ${p.route} was tuned on ${page.tuned.on}; it may be tuned again from ${page.tuned.again}`);
+    else if (!page.signals.some((s) => s.kind === p.kind) && p.kind !== 'links' && p.kind !== 'update') errors.push(`${at}: the week's evidence gives ${p.route} no reason to ${p.kind === 'title' ? 'change its title' : p.kind}`);
+    // An update to what a page says may go beside one other fix; two of either kind may not.
+    const key = `${p.route}|${p.kind === 'update' ? 'update' : 'fix'}`;
+    if (seen.has(key)) errors.push(`${at}: ${p.route} is picked twice; a page takes one fix at a time`);
+    seen.add(key);
   }
   return errors;
 }

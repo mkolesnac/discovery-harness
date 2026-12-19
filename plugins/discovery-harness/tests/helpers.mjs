@@ -18,6 +18,16 @@ export const BIN = join(PLUGIN_ROOT, 'bin', 'discovery-harness');
 /** The fixture's day: a Thursday of 2026-W51, so 2026-W50 is the newest final search week. */
 export const TODAY = '2026-12-17';
 
+/** A draft of the fixture brief's page that says what the page exists for: its "only" line and what it adds. */
+export const DRAFT = [
+  '# Invoice an agency per word, with a minimum fee',
+  '',
+  'Multiply the source word count by the per-word rate. When the words times the rate come to less than the minimum fee, the invoice bills the minimum and still shows the word count.',
+  '',
+  "Wordbill applies each client's per-word rate and minimum fee.",
+  '',
+].join('\n');
+
 const made = [];
 
 export function tempDir(prefix = 'dsh-test-') {

@@ -2,16 +2,51 @@
   "question": "Wordbill or Ledgerly for a freelance translator?",
   "questionId": null,
   "buyer": "The freelance translator",
-  "route": "/compare/wordbill-vs-ledgerly",
+  "route": "/blog/wordbill-vs-ledgerly",
   "searches": [],
+  "ranksNow": [
+    {
+      "url": "https://invoicing-reviews.example/best-2026",
+      "read": "2026-12-17",
+      "lacks": "It lists both tools in a line each and never sets per-word billing against hourly invoices."
+    }
+  ],
   "claims": [
-    { "text": "Wordbill is invoicing for freelance translators.", "fact": "In one paragraph" }
+    {
+      "text": "Wordbill is invoicing for freelance translators.",
+      "fact": "In one paragraph"
+    },
+    {
+      "text": "Ledgerly sends hourly and fixed-price invoices, with time tracking.",
+      "source": {
+        "url": "https://ledgerly.example/features",
+        "read": "2026-12-17"
+      }
+    }
+  ],
+  "adds": [
+    {
+      "text": "Each side as its own pages say it, read on a named date, row by row on what a translator weighs.",
+      "fact": "In one paragraph"
+    }
   ],
   "unique": [
-    { "text": "Wordbill counts the words of each source file: .docx, .xliff and .txt.", "fact": "What it does" }
+    {
+      "text": "Wordbill counts the words of each source file: .docx, .xliff and .txt.",
+      "fact": "What it does"
+    }
+  ],
+  "considered": [
+    {
+      "route": "/pricing",
+      "why": "It gives Wordbill's price alone; a comparison with another product's pages and dates is a page of its own."
+    }
   ],
   "mustNot": [
-    { "text": "It does not translate anything.", "fact": "What it never does" }
+    {
+      "text": "It does not translate anything.",
+      "fact": "What it never does"
+    }
   ],
   "compare": {
     "competitor": "Ledgerly",
@@ -19,25 +54,59 @@
     "rows": [
       {
         "what": "Word counts",
-        "ours": { "text": "Counts the words of each source file: .docx, .xliff and .txt.", "fact": "What it does" },
-        "theirs": { "text": "It does not count words.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+        "ours": {
+          "text": "Counts the words of each source file: .docx, .xliff and .txt.",
+          "fact": "What it does"
+        },
+        "theirs": {
+          "text": "It does not count words.",
+          "source": {
+            "url": "https://ledgerly.example/features",
+            "read": "2026-12-17"
+          }
+        },
         "ahead": "product"
       },
       {
         "what": "How it bills",
-        "ours": { "text": "Applies each client's per-word rate and minimum fee.", "fact": "What it does" },
-        "theirs": { "text": "Hourly and fixed-price invoices.", "source": { "url": "https://ledgerly.example/features", "read": "2026-12-17" } },
+        "ours": {
+          "text": "Applies each client's per-word rate and minimum fee.",
+          "fact": "What it does"
+        },
+        "theirs": {
+          "text": "Hourly and fixed-price invoices.",
+          "source": {
+            "url": "https://ledgerly.example/features",
+            "read": "2026-12-17"
+          }
+        },
         "ahead": "even"
       },
       {
         "what": "Price",
-        "ours": { "text": "Costs $12 a month, or $120 a year.", "fact": "What it does" },
-        "theirs": { "text": "Plans from $9 a month.", "source": { "url": "https://ledgerly.example/pricing", "read": "2026-12-17" } },
+        "ours": {
+          "text": "Costs $12 a month, or $120 a year.",
+          "fact": "What it does"
+        },
+        "theirs": {
+          "text": "Plans from $9 a month.",
+          "source": {
+            "url": "https://ledgerly.example/pricing",
+            "read": "2026-12-17"
+          }
+        },
         "ahead": "competitor"
       }
     ]
   },
-  "links": { "to": ["/pricing"], "from": ["/"] },
+  "links": {
+    "to": [
+      "/pricing"
+    ],
+    "from": [
+      "/"
+    ]
+  },
   "title": "Wordbill vs Ledgerly",
   "description": "Per-word billing against hourly invoices, with each side's own pages and dates."
 }

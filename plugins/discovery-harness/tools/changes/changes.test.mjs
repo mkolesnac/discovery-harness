@@ -18,6 +18,21 @@ import { addedByFile, checkEntry, fileKind, formatEntry, likelyInternal, parseEn
 import { cleanup, FIXTURE, git, makeProject, PLUGIN_ROOT, run, tempDir } from '../../tests/helpers.mjs';
 import { checkPicks, endedWeeks } from './changesLib.mjs';
 
+/** What an article holds besides the change: enough said, outside sources, what answers the question now, what it adds, and why no page the site has can hold it. */
+const SUBSTANCE = {
+  ranksNow: [{ url: 'https://translatorsforum.example/t/rush-jobs', read: '2026-12-17', lacks: 'It argues about whether to charge for rush jobs and never shows an invoice that does.' }],
+  claims: [
+    { text: 'Wordbill adds a rush fee of 25% to jobs due within 24 hours.', fact: 'What it does' },
+    { text: 'Agencies send short jobs with a deadline of the next morning.', source: { url: 'https://translatorsforum.example/t/rush-jobs', read: '2026-12-17' } },
+    { text: 'Translators charge more for a job due the next day.', source: { url: 'https://translatorsforum.example/t/rush-jobs', read: '2026-12-17' } },
+    { text: "The fee comes on top of the client's per-word rate.", fact: 'What it does' },
+  ],
+  adds: [{ text: 'A worked rush job: due tomorrow, its invoice shows the per-word total and the rush fee of 25% on a line of its own.', fact: 'What it does' }],
+  unique: [{ text: 'Wordbill adds the rush fee to the invoice by itself.', fact: 'What it does' }],
+  considered: [{ route: '/pricing', why: 'It gives the price of the plan; a rush job worked through is no part of it.' }],
+};
+const ARTICLE_PAGE = 'Since v1.4.0, Wordbill adds a rush fee of 25% to jobs due within 24 hours, and adds the rush fee to the invoice by itself. A worked rush job: due tomorrow, its invoice shows the per-word total and the rush fee on a line of its own.';
+
 afterAll(cleanup);
 
 describe('the pure half', () => {
@@ -107,24 +122,27 @@ describe('the pure half', () => {
     });
   });
 
-  test("the picks: notable commits of the release, at most an entry's worth, articles within the week's room", () => {
+  test("the picks: notable commits of the release, at most an entry's worth, an article only for a buyer question, within the ceiling", () => {
     const releases = [{ name: 'v1.4.0', commits: [...commits.values()] }];
-    expect(checkPicks([{ release: 'v1.4.0', notable: ['aaaaaaa'], article: 'aaaaaaa' }], { releases, maxChanges: 8, articlesLeft: 1 })).toEqual([]);
-    expect(checkPicks([{ release: 'v1.4.0', notable: ['bbbbbbb'], article: 'aaaaaaa' }, { release: 'v9' }], { releases, maxChanges: 8, articlesLeft: 0 })).toEqual([
+    expect(checkPicks([{ release: 'v1.4.0', notable: ['aaaaaaa'], article: 'aaaaaaa', question: 'q03' }], { releases, maxChanges: 8, articlesLeft: 1, questionIds: ['q03'] })).toEqual([]);
+    expect(checkPicks([{ release: 'v1.4.0', notable: ['aaaaaaa'], article: null }], { releases, maxChanges: 8, articlesLeft: 0 })).toEqual([]);
+    expect(checkPicks([{ release: 'v1.4.0', notable: ['bbbbbbb'], article: 'aaaaaaa' }, { release: 'v9' }], { releases, maxChanges: 8, articlesLeft: 0, questionIds: ['q03'] })).toEqual([
       'v1.4.0: bbbbbbb ("test: cover the rush fee") changes no code a buyer uses',
       "v1.4.0: the article's commit aaaaaaa is not one of its notable changes",
+      'v1.4.0: an article answers a buyer question of the set ("question"); a change that answers none goes in the changelog alone',
       "v9 is not a release this week's evidence lists",
-      '1 articles picked, and the week has room for 0',
+      '1 article(s) picked, and the ceiling leaves room for 0',
     ]);
+    expect(checkPicks([{ release: 'v1.4.0', notable: ['aaaaaaa'], article: 'aaaaaaa', question: 'q99' }], { releases, maxChanges: 8, articlesLeft: 1, questionIds: ['q03'] })).toEqual(['v1.4.0: q99 is not a question of the set']);
   });
 
   const article = {
+    // what every page holds: enough said, outside sources, what answers it now, what it adds, why no page the site has
     question: 'How do I bill a rush job as a freelance translator?',
     questionId: 'q03',
     buyer: 'The freelance translator',
     route: '/blog/rush-fee',
-    claims: [{ text: 'Wordbill adds a rush fee of 25% to jobs due within 24 hours.', fact: 'What it does' }],
-    unique: [{ text: 'Wordbill adds the rush fee to the invoice by itself.', fact: 'What it does' }],
+    ...SUBSTANCE,
     change: {
       release: 'v1.4.0',
       claims: [{ text: 'Since v1.4.0, a job due within 24 hours takes a rush fee of 25%.', change: { commit: 'aaaaaaa', date: '2026-12-10' } }],
@@ -136,11 +154,16 @@ describe('the pure half', () => {
   test("an article's brief: written and read back, its claims on commits, its screenshots of what they change", () => {
     const b = parseBrief(formatBrief({ ...article, language: 'en' }, { product: 'Wordbill', written: '2026-12-17' }));
     expect(b.change).toEqual(article.change);
-    expect(checkBrief(b, { factSections: articleFacts, product: 'Wordbill', commits, maxScreenshots: 6 })).toEqual([]);
+    const rules = { factSections: articleFacts, product: 'Wordbill', articlesRoute: '/blog', minClaims: 5, minSourced: 2, maxScreenshots: 6 };
+    expect(checkBrief(b, { ...rules, commits })).toEqual([]);
     const v14 = '1.4.0';
-    expect(checkBrief(b, { factSections: articleFacts, product: 'Wordbill', commits: null, maxScreenshots: 6 })[0]).toMatch(/no app source to read it from/);
+    expect(checkBrief(b, { ...rules, commits: null })[0]).toMatch(/no app source to read it from/);
+    expect(checkBrief({ ...b, questionId: null, change: { ...b.change, screenshots: [] } }, { ...rules, commits })).toEqual([
+      'an article about an app change answers a buyer question of the set (questionId): without one, the change goes in the changelog alone',
+      'an article about an app change shows the change at work in at least one screenshot of the real app',
+    ]);
     const wrong = { ...b, unique: [{ text: 'Rush fees.', change: { commit: 'aaaaaaa', date: '2026-12-10' } }], change: { ...b.change, claims: [{ text: `In ${v14} the fee is 40%.`, change: { commit: 'aaaaaaa', date: '2026-12-09' } }], screenshots: [{ name: 'Shot.PNG', shows: 'x', path: 'invoices', commit: 'bbbbbbb', steps: [{ unknown: 'scroll' }] }] } };
-    expect(checkBrief(wrong, { factSections: articleFacts, product: 'Wordbill', commits, maxScreenshots: 6, articlesThisWeek: 1, maxArticles: 1 })).toEqual([
+    expect(checkBrief(wrong, { ...rules, commits, articlesInWindow: 1, maxArticles: 1, windowWeeks: 4 })).toEqual([
       'only "Rush fees.": what only this product can say rests on its facts, not on a commit: write the change into the product record first',
       'change "In 1.4.0 the fee is 40%.": aaaaaaa is dated 2026-12-10, not 2026-12-09',
       'change "In 1.4.0 the fee is 40%.": 40 is not in aaaaaaa',
@@ -148,14 +171,14 @@ describe('the pure half', () => {
       'screenshot Shot.PNG: its path "invoices" is not a path of the app such as /invoices/new',
       'screenshot Shot.PNG: it shows bbbbbbb, which none of the claims rests on',
       'screenshot Shot.PNG: a step is click <selector>, type <selector> = <text>, wait <milliseconds> or wait for <selector>',
-      '1 article(s) about an app change were written this week, the most a week takes (1)',
+      '1 article(s) about an app change were briefed in the last 4 week(s), the ceiling (1)',
     ]);
   });
 
   test("an article's page shows only its screenshots, and states only its claims' numbers", () => {
     const b = parseBrief(formatBrief({ ...article, language: 'en' }, { product: 'Wordbill', written: '2026-12-17' }));
-    expect(checkPage('Rush jobs take 25% more within 24 hours.\n\n![The invoice](rush-fee/invoice-rush.png)\n', b)).toEqual([]);
-    expect(checkPage('Rush jobs take 25% more.\n\n![A mockup](mockup-2.png)\n', b)).toEqual(['the page shows the image mockup-2.png, which is none of the brief\'s screenshots: every image is a screenshot of the real app the brief names']);
+    expect(checkPage(`${ARTICLE_PAGE}\n\n![The invoice](rush-fee/invoice-rush.png)\n`, b)).toEqual([]);
+    expect(checkPage(`${ARTICLE_PAGE}\n\n![A mockup](mockup-2.png)\n`, b)).toEqual(['the page shows the image mockup-2.png, which is none of the brief\'s screenshots: every image is a screenshot of the real app the brief names']);
   });
 
   test('the address screenshots come from is never production', () => {
@@ -230,7 +253,8 @@ describe('in the fixture', () => {
     expect(commits[2]).toMatchObject({ date: '2026-12-10', subject: 'Add a rush fee for jobs due within 24 hours', strings: ['Rush fee (25%)'], files: [{ path: 'app/src/invoice.js', kind: 'code', added: 6, removed: 1 }] });
     expect(commits[2].diff).toContain('+export const RUSH_RATE = 0.25;');
     expect(commits[0].files[0].kind).toBe('deps');
-    expect(out.cap).toEqual({ maxChangesPerEntry: 8, articles: 1, articlesThisWeek: 0 });
+    expect(out.cap).toMatchObject({ maxChangesPerEntry: 8, articles: 1, weeks: 4, articlesLeft: 1 });
+    expect(out.cap.note).toMatch(/never targets/);
     expect(existsSync(join(ctx.historyDir, '2026-W51', 'changes.json'))).toBe(true);
     expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout).changesDue).toBe(false);
     expect(run(['report'], { cwd: dir, env }).status).toBe(0);
@@ -246,7 +270,8 @@ describe('in the fixture', () => {
     const bad = run(['changes', 'save'], { cwd: dir, env, input: JSON.stringify([{ release: 'v1.4.0', notable: [testCommit], article: null }]) });
     expect(bad.status).toBe(1);
     expect(bad.stderr).toMatch(/changes no code a buyer uses/);
-    expect(run(['changes', 'save'], { cwd: dir, env, input: JSON.stringify([{ release: 'v1.4.0', notable: [rush], article: rush }]) }).status).toBe(0);
+    expect(run(['changes', 'save'], { cwd: dir, env, input: JSON.stringify([{ release: 'v1.4.0', notable: [rush], article: rush }]) }).stderr).toMatch(/an article answers a buyer question of the set/);
+    expect(run(['changes', 'save'], { cwd: dir, env, input: JSON.stringify([{ release: 'v1.4.0', notable: [rush], article: rush, question: 'q03' }]) }).status).toBe(0);
 
     const refused = run(['changes', 'write'], { cwd: dir, env, input: JSON.stringify({ release: 'v1.4.0', changes: [{ text: 'A rush job adds 30%.', commits: [rush] }, { text: 'Tests.', commits: [testCommit] }] }) });
     expect(refused.status).toBe(1);
@@ -277,8 +302,7 @@ describe('in the fixture', () => {
       questionId: 'q03',
       buyer: 'The freelance translator',
       route: '/blog/rush-fee',
-      claims: [{ text: 'Wordbill adds a rush fee of 25% to jobs due within 24 hours.', fact: 'What it does' }],
-      unique: [{ text: 'Wordbill adds the rush fee to the invoice by itself.', fact: 'What it does' }],
+      ...SUBSTANCE,
       change: {
         release: 'v1.4.0',
         claims: [{ text: 'Since v1.4.0, a job due within 24 hours takes a rush fee of 25%.', change: { commit: rush, date: '2026-12-10' } }],
@@ -291,11 +315,11 @@ describe('in the fixture', () => {
     expect(dated.stderr).toMatch(/is dated 2026-12-10, not 2026-12-11/);
     expect(run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify(brief) }).status).toBe(0);
     const second = run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...brief, route: '/blog/rush-fee-2' }) });
-    expect(second.stderr).toMatch(/1 article\(s\) about an app change were written this week, the most a week takes \(1\)/);
+    expect(second.stderr).toMatch(/1 article\(s\) about an app change were briefed in the last 4 week\(s\), the ceiling \(1\)/);
     expect(run(['brief-check', 'rush-fee'], { cwd: dir, env }).status).toBe(0);
 
     const draft = join(tempDir(), 'draft.md');
-    writeFileSync(draft, '# Bill a rush job\n\nSince v1.4.0, Wordbill adds a rush fee of 25% to jobs due within 24 hours.\n\n![The invoice with its rush fee](rush-fee/invoice-rush.png)\n');
+    writeFileSync(draft, `# Bill a rush job\n\n${ARTICLE_PAGE}\n\n![The invoice with its rush fee](rush-fee/invoice-rush.png)\n`);
     const notYet = run(['changes', 'draft-branch', 'rush-fee', '--draft', draft], { cwd: dir, env });
     expect(notYet.stderr).toMatch(/invoice-rush.png is not taken yet/);
 
@@ -317,7 +341,7 @@ describe('in the fixture', () => {
     expect(meta).toMatchObject({ url: 'http://localhost:5173/invoices/demo', commit: rush, takenAt: '2026-12-17', browser: 'the browser DISCOVERY_HARNESS_BROWSER names' });
 
     const other = join(tempDir(), 'other.md');
-    writeFileSync(other, '# Bill a rush job\n\n![A mockup](mockup.png)\n');
+    writeFileSync(other, `# Bill a rush job\n\n${ARTICLE_PAGE}\n\n![A mockup](mockup.png)\n`);
     expect(run(['changes', 'draft-branch', 'rush-fee', '--draft', other], { cwd: dir, env }).stderr).toMatch(/shows the image mockup.png, which is none of the brief's screenshots/);
     const before = git(['status', '--porcelain'], dir);
     const ok = run(['changes', 'draft-branch', 'rush-fee', '--draft', draft], { cwd: dir, env });
