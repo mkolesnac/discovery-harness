@@ -150,6 +150,15 @@
       ],
       "pattern": "^[A-Z]{2}$"
     },
+    "regions": {
+      "description": "The jurisdictions the product is sold in, whose laws and regulators the watch list follows: country codes (ISO 3166-1 alpha-2), EU for the European Union, or global alone for no limit.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^([A-Z]{2}|global)$"
+      }
+    },
     "assistants": {
       "description": "The assistants the AI check asks.",
       "type": "array",

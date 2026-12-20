@@ -25,6 +25,8 @@ describe('what is due', () => {
       tuningDue: true,
       competitorsDue: false,
       changesDue: false,
+      watchDue: false,
+      watchListDue: true,
       reportDue: true,
       baseline: null,
       missedAiWeeks: [],
@@ -56,6 +58,8 @@ describe('what is due', () => {
   test("the app's changes are due where the settings name its source, until this week's look", () => {
     expect(dueStatus({ ...base, inventory: [], baseline: null, hasApp: true }).changesDue).toBe(true);
     expect(dueStatus({ ...base, inventory: [{ week: '2026-W51', changes: true }], baseline: null, hasApp: true }).changesDue).toBe(false);
+    expect(dueStatus({ ...base, inventory: [], baseline: null, hasWatchList: true })).toMatchObject({ watchDue: true, watchListDue: false });
+    expect(dueStatus({ ...base, inventory: [{ week: '2026-W51', watch: true }], baseline: null, hasWatchList: true }).watchDue).toBe(false);
   });
 });
 
@@ -65,6 +69,6 @@ describe('run in the fixture', () => {
     expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout)).toMatchObject({ week: '2026-W51', aiDue: true, indexDue: true, searchDue: expect.arrayContaining(['2026-W39', '2026-W50']) });
     for (const t of ['search-data', 'index-status', 'ai-check', 'report']) run([t], { cwd: dir, env });
     const r = run(['history'], { cwd: dir, env });
-    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'page suggestions: due', 'places worth a mention: due', 'pages worth a fix: due', "competitors' pages: done, or no record yet", 'app changes: due', 'report: done', 'baseline: 2026-W51']);
+    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'page suggestions: due', 'places worth a mention: due', 'pages worth a fix: due', "competitors' pages: done, or no record yet", 'app changes: due', 'news on the watch list: no watch list yet: the run drafts one', 'report: done', 'baseline: 2026-W51']);
   });
 });

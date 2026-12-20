@@ -1,0 +1,34 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://revenue.example/news/rss"
+    },
+    "status": 200,
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>Revenue Office news</title><item><title>New reporting rule for payments to freelancers</title><link>https://revenue.example/news/freelancer-reporting</link><guid>https://revenue.example/news/freelancer-reporting</guid><pubDate>Wed, 23 Dec 2026 09:00:00 GMT</pubDate><description><![CDATA[Businesses that pay freelancers report each payment.]]></description></item><item><title>Office hours over the holidays</title><link>https://revenue.example/news/holiday-hours</link><guid>https://revenue.example/news/holiday-hours</guid><pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate><description><![CDATA[Our offices close from 24 December to 1 January.]]></description></item></channel></rss>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://notices.example/feed.atom"
+    },
+    "status": 200,
+    "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Federal Notices</title><entry><title>Notice 2026-131: reporting payments to independent contractors</title><link rel=\"alternate\" href=\"https://notices.example/2026/131\"/><id>https://notices.example/2026/131</id><updated>2026-12-22T00:00:00Z</updated><summary>The rule takes effect on February 1, 2027.</summary></entry><entry><title>Notice 2026-118: fees for copies of records</title><link rel=\"alternate\" href=\"https://notices.example/2026/118\"/><id>https://notices.example/2026/118</id><updated>2026-12-01T00:00:00Z</updated><summary>Fees change from 2027-03-01.</summary></entry></feed>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://xliff.example/news"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><body><nav><a href=\"/\">Home of the XLIFF standard</a></nav><main><h1>News</h1><ul><li><a href=\"/news/2-2-final\">XLIFF 2.2 approved as a standard</a></li><li><a href=\"/news/2-2-draft\">XLIFF 2.2 draft open for comment</a></li></ul></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://translators-weekly.example/feed"
+    },
+    "status": 200,
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>Translators' Weekly</title><item><title>An AI agent that sends invoices goes viral</title><link>https://translators-weekly.example/2026/agent</link><guid>https://translators-weekly.example/2026/agent</guid><pubDate>Tue, 22 Dec 2026 08:00:00 GMT</pubDate><description><![CDATA[Freelancers share an agent that drafts invoices.]]></description></item><item><title>Agencies raise per-word rates</title><link>https://translators-weekly.example/2026/rates</link><guid>https://translators-weekly.example/2026/rates</guid><pubDate>Fri, 11 Dec 2026 08:00:00 GMT</pubDate><description><![CDATA[A survey of agencies.]]></description></item></channel></rss>"
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "sources": [
+    { "kind": "regulator", "region": "US", "name": "Revenue Office", "address": "https://revenue.example/news/rss", "why": "Sets what a business reports about the freelancers it pays, which is what a translator's invoice feeds." },
+    { "kind": "journal", "region": "US", "name": "Federal Notices", "address": "https://notices.example/feed.atom", "why": "Where a new rule on invoices or payments to contractors is published, with the day it takes effect." },
+    { "kind": "releases", "region": "global", "name": "XLIFF standard", "address": "https://xliff.example/news", "why": "Wordbill counts the words of .xliff files; a new version can change what a file holds." },
+    { "kind": "news", "region": "US", "name": "Translators' Weekly", "address": "https://translators-weekly.example/feed", "why": "What freelance translators talk about this week: a signal of new questions, never a source." }
+  ]
+}

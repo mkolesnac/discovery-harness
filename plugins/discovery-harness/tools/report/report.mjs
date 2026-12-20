@@ -15,6 +15,7 @@
  * settings; left out where there is none). The competitors' part reads their records,
  * the newest `competitors check` and the comparison briefs. The app's changes are this
  * week's `changes` evidence, the changelog entries and the articles about a change.
+ * The news of the field is this week's `watch check`, with the run's verdicts.
  *
  * Exit 0 written · 2 used wrongly · 3 no settings file.
  *
@@ -38,6 +39,7 @@ import { listMentions } from '../mention/mentionStore.mjs';
 import { comparisonState, competitorSlug, daysBetween } from '../../lib/competitor.mjs';
 import { scoringContext } from '../ai-check/aiCheckLib.mjs';
 import { namedNotWatched } from '../competitors/competitorsLib.mjs';
+import { urgentItems } from '../watch/watchLib.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
 import { buildReport, competitorRows, headline, mentionRows } from './reportLib.mjs';
 import { beforeAfter, urlOf } from '../tune/tuneLib.mjs';
@@ -178,7 +180,23 @@ async function main() {
         articles: articles.map((b) => ({ route: b.route, release: b.change.release, written: b.written, live: !!liveUrl(b, cfg.siteUrl, latestIndex) })),
       }
     : null;
+  // The watch list: this week's new items with the run's verdicts, the urgent ones first in "What needs you".
+  const watchWeek = readWeek(h, week, 'watch');
+  const hasWatchList = existsSync(join(cfg.projectRoot, DEFAULTS.watchPath));
+  const watchItems = (watchWeek?.items || []).map((i) => ({ ...i, verdict: watchWeek.verdicts?.[i.id] ?? null }));
+  const watch = !hasWatchList
+    ? { missing: true }
+    : {
+        regions: cfg.regions,
+        items: watchItems,
+        urgent: urgentItems({ items: watchItems }, today),
+        proposed: watchItems.filter((i) => i.verdict?.verdict === 'question'),
+        baseline: (watchWeek?.sources || []).filter((x) => x.baseline).map((x) => x.name),
+        failed: (watchWeek?.sources || []).filter((x) => x.status !== 200),
+        dropped: watchWeek?.dropped || [],
+      };
   const { markdown, summary } = buildReport({
+    watch,
     appChanges,
     tuning: tuningList.length || tuningPicks?.length ? { picks: tuningPicks ?? [], briefs: tuningList } : null,
     competitors,

@@ -284,6 +284,29 @@ and never a whistleblower, a victim or a witness who has not made themselves pub
 When your app changes the files a published tutorial depends on, the run does the
 tutorial again and suggests an update to the page where a step no longer works.
 
+### News in your field
+
+A new law, a regulator's decision, a new version of a tool your product rests on, or a
+topic every buyer is suddenly asking about: each is a question your site could answer
+first. The plugin keeps a **watch list**, the sources it reads every week: the
+regulators and official journals of the countries you sell in, the release notes of
+the tools and standards your product depends on, and a few news sites of your field.
+Claude finds the sources and drafts the list; you confirm it, and it sits in your
+repository at `discovery/watch.md`.
+
+Where you sell is a setting, `regions` (Czechia and the EU, say, or `global`). The
+first run reads it from where your buyers are and asks you to confirm. A law from
+anywhere else is left out: a whistleblowing service sold only in Czechia hears about
+Czech and EU rules, never Germany's.
+
+Each week the run notes what each source published since last week. A new rule that
+sets a date within 60 days goes to the top of the report, under "What needs you". For
+each new item the run proposes one thing, or nothing: a page explaining a new rule from
+its official text, an update to a page a change made wrong, a tutorial where a new tool
+answers a question your buyers ask, or a new buyer question for you to approve. News
+sites are a signal only: no page ever cites them. Most weeks nothing comes of it, and
+that is fine.
+
 ### What you do once
 
 - **Once your site is live, a Google Cloud service account** with the Search Console API
@@ -337,6 +360,8 @@ Then:
   the four weeks after.
 - **App changes**: the app's releases with no changelog entry yet, the entries and
   articles written, and whether each article's page is live.
+- **News in your field**: what each source on the watch list published since last
+  week, the date a new rule sets, and what the run made of each item.
 - **What changed on the site** since last week, from its commits, so a rise or a fall
   can be set beside its cause.
 - **How far to trust it**: Google's data lags two or three days, and AI answers vary
@@ -458,6 +483,10 @@ The parts come in the order they are expected to move the measurements most:
    real past cases from public records, each shipped with what it ran or read. Built:
    the research protocol you approve before anything runs, the runs, the page and its
    branch, and the reruns of a tutorial after the app changes.
+8. **News in your field**, in the regions you sell in: the regulators, official
+   journals, the tools your product rests on and the field's news, read weekly. Built:
+   the setting `regions`, the watch list Claude drafts and you confirm, the weekly
+   read of what is new, and the urgent items in the report.
 
 ## Upgrading from 1.x
 
@@ -525,6 +554,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
 | `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did; puts a piece on a branch; runs a published tutorial again |
+| `discovery-harness watch` | Shows what a watch list is drafted from; writes a checked list; reads what each source published since last week and marks the items that set a date soon; saves what the run made of each |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
@@ -533,7 +563,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
 (comparison pages and articles about an app change included), a mention draft's, a
-competitor record's, a tuning brief's, a changelog entry's and a research protocol's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+competitor record's, a tuning brief's, a changelog entry's, a research protocol's and the watch list's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

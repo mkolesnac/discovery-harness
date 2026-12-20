@@ -130,9 +130,17 @@ settle:
   of its own on this machine, ask where (its folder, in "Other") and set it with
   `--set appRoot=<path from the project root>`; where the product has no app of its own,
   leave it `null`.
+- `regions`: nothing names a country the product is sold in. Ask which countries' laws
+  apply to it (AskUserQuestion: the countries its copy and prices point to, and
+  "Everywhere, no region"), and set `--set regions=<CZ,EU>` or `--set regions=global`.
 - `appUrl`: the address given is the production app. Screenshots are never taken there,
   since its screens show customers' data: ask for the address of a copy with demo data
   (on this machine, or staging).
+
+Where its `notes` say the regions were read from the buyers' markets, confirm them with
+the owner (AskUserQuestion: "Only <the regions>", "More countries", "Everywhere"): the
+watch list follows those countries' laws and no others, so a whistleblowing service sold
+only in Czechia follows Czech and EU law. Set the answer with `--set regions=…`.
 
 Where its `notes` say the site has no folder for articles yet, tell the owner in the
 step's message that new pages will go under the folder it chose (`/blog`), and that they
@@ -213,12 +221,15 @@ from the product record; no quote, and a rating only from the site that shows it
 `discovery-harness competitors write --fetch < <the JSON>`; it refuses a record that
 breaks a rule, naming each. Fix and write again. The records are committed in step 8.
 
+Then draft the **watch list**, as step 10h's first part says, and ask the owner to
+confirm it.
+
 The first report (step 11) sets the baseline: every later week is compared with this
 one.
 
 ## 8 — Keep it, and make it weekly
 
-The settings file, the question set, the product record and the competitor records belong in the repository, so a change to any of them shows in its history; the
+The settings file, the question set, the product record, the competitor records and the watch list belong in the repository, so a change to any of them shows in its history; the
 measurement history stays out of git. Ask the owner (AskUserQuestion): "Commit the new
 files now, on the branch you're on" or "Leave them for me". On yes, commit those files
 alone, with a message that says what they are.
@@ -246,6 +257,9 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
   competitor records rest on; step 10d brings what changed up to date.
 - `changesDue`: run `discovery-harness changes` (step 10f reads what it printed).
+- `watchDue`: run `discovery-harness watch check`; step 10h weighs what it found.
+  `watchListDue` (no watch list yet): a run the owner typed drafts it in step 10h; a
+  scheduled run leaves it, and the report says so.
 - Where `discovery-harness research` lists a tutorial under `rerunDue` (the app changed
   the files its steps depend on): run `discovery-harness research rerun <slug>`. A step
   that broke, or an output that changed what the page shows, is an update to that page
@@ -296,6 +310,11 @@ Where the owner's message asked for something besides the weekly run:
   10e, from its third item for the picks they name, or from its first for new ones.
 - **Write about an app change** ("write the changelog for 1.4", "write an article about
   the rush fee"): step 10f, from its second item for the releases they name.
+- **Change the watch list** ("follow the data protection office too", "drop that news
+  site", "we sell in Slovakia now"): step 10h's first part, from the list as it stands;
+  where the countries changed, step 4 with `--set regions=…` first.
+- **Add a proposed question** ("yes, add the question about AI agents"): step 6's write,
+  with the question added to the set as it stands.
 - **Drop a fix** ("I won't merge the title change"): tell the owner they delete its
   branch, `discovery/tune-<slug>`; the brief stays in the working tree until they do,
   and the page may be tuned again `tuneRepeatWeeks` weeks after it was written.
@@ -693,6 +712,51 @@ months nothing passes. That is a good month.
    it ran. Then `discovery-harness research draft-branch <slug> --draft <that file>`.
 7. **Tell the owner** where the piece waits: the branch, and that it carries what the
    run made so a reader can reproduce it.
+
+## 10h — News in the field
+
+What the product's regulators, official journals, the tools it rests on and its field
+published since last week, so a new law, a regulator's decision or a tool everyone
+talks about reaches the owner and, where buyers will ask about it, a page.
+
+1. **The list** (the first run, a request, or when `watch show` lists a problem: a
+   source outside the regions, one that has not answered for three weeks, or a product
+   record confirmed after the list). Run `discovery-harness watch evidence --json`, and
+   find the sources yourself, by searching the web: for each of the `regions`, the
+   regulators whose rules bind the product or its buyers and the official journal its
+   laws are published in (for the EU, the Official Journal; for a country, its
+   gazette), where each has a feed (RSS or Atom) or a page listing its news; for the
+   `dependencies` and the standards the product record names, their release feeds; and
+   two or three news sources of the field in the buyers' language. Only official pages
+   for a regulator or a journal, and only sources in the regions (releases and news may
+   be `global`). Then `discovery-harness watch write --fetch < <the JSON>`; it refuses
+   a list that breaks a rule, naming each, and an address that does not answer or shows
+   no items. Fix and write again. Show the owner the list in one message, a line per
+   source with why it is there, and ask (AskUserQuestion: "Keep this list", "Change
+   it"). A scheduled run never drafts or changes the list.
+2. **Weigh each new item** of `discovery-harness watch show --json` (`items`), reading
+   its page where the title leaves it unclear. Ask, in this order:
+   - **Out of the regions?** An item about another country's law (a news site's story
+     on a German rule for a product sold in Czechia): `none`, "outside the regions".
+   - **A new law, rule, decision or guidance that binds the product's buyers?** From a
+     regulator or a journal: `explainer`, a page explaining it from its official text
+     (step 10b, every claim on the official text with its article, the date it takes
+     effect, who it applies to, and a line that the page is not legal advice). Where a
+     page the site has covers that law already: `update`, with its `route`.
+   - **A release that changes what a page says** (a new version of a format, a removed
+     option): `update`, with the page's `route`, written in step 10e.
+   - **A tool or a topic everyone is talking about?** Only where it answers a buyer
+     question of the set: `tutorial`, with that question's id (step 10g, when the owner
+     asks for research). Where no question covers it but buyers will ask: `question`,
+     with the question proposed in the buyers' words; it is added only once the owner
+     says yes (step 6's write). Hype with no buyer question behind it: `none`.
+   - Everything else: `none`, with why. Most weeks every item is `none`: that is a good
+     week.
+   Save them with `discovery-harness watch save < <the JSON>`.
+3. **Tell the owner** in one line per item that is not `none`, the urgent ones first
+   (the report lists each under „What needs you" with the date it sets): what it is,
+   the date it sets, and what the run proposes. A page waits for the owner's yes, as in
+   step 10b; a scheduled run proposes and writes nothing.
 
 ## 11 — The report
 
