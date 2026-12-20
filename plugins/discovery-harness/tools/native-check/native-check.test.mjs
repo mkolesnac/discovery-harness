@@ -209,6 +209,9 @@ describe('native-check in the fixture', () => {
     expect(r.stdout).toContain('The reader is not calibrated for English yet');
     expect(r.stdout).toMatch(/FAIL 3 {2}Translators type invoices in the evening hours\.\n {3}runs: 3 · carried over 3 · generated 0 → carried over\n {3}✗ carried over: "in the evening hours": a calque/);
     expect(r.stdout).toContain('→ (3×) Translators type invoices in an evening.');
+    expect(r.stdout.match(/✗ carried over/g)).toHaveLength(1);
+    expect(r.stdout).not.toContain('· in the evening hours: nobody says it so');
+    expect(r.stdout).toContain('· a minute only: word order');
     expect(r.stdout).toMatch(/edit 4 {2}Wordbill bills a job in a minute only\./);
     expect(r.stdout).toMatch(/Spent: 9 calls · \$0\.09 at API list prices/);
     const c = calls();

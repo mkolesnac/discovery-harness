@@ -363,7 +363,7 @@ export function calibrationLine(cal, { lang, examplesHash, model }) {
   return `The reader is calibrated for ${L}: ${cal.read} native sentences passed on ${cal.date} (${cal.model}).`;
 }
 
-/** The report a person reads: the counts, the reader's calibration, then each line that fails or would be edited, with what gives it away and its rewrites. */
+/** The report a person reads: the counts, the reader's calibration, then each line that fails or would be edited: what gives it away (one explanation for each question that failed it; an edit's words that are off) and its rewrites. */
 export function formatReading(result, { calibration } = {}) {
   const L = languageName(result.lang);
   const n = (v) => result.lines.filter((l) => l.verdict === v).length;
@@ -382,9 +382,10 @@ export function formatReading(result, { calibration } = {}) {
     out.push(`${l.verdict === 'fail' ? 'FAIL' : 'edit'} ${l.n}${l.heading ? ' (heading)' : ''}  ${l.text}`);
     out.push(`   runs: ${l.runs} · carried over ${l.carriedOverRuns} · generated ${l.generatedRuns}${why ? ` → ${why}` : ''}`);
     if (result.lang !== 'en' && l.backTranslation) out.push(`   in English: ${l.backTranslation}`);
-    for (const w of l.carriedOver) out.push(`   ✗ carried over: ${w}`);
-    for (const w of l.generatedWords) out.push(`   ◆ generated: ${w}`);
-    for (const p of l.problems) out.push(`   · ${p.words}: ${p.why}`);
+    // One explanation a question: each run words the same finding its own way, and the JSON keeps them all.
+    if (l.carriedOver[0]) out.push(`   ✗ carried over: ${l.carriedOver[0]}`);
+    if (l.generatedWords[0]) out.push(`   ◆ generated: ${l.generatedWords[0]}`);
+    if (!l.carriedOver.length && !l.generatedWords.length) for (const p of l.problems) out.push(`   · ${p.words}: ${p.why}`);
     for (const r of l.rewrites) out.push(`   → (${r.count}×) ${r.text}${result.lang !== 'en' && r.backTranslation ? `  [${r.backTranslation}]` : ''}`);
   }
   if (result.spent) out.push('', `Spent: ${result.spent.calls} calls · $${result.spent.usd.toFixed(2)} at API list prices (on a Claude plan they draw on the plan instead) · ${result.model}`);
