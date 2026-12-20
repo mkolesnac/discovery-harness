@@ -50,5 +50,9 @@ Rules that hold throughout:
   screenshots only from a copy of the app with demo data, never from production.
   `brief write`, `brief-check`, `mention write`, `posts write`, `competitors write`, `tune write` and
   `changes write` hold every brief, page, draft, post, record, fix and changelog entry to it.
+- **Written in the buyers' language, and read blind.** Every text for buyers is written
+  in their language from the first word, never drafted in another and translated, after
+  reading the language's native examples; each sentence is then read by a blind native
+  reader (`native-check`), and only the sentences it fails are written again.
 - **Write to the owner in plain language**: what it means for them first, internal
   names only in parentheses, and no paths or commands unless they act on them.

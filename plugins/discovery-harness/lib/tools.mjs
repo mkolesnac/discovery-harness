@@ -122,6 +122,12 @@ export const TOOLS = [
     summary: "the watch list (the regulators, official journals, release feeds and news of the product's field, in its regions): what a draft is made from, a checked list, what each source published since the last run and which items set a date soon",
   },
   {
+    name: 'native-check',
+    run: 'node',
+    path: 'tools/native-check/native-check.mjs',
+    summary: "a blind native reader for a draft: each line read alone, by a fresh model call, for whether it was carried over from another language or reads as written by a model; the native examples of the buyers' language, and the reader's calibration on them",
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

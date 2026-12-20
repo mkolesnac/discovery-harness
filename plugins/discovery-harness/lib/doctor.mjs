@@ -41,6 +41,12 @@ export function runDoctor({ ctx, env, pluginRoot, keysFrom, madeKeysFile }) {
       ? { name: 'browser', state: 'ok', detail: `${browser.name} takes the screenshots of the app, headless, in a fresh profile` }
       : { name: 'browser', state: 'degraded', detail: 'no Chrome, Chromium, Edge or Brave found: articles about app changes go without screenshots until one is installed' },
   );
+  const claude = (env.DISCOVERY_HARNESS_CLAUDE || '').trim();
+  checks.push(
+    claude || runs('claude', ['--version'], env)
+      ? { name: 'claude', state: 'ok', detail: `${claude ? 'the program DISCOVERY_HARNESS_CLAUDE names' : 'the claude CLI'} reads each draft as a blind native reader` }
+      : { name: 'claude', state: 'degraded', detail: 'the claude CLI is not on PATH: drafts go out unread by a blind native reader, and the report says so' },
+  );
   if (!ctx) {
     checks.push({ name: 'settings', state: 'missing', detail: 'not inside a git repository: run it from the site\'s project' });
     return checks;
