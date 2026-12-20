@@ -246,6 +246,11 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
   competitor records rest on; step 10d brings what changed up to date.
 - `changesDue`: run `discovery-harness changes` (step 10f reads what it printed).
+- Where `discovery-harness research` lists a tutorial under `rerunDue` (the app changed
+  the files its steps depend on): run `discovery-harness research rerun <slug>`. A step
+  that broke, or an output that changed what the page shows, is an update to that page
+  in step 10e (`"kind": "update"`, its edits from the rerun), or a retire where the task
+  is gone.
 - Always: `discovery-harness tune check`. It reads the site for each fix a tuning brief
   asked for (the new title, the links, the redirect, a refresh's branch merged) and does
   nothing where there are none.
@@ -677,6 +682,17 @@ months nothing passes. That is a good month.
    copy was not running) is fixed and the protocol run once more with `--again`; a
    result that is merely disappointing is a result, and the piece reports it as it is.
    Tell the owner in a line what the run found and what it cost.
+5. **Draft the brief** as step 10b does, with every section it asks for, its route and
+   question the protocol's, and `"research"` (`settings` → „Research pieces"): what the
+   run found, each claim on the step that recorded it, in plain words and with no
+   number the step did not record; every variant of a study, the poor results too; a
+   made sample said as such. Write it with `discovery-harness brief write`.
+6. **Draft the page's text** from the brief alone, showing the commands, outputs and
+   screenshots as the run recorded them, with each screenshot as
+   `![<what it shows>](<slug>/<name>.png)`, and a short note on the method and the day
+   it ran. Then `discovery-harness research draft-branch <slug> --draft <that file>`.
+7. **Tell the owner** where the piece waits: the branch, and that it carries what the
+   run made so a reader can reproduce it.
 
 ## 11 — The report
 

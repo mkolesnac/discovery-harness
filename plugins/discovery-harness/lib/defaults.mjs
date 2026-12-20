@@ -208,6 +208,8 @@ export const DEFAULTS = {
   researchRunsPath: 'research',
   /** Characters of a step's output (stdout and stderr each) the run log keeps, the end of it. */
   researchOutputChars: 4000,
+  /** The most a research piece's branch carries of what its steps made (the files to reproduce it), in bytes; past it, the largest files stay out and the branch says so. */
+  researchFilesMaxBytes: 5 * 1024 * 1024,
   /** Tokens a model asked by a research step may answer with at most. */
   researchMaxTokens: 16000,
   /**

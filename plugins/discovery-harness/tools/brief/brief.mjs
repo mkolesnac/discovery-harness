@@ -25,7 +25,12 @@
  *       "claims": [{"text", "change": {"commit", "date"}}], "screenshots": [{"name",
  *       "shows", "path", "commit", "steps"}]}: it answers a question of the set, each
  *       claim rests on a commit of the app, it shows at least one screenshot, and the
- *       window takes `maxArticles` of them; `changes draft-branch` puts it on a branch
+ *       window takes `maxArticles` of them; `changes draft-branch` puts it on a branch.
+ *       A research piece (part 7) adds "research": {"protocol", "attempt", "sampleLine",
+ *       "screenshots": [names], "claims": [{"text", "run": {"step"}}]}: every claim rests
+ *       on a step of that attempt of an approved protocol, a number in it is in what the
+ *       step recorded, and what its kind owes the reader is there (lib/research.mjs,
+ *       researchProblems); `research draft-branch` puts it on a branch
  *   discovery-harness brief list [--json]
  *       every brief, with its question, route, date and whether its page is live (the
  *       newest index status lists its address); a comparison's also whether it needs a
@@ -59,6 +64,9 @@ import { checkComparison } from '../../lib/comparison.mjs';
 import { comparisonState, competitorSlug } from '../../lib/competitor.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
 import { commitsNamed } from '../changes/changesStore.mjs';
+import { researchProblems } from '../../lib/research.mjs';
+import { listProtocols } from '../research/researchStore.mjs';
+import { listAttempts, stepTexts } from '../research/researchRun.mjs';
 import { briefsDir, commitToNewBranch, comparisonContext, factSectionsOf, heldPages, knownPages, listBriefs, liveUrl, writtenInWindow } from './briefStore.mjs';
 
 const readStdin = async () => {
@@ -100,7 +108,10 @@ async function main() {
     const factSections = factSectionsOf(resolveSite(cfg));
     const newPage = !flags.refresh;
     const set = existsSync(cfg.questionsPath) ? parseQuestions(readFileSync(cfg.questionsPath, 'utf8')) : null;
+    const protocol = b.research ? listProtocols(cfg.projectRoot).find((x) => x.slug === b.research.protocol) ?? null : null;
+    const attempt = protocol ? listAttempts(cfg.stateDir, protocol.slug).find((a) => a.attempt === Number(b.research.attempt)) ?? null : null;
     const errors = checkBrief(b, {
+      runSteps: attempt ? stepTexts(attempt) : null,
       factSections,
       product: cfg.product.name,
       newPage,
@@ -122,6 +133,10 @@ async function main() {
           }
         : {}),
     });
+    if (b.research) {
+      const { text, path: _, ...fields } = protocol ?? {};
+      errors.push(...researchProblems(b, { protocol: protocol ? fields : null, attempt }));
+    }
     errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsInWindow: newPage ? writtenInWindow(briefs, today, (x) => !!x.compare) : 0 })));
     if (errors.length) throw new HarnessError('the brief was not written:', { details: errors });
     const dir = briefsDir(cfg.projectRoot);
