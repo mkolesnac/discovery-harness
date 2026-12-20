@@ -144,7 +144,7 @@ async function evidence(cfg, { today, fetch }) {
     const live = pages.find((p) => p.route === b.route);
     if (!live) continue;
     const problems = fetch && cfg.siteUrl ? await sourceProblems(b.claims) : [];
-    const lines = staleLines(b, { factSections, retired: set.retired, sourceProblems: problems });
+    const lines = staleLines(b, { factSections, retired: set.retired, sourceProblems: problems, today, reviewMaxDays: DEFAULTS.pageReviewMaxDays });
     if (lines.length) stale.set(b.route, lines);
   }
   const records = recordsBySlug(cfg.projectRoot);

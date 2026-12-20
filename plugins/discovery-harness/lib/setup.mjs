@@ -18,7 +18,11 @@
  * `;`-separated; a name alone where the product has no site of its own; empty for none),
  * assistants (comma-separated), regions (comma-separated country codes, EU, or global
  * alone), social (`network=profile` items, `;`-separated, for the product's own
- * profiles that post drafts are written for; empty for none), and sample.<name> (a command that runs the product on a
+ * profiles that post drafts are written for; empty for none), author.name, author.role,
+ * author.bio (the owner's own words), author.links (comma-separated https addresses of
+ * the author's own profiles), author.page (the site's page about the author, empty for
+ * none yet) for the real person every new page names, `author=` to remove it, and
+ * sample.<name> (a command that runs the product on a
  * sample for original research, with {input} and {out}; empty to remove it). A value given wins over one detected, and one detected
  * over the file as it stands.
  *
@@ -51,6 +55,9 @@ import { parseFlags } from './tool.mjs';
 
 const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions', 'social'];
 
+/** What the author setting holds: the real person every new page names. */
+export const AUTHOR_FIELDS = ['name', 'role', 'bio', 'links', 'page'];
+
 /** `--set` values parsed into setting values. */
 export function parseSets(list = []) {
   const out = {};
@@ -64,6 +71,28 @@ export function parseSets(list = []) {
       if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) throw new UsageError(`--set ${key}: a sample's name is small letters, digits and dashes`);
       if (value && !value.includes('{out}')) throw new UsageError(`--set ${key}: the command writes into {out}, the folder the run gives it`);
       (out.samples ||= []).push({ name, command: value });
+      continue;
+    }
+    if (key === 'author') {
+      if (value) throw new UsageError('--set author= takes no value (it removes the author); --set author.name=…, author.role=…, author.bio=…, author.links=…, author.page=… set one');
+      out.author = null;
+      continue;
+    }
+    if (key.startsWith('author.')) {
+      const field = key.slice('author.'.length);
+      if (!AUTHOR_FIELDS.includes(field)) throw new UsageError(`--set ${key}: the author has ${AUTHOR_FIELDS.join(', ')}`);
+      if (out.author === null) throw new UsageError('--set author= removes the author; it does not go with author.' + field);
+      out.author ||= {};
+      if (field === 'links') {
+        const links = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+        const bad = links.find((l) => !/^https:\/\/[^\s]+\.[^\s]+/.test(l));
+        if (bad) throw new UsageError(`--set author.links: "${bad}" is not an https address`);
+        out.author.links = links;
+      } else if (field === 'page') {
+        const page = value ? `/${value.replace(/^\/+|\/+$/g, '')}` : null;
+        if (page && !/^\/[A-Za-z0-9/_-]*$/.test(page)) throw new UsageError(`--set author.page: "${value}" is not a path of the site such as /about`);
+        out.author.page = page;
+      } else out.author[field] = value.replace(/\s+/g, ' ');
       continue;
     }
     if (!SET_KEYS.includes(key)) throw new UsageError(`--set: unknown key "${key}" (${SET_KEYS.join(', ')})`);
@@ -224,6 +253,14 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
     socialDetected = true;
   }
 
+  // The author every new page names: the owner's own words, given through --set, never detected or made up; unset until the weekly run asks.
+  let author = has('author') && sets.author === null ? null : current?.author ?? null;
+  if (has('author') && sets.author) {
+    author = { name: '', role: '', bio: '', links: [], page: null, ...(author ?? {}), ...sets.author };
+    const missing = ['name', 'role', 'bio'].filter((f) => !author[f]?.trim());
+    if (missing.length) ask.push({ key: 'author', why: `the author has no ${missing.join(', ')} yet: the owner gives them in their own words (--set author.${missing[0]}=…)`, options: [] });
+  }
+
   const assistants = sets.assistants ?? Object.keys(ASSISTANTS).filter((a) => keys[a]);
   return {
     settings: {
@@ -241,6 +278,7 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
       market,
       ...(regions ? { regions } : {}),
       ...(social ? { social } : {}),
+      ...(author ? { author } : {}),
       assistants,
       questions: current?.questions ?? DEFAULTS.questionsPath,
       competitors: sets.competitors ?? current?.competitors ?? [],

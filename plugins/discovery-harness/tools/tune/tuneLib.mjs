@@ -114,10 +114,14 @@ export function linkSignals(pages, briefs) {
  * What no longer holds of a brief's page: lines, each a reason to refresh it. A claim
  * resting on a section of the product record that is gone, or that no longer holds the
  * claim's numbers; the brief's question retired from the set; an outside source that no
- * longer answers or holds its numbers (`sourceProblems`, where the run read them).
+ * longer answers or holds its numbers (`sourceProblems`, where the run read them); a
+ * page last written or refreshed `reviewMaxDays` days or more before `today`.
  */
-export function staleLines(brief, { factSections, retired = [], sourceProblems = [] }) {
+export function staleLines(brief, { factSections, retired = [], sourceProblems = [], today = null, reviewMaxDays = Infinity }) {
   const out = [];
+  // Merging a page's branch is its author's review: a page not written or refreshed in a year shows a stale „Last reviewed".
+  const reviewed = brief.refreshed ?? brief.written;
+  if (today && reviewed && (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${reviewed}T00:00:00Z`)) / 86400000 >= reviewMaxDays) out.push(`It was last reviewed on ${reviewed}, over ${reviewMaxDays} days ago: its author reads it again and its facts and sources are checked.`);
   for (const c of [...brief.claims, ...(brief.unique || [])].filter((x) => x.fact)) {
     const sec = factSection(c.fact, factSections);
     if (!sec) {

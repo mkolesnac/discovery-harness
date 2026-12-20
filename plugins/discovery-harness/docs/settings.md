@@ -215,6 +215,39 @@ links to none: the weekly run asks once, the first time a post would be due.
 or `--set social=` for none. **Read by:** `posts`. **When unset:** `posts due` says
 that nobody asked yet, and `posts write` refuses a draft.
 
+### `author.name`
+
+The real person every new page names: the owner, or whoever reads each page before its
+branch is merged. Given by the owner, never made up: no invented name, photo or
+credential, since search engines treat a made-up author as a sign of a page not to
+trust. The five `author` keys come together. **Setup:** never detected; `--set
+author.name=…` (and the four below), or `--set author=` to remove the author; the weekly
+run asks the owner once, the first time a brief is due. **Read by:** `brief write`,
+which puts the author in every brief („Author and dates"). **When unset:** `brief write`
+refuses a brief.
+
+### `author.role`
+
+Who the author is to the reader, in a few words: "founder of Wordbill, a freelance
+translator for twelve years". `--set author.role=…`.
+
+### `author.bio`
+
+A sentence or two about the author, in their own words: the plugin never drafts or
+polishes it. `--set author.bio=…`.
+
+### `author.links`
+
+The addresses of the author's own profiles elsewhere (`https://`), which tell readers
+and search engines that the author is a real person; may be empty. `--set
+author.links=https://a.example,https://b.example`.
+
+### `author.page`
+
+The site's page about the author (`/about`), or `null` while the site has none: each
+brief then asks whoever builds the site to make one. `--set author.page=/about`, or
+`--set author.page=` for none yet.
+
 ### `assistants`
 
 The assistants the AI check asks: `chatgpt`, `perplexity`, `claude`, `gemini`.
@@ -323,13 +356,39 @@ Brief for a new page of Wordbill's site, written 2026-12-17. Language: en.
 ## Words for the title and description
 - Title: …
 - Description: …
+## Author and dates
+- Author: Mara Lind
+- Role: founder of Wordbill, a freelance translator for twelve years
+- Bio: Mara translated legal and technical texts from German for twelve years and built Wordbill to bill her own agencies per source word.
+- Author page: /about
+- Profiles: https://mara-lind.example
+- Byline: the page shows the author's name and role, linked to the author page.
+- Published: the day this page goes live.
+- Last reviewed: the day this page, or its latest refresh, goes live (merging its branch is the author's review).
+- Structured data: an Article (schema.org) with the title above as its headline, …
+## From the author
+The first agency that paid me a minimum fee asked why the invoice still showed 140 words. Now every invoice I send shows both.
 ```
+
+„Author and dates" comes from the `author` setting, never from the JSON: the byline,
+the author page (or, while the site has none, what whoever builds the site makes: a
+page with the author's name, role, bio and profiles and the pages they wrote), the two
+dates and the search engines' tags (an Article whose author is a Person). The plugin
+writes none of the site's markup; whoever builds the site adds them from the brief.
+Merging the page's branch is the author's review: „Published" is the day the page goes
+live, „Last reviewed" the day it or its latest refresh does, and `tune` offers a page
+for a refresh once its brief was neither written nor refreshed in `pageReviewMaxDays`
+days. „From the author" is the author's own first-hand note, only where they gave one:
+asked of them in their words, kept as given, never drafted or polished, and a refresh
+keeps it unless a new one is given. The page carries it word for word, and a number in
+it is theirs to state.
 
 `brief write` takes it as JSON: `"question"`, `"questionId"`, `"alsoAnswers"` (other
 questions of the set the page answers), `"buyer"`, `"route"`, `"searches"`, `"ranksNow"`
 (`[{"url", "read", "lacks"}]`), `"claims"`, `"adds"` (claims), `"unique"`,
 `"considered"` (`[{"route", "why"}]`), `"mustNot"`, `"links"`, `"title"`,
-`"description"`, and for a comparison `"compare"`, for an article `"change"`.
+`"description"`, `"authorNote"` (the author's own note, where they gave one), and for
+a comparison `"compare"`, for an article `"change"`.
 
 The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
 
@@ -347,7 +406,10 @@ The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
   question, read that day, and what it lacks; „What a reader gets here and not there"
   holds at least one claim (a worked example, a calculation from the product's rules, a
   rule with its source);
-- the questions it answers are of the set.
+- the questions it answers are of the set;
+- **a real author**: the `author` setting names one (`brief write` refuses a brief while
+  it names nobody), and the author's note, where there is one, is at most
+  `authorNoteMaxChars` characters of their own words, with no heading and no basis.
 
 `brief write` holds a new page, every brief but a refresh, to more:
 
@@ -364,7 +426,8 @@ The rules `brief write` and `brief-check` hold every brief to (`lib/brief.mjs`):
   `newPagesWeeks` ISO weeks, comparisons and articles included. A refresh is no new page.
 
 `brief-check --page` holds a page's text to its brief: every number, rating and quote on
-the page is in one of the brief's claims, and the page says what only the product can
+the page is in one of the brief's claims or the author's note, the note is on the page
+word for word, and the page says what only the product can
 say and what it adds (at least half of each such line's words of five letters or more).
 A page goes live when an index take lists `siteUrl` + `Route`; the report then tracks it
 under "Pages added". Briefs written before version 2 have no „What answers it now",
@@ -1240,6 +1303,11 @@ In `lib/defaults.mjs`, the same for every project:
   never a target.
 - `briefMinClaims`, `briefMinSourced` — a page says 5 things at least, and 2 of its
   claims rest on outside sources.
+- `pageReviewMaxDays` — a page written from a brief that was not written or refreshed
+  in the last 365 days is offered for a refresh by `tune`, so its „Last reviewed" date
+  stays within a year.
+- `authorNoteMaxChars` — the author's own note on a page („From the author") takes at
+  most 1,200 characters.
 - `candidateMinAssistants`, `candidateMinImpressions` — `gaps save` takes a new page
   only where 2 assistants or more answer its question without naming the product, or
   its searches were shown 50 times or more in the newest search week.

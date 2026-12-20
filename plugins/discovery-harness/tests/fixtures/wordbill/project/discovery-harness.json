@@ -40,6 +40,15 @@
       "profile": "https://x.com/wordbill"
     }
   ],
+  "author": {
+    "name": "Mara Lind",
+    "role": "founder of Wordbill, a freelance translator for twelve years",
+    "bio": "Mara translated legal and technical texts from German for twelve years and built Wordbill to bill her own agencies per source word.",
+    "links": [
+      "https://mara-lind.example"
+    ],
+    "page": "/about"
+  },
   "assistants": [
     "chatgpt",
     "perplexity",

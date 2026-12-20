@@ -37,6 +37,21 @@ describe('the form', () => {
     expect(b.alsoAnswers).toEqual(['q04', 'q05']);
   });
 
+  test("the author and dates, and the author's own note, written and read back", () => {
+    const author = { name: 'Mara Lind', role: 'founder of Wordbill', bio: 'Mara translated from German for twelve years.', links: ['https://mara-lind.example'], page: '/about' };
+    const note = 'The first agency that paid me a minimum fee asked why the invoice still showed 140 words.\nNow every invoice I send shows both.';
+    const text = formatBrief({ ...BRIEF, language: 'en', authorNote: note }, { product: 'Wordbill', written: '2026-12-17', author });
+    expect(text).toContain('- Structured data: an Article (schema.org)');
+    const b = parseBrief(text);
+    expect(b.author).toEqual(author);
+    expect(b.authorNote).toBe(note);
+    expect(b.links).toEqual(BRIEF.links);
+    const none = parseBrief(formatBrief({ ...BRIEF, language: 'en' }, { product: 'Wordbill', written: '2026-12-17', author: { ...author, page: null, links: [] } }));
+    expect(none.author).toMatchObject({ page: null, links: [] });
+    expect(none.authorNote).toBeNull();
+    expect(formatBrief({ ...BRIEF, language: 'en' }, { product: 'Wordbill', written: '2026-12-17', author: { ...author, page: null } })).toMatch(/- Author page: none yet\. Whoever builds the site makes one/);
+  });
+
   test('a slug from the route, else the question', () => {
     expect(slugOf('/blog/Per-Word Fee/')).toBe('per-word-fee');
     expect(slugOf('', 'Jak fakturovat za slovo?')).toBe('jak-fakturovat-za-slovo');
@@ -135,6 +150,26 @@ describe('the rules', () => {
     ]);
   });
 
+  test("a real author, and a note in the author's own words", () => {
+    expect(checkBrief(BRIEF, { ...ctx, author: null })).toEqual(["nobody is named as the page's author (the author setting): the owner gives a real person's name, role and bio once, and the plugin never makes one up"]);
+    expect(checkBrief({ ...BRIEF, authorNote: 'I bill every agency the same way.' }, { ...ctx, author: { name: 'Mara Lind' }, maxNoteChars: 1200 })).toEqual([]);
+    expect(checkBrief({ ...BRIEF, authorNote: '## Me\nIt saves time. [fact: What it does]' }, { ...ctx, maxNoteChars: 20 })).toEqual([
+      "the author's note is 41 characters, more than a note takes (20)",
+      "the author's note holds a heading: it is a few sentences of their own, not a section",
+      "the author's note rests on nothing but their own word: it carries no [fact: …] or [source: …]",
+    ]);
+    expect(checkBrief({ ...BRIEF, authorNote: '  ' }, ctx)).toEqual(["the author's note is empty: leave it out where the author gave none"]);
+  });
+
+  test("a page carries the author's note word for word, and may state what it states", () => {
+    const note = 'The first agency that paid me a minimum fee asked why the invoice still showed 140 words.';
+    const b = { ...BRIEF, authorNote: note };
+    expect(checkPage(`${DRAFT}\n## From the author\n\n> The first agency that paid me a minimum fee asked why\n> the invoice still showed 140 words.\n`, b)).toEqual([]);
+    expect(checkPage(`${DRAFT}\n## From the author\n\nAn agency once asked why the invoice showed 140 words.\n`, b)).toEqual([
+      `the page does not carry the author's note word for word: it is their own, and no draft rewrites it ("${note.slice(0, 60)}")`,
+    ]);
+  });
+
   test('a claim is said when most of its long words are', () => {
     expect(says('Wordbill applies the per-word rates and the minimum fees of each client.', "Wordbill applies each client's per-word rate and minimum fee.")).toBe(true);
     expect(says('Send invoices.', "Wordbill applies each client's per-word rate and minimum fee.")).toBe(false);
@@ -157,6 +192,25 @@ describe('run in the fixture', () => {
     expect(r.stderr).toMatch(/not directly in the articles folder/);
     const list = JSON.parse(run(['brief', 'list', '--json'], { cwd: dir, env }).stdout);
     expect(list.map((b) => [b.route, b.live])).toEqual([['/blog/attach-word-count', null], ['/blog/per-word-minimum-fee', null], ['/blog/third', null]]);
+  });
+
+  test('every brief names the author the settings give, and none is written while they name nobody', () => {
+    const { dir, env } = makeProject();
+    const note = 'I lost an agency once over an invoice that hid the word count.';
+    expect(run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, authorNote: note }) }).status).toBe(0);
+    let text = readFileSync(join(dir, 'discovery/briefs/per-word-minimum-fee.md'), 'utf8');
+    expect(parseBrief(text).author).toMatchObject({ name: 'Mara Lind', page: '/about', links: ['https://mara-lind.example'] });
+    expect(parseBrief(text).authorNote).toBe(note);
+    // A refresh keeps the note unless it is given again.
+    expect(run(['brief', 'write', '--refresh', '--date', '2027-01-20'], { cwd: dir, env, input: JSON.stringify(BRIEF) }).status).toBe(0);
+    text = readFileSync(join(dir, 'discovery/briefs/per-word-minimum-fee.md'), 'utf8');
+    expect(parseBrief(text)).toMatchObject({ refreshed: '2027-01-20', authorNote: note });
+    const settingsPath = join(dir, 'discovery-harness.json');
+    const { author: _, ...rest } = JSON.parse(readFileSync(settingsPath, 'utf8'));
+    writeFileSync(settingsPath, JSON.stringify(rest));
+    const r = run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, route: '/blog/second' }) });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/nobody is named as the page's author/);
   });
 
   test("a new page names the site's own pages it considered, as this week's evidence read them", () => {

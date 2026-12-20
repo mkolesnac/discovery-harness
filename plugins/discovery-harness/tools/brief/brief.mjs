@@ -9,7 +9,7 @@
  *       "claims": [{"text", "fact"} | {"text", "source": {"url", "read"}}], "adds":
  *       [claims], "unique": [{"text", "fact"}], "considered": [{"route", "why"}],
  *       "mustNot": [{"text", "fact"}], "links": {"to": [], "from": []}, "title",
- *       "description", "compare"}; refuses a brief that breaks a rule (lib/brief.mjs),
+ *       "description", "compare", "authorNote"}; refuses a brief that breaks a rule (lib/brief.mjs),
  *       naming each: too little substance (`briefMinClaims`, `briefMinSourced`, what
  *       answers it now and what the page adds), a route not directly in the articles
  *       folder (`articlesRoute`), a page the site has already, no word on why no page
@@ -17,7 +17,13 @@
  *       ceiling of `maxNewPages` over `newPagesWeeks` weeks reached. A comparison
  *       page's brief adds "compare" (lib/comparison.mjs says its form): its rows rest on
  *       the product record and on the competitor's record, `maxComparisons` of them in
- *       the window. With --refresh, replaces the brief at that route, keeping the date
+ *       the window. Every brief names its author (the `author` setting, a real person the
+ *       owner gave, never made up) and hands the byline, the dates („Published", „Last
+ *       reviewed": the day the page or its refresh goes live, merging being the author's
+ *       review) and the Article and Person tags to whoever builds the site; it refuses a
+ *       brief while nobody is named. "authorNote" is the author's own few sentences
+ *       („From the author", at most `authorNoteMaxChars`), kept as they gave them: the
+ *       draft carries it word for word. With --refresh, replaces the brief at that route, keeping the date
  *       it was first written: a refresh is no new page, so neither the ceiling nor the
  *       rules for a new page's place count it (part 4 refreshes a comparison whose
  *       lines changed, part 5 a page whose facts or sources did); the substance rules
@@ -111,7 +117,10 @@ async function main() {
     const set = existsSync(cfg.questionsPath) ? parseQuestions(readFileSync(cfg.questionsPath, 'utf8')) : null;
     const protocol = b.research ? listProtocols(cfg.projectRoot).find((x) => x.slug === b.research.protocol) ?? null : null;
     const attempt = protocol ? listAttempts(cfg.stateDir, protocol.slug).find((a) => a.attempt === Number(b.research.attempt)) ?? null : null;
+    if (flags.refresh && b.authorNote === undefined && existing.authorNote) b.authorNote = existing.authorNote;
     const errors = checkBrief(b, {
+      author: cfg.author ?? null,
+      maxNoteChars: DEFAULTS.authorNoteMaxChars,
       runSteps: attempt ? stepTexts(attempt) : null,
       factSections,
       product: cfg.product.name,
@@ -146,7 +155,7 @@ async function main() {
     mkdirSync(dir, { recursive: true });
     const path = join(dir, `${slug}.md`);
     const dates = existing ? { written: existing.written, refreshed: today } : { written: today };
-    writeFileSync(path, formatBrief({ ...b, language: cfg.language }, { product: cfg.product.name, ...dates }));
+    writeFileSync(path, formatBrief({ ...b, language: cfg.language }, { product: cfg.product.name, author: cfg.author, ...dates }));
     console.log(`${existing ? 'refreshed' : 'wrote'} the brief for ${b.route} (${relative(cfg.projectRoot, path)})`);
     return 0;
   }
