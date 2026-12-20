@@ -187,6 +187,7 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
     const n = daysUntil(today, i.due);
     out.push(`${i.sourceName} published "${i.title}"${i.url ? ` (${i.url})` : ''}, which sets ${i.due}, ${n} day${n === 1 ? '' : 's'} from now. Read what it asks of you${i.verdict?.verdict === 'explainer' ? '; the weekly run you type proposes an explainer of it' : ''}.`);
   }
+  for (const t of watch?.texts || []) if (t.changed) out.push(`The official text of ${t.name} (${t.reference}), which ${t.route} explains, changed since it was read on ${t.read}. The weekly run you type reads it again and proposes an update to the page.`);
   for (const i of watch?.proposed || []) out.push(`From "${i.title}", the run proposes a new buyer question: "${i.verdict.question}". Tell the weekly run you type whether to add it to the set; nothing is written for it before you do.`);
   if (watch?.missing) out.push('There is no watch list yet, so nothing in your field (a new law, a regulator\'s decision, a tool\'s release) is followed. The weekly run you type drafts one for you to confirm.');
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);

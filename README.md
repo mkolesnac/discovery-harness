@@ -253,7 +253,7 @@ with Ledgerly", "I posted the forum reply at …", "write the title fix", "write
 
 The pages assistants and search engines cite most are the ones nobody else has:
 first-hand material. Rarely, at most one piece in four weeks and within the two new
-pages, the plugin makes one, in one of four kinds:
+pages, the plugin makes one, in one of five kinds:
 
 - a **tutorial**: one real task done with your product, step by step, every command
   run and its real output shown;
@@ -262,7 +262,12 @@ pages, the plugin makes one, in one of four kinds:
   experiment (the same input through several AI models, settings or tools) or a survey
   of public pages (the same checks on each of several pages);
 - an **analysis of real cases**: what happened in past cases, from public records alone
-  (a regulator's decision, a court's ruling, an official report).
+  (a regulator's decision, a court's ruling, an official report);
+- a **regulatory explainer**: one new law, rule or guidance of the countries you sell
+  in, built from its official text: its reference, when it was adopted and when it
+  takes effect, whom it affects, each obligation with its article, each deadline with
+  the date the text gives, and a line that it is not legal advice. Explainers have a
+  ceiling of their own, one in four weeks, still within the two new pages.
 
 Not every kind fits every product: an app that transforms nothing has no case study.
 A kind is used only where a question clears its bar.
@@ -281,8 +286,10 @@ Running your product on a sample is a command you set once (the setting `samples
 whatever your product is: a command-line tool, a script against a staging copy, or an
 AI agent started without a screen. An analysis names organisations as their records do,
 and never a whistleblower, a victim or a witness who has not made themselves public.
-When your app changes the files a published tutorial depends on, the run does the
-tutorial again and suggests an update to the page where a step no longer works.
+When the official text an explainer rests on changes, the weekly read of the watch
+list notices, and the run proposes an update to the page. When your app changes the
+files a published tutorial depends on, the run does the tutorial again and suggests an
+update to the page where a step no longer works.
 
 ### News in your field
 
@@ -303,7 +310,8 @@ Each week the run notes what each source published since last week. A new rule t
 sets a date within 60 days goes to the top of the report, under "What needs you". For
 each new item the run proposes one thing, or nothing: a page explaining a new rule from
 its official text, an update to a page a change made wrong, a tutorial where a new tool
-answers a question your buyers ask, or a new buyer question for you to approve. News
+answers a question your buyers ask, or a new buyer question for you to approve. A page
+explaining a rule is a regulatory explainer (above), from the rule's own text. News
 sites are a signal only: no page ever cites them. Most weeks nothing comes of it, and
 that is fine.
 
@@ -480,7 +488,8 @@ The parts come in the order they are expected to move the measurements most:
 7. **Original research**: a tutorial whose every step was run, a case study of your
    product on one sample before and after, a study that answers a question near your
    product's subject by an experiment or a survey of public pages, or an analysis of
-   real past cases from public records, each shipped with what it ran or read. Built:
+   real past cases from public records, or a regulatory explainer from a law's official
+   text, each shipped with what it ran or read. Built:
    the research protocol you approve before anything runs, the runs, the page and its
    branch, and the reruns of a tutorial after the app changes.
 8. **News in your field**, in the regions you sell in: the regulators, official

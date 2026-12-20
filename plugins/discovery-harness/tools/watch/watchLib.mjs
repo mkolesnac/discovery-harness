@@ -70,3 +70,21 @@ export function mergeWeek(prev, next) {
 export function urgentItems(week, today) {
   return (week?.items || []).filter((i) => i.urgent && i.due && daysUntil(today, i.due) >= 0).sort((a, b) => a.due.localeCompare(b.due));
 }
+
+/**
+ * The official texts the published explainers rest on: each explainer protocol with a
+ * brief, and the text its brief's attempt read. [{ slug, route, name, reference, url,
+ * read (the day the run read it), hash (of its text then) }].
+ */
+export function explainerTexts(protocols, briefs, attemptsOf) {
+  const out = [];
+  for (const p of protocols.filter((x) => x.kind === 'explainer')) {
+    const brief = briefs.find((b) => b.research?.protocol === p.slug);
+    if (!brief) continue;
+    const attempt = attemptsOf(p.slug).find((a) => a.attempt === brief.research.attempt);
+    const step = attempt?.steps.find((s) => s.id === p.instrument?.text);
+    if (!step?.ok || !step.textHash) continue;
+    out.push({ slug: p.slug, route: brief.route, name: p.instrument.name, reference: p.instrument.reference, url: step.url, read: step.readOn, hash: step.textHash });
+  }
+  return out;
+}

@@ -348,6 +348,8 @@ write('watch.json', [
   get('https://revenue.example/news/freelancer-reporting', '<html><body><h1>New reporting rule for payments to freelancers</h1><p>From 31 January 2027, every business that pays a freelancer more than $600 in a year reports each payment within 30 days.</p></body></html>'),
   get('https://notices.example/2026/131', '<html><body><h1>Notice 2026-131</h1><p>Published 22.12.2026. The rule takes effect on February 1, 2027.</p></body></html>'),
   get('https://gone.example/feed', 'Not found', 404),
+  // The rule's official text, which an explainer is built from.
+  get('https://notices.example/2026/131/text', '<html><body><h1>Rule 2026-131 on reporting payments to independent contractors</h1><p>Adopted 18 December 2026. This rule takes effect on February 1, 2027.</p><p>Section 2. It applies to every business that pays an independent contractor more than $600 in a calendar year.</p><p>Section 4. The business reports each payment within 30 days of making it.</p><p>Section 7. The first reports are due by 2027-03-02.</p></body></html>'),
 ]);
 mkdirSync(join(out, 'later'), { recursive: true });
 writeFileSync(

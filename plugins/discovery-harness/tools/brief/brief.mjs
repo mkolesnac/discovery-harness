@@ -136,7 +136,7 @@ async function main() {
     });
     if (b.research) {
       const { text, path: _, ...fields } = protocol ?? {};
-      errors.push(...researchProblems(b, { protocol: protocol ? fields : null, attempt }));
+      errors.push(...researchProblems(b, { protocol: protocol ? fields : null, attempt, runSteps: attempt ? stepTexts(attempt) : null }));
     }
     const watchFile = resolve(cfg.projectRoot, DEFAULTS.watchPath);
     if (existsSync(watchFile)) errors.push(...newsSourceProblems([...(b.claims || []), ...(b.adds || []), ...(b.unique || [])], parseWatch(readFileSync(watchFile, 'utf8'))));

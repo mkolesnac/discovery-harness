@@ -663,8 +663,9 @@ published: each changelog entry, update and article leaves on a branch (`setting
 
 ## 10g — Original research
 
-Only where the owner typed the command and asked for research, or step 10a found a
-question no page of the site can answer without first-hand material. A scheduled run
+Only where the owner typed the command and asked for research, step 10a found a
+question no page of the site can answer without first-hand material, or step 10h
+weighed a new law or rule as an `explainer`. A scheduled run
 never begins one: its report may name a question that would make a piece, nothing more.
 Research is the rarest page there is: `research` prints the ceiling's `left`, and most
 months nothing passes. That is a good month.
@@ -676,14 +677,18 @@ months nothing passes. That is a good month.
    study needs a sample one may show, before and after; a study needs a question near
    the product's subject that an experiment or a survey of public pages answers, with
    variants named before it runs; an analysis needs real past cases with public records
-   (decisions, rulings, official reports) a reader would want explained. Not every kind
+   (decisions, rulings, official reports) a reader would want explained; an explainer
+   needs a law, rule or guidance of the product's `regions` that binds its buyers, with
+   its official text public (its own ceiling, `explainersLeft`). Not every kind
    fits every product: use only those a question clears the bar for.
    A question that a page of claims and sources answers well is step 10a's, not this
    step's.
 2. **Write the protocol** with `discovery-harness research protocol < <the JSON>`
    (`settings` → „The research protocols"): the method, the sample and whose it is, the
    steps read from the product's own source (its commands, routes and markup, never
-   guessed), a study's variants and measures, and the limits. It refuses a protocol that
+   guessed), a study's variants and measures, an explainer's instrument, whom it
+   affects, its obligations with their articles and its deadlines, each read from the
+   official text and none from memory, and the limits. It refuses a protocol that
    breaks a rule, naming each problem; fix and write again. Where the substance is not
    there, drop the piece rather than pad it.
 3. **Ask the owner** in one message: what the piece will show and why buyers want it,
@@ -739,10 +744,9 @@ talks about reaches the owner and, where buyers will ask about it, a page.
    - **Out of the regions?** An item about another country's law (a news site's story
      on a German rule for a product sold in Czechia): `none`, "outside the regions".
    - **A new law, rule, decision or guidance that binds the product's buyers?** From a
-     regulator or a journal: `explainer`, a page explaining it from its official text
-     (step 10b, every claim on the official text with its article, the date it takes
-     effect, who it applies to, and a line that the page is not legal advice). Where a
-     page the site has covers that law already: `update`, with its `route`.
+     regulator or a journal: `explainer`, a regulatory explainer built from its official
+     text (step 10g, kind `explainer`; it needs the owner's yes like any research). Where
+     a page the site has covers that law already: `update`, with its `route`.
    - **A release that changes what a page says** (a new version of a format, a removed
      option): `update`, with the page's `route`, written in step 10e.
    - **A tool or a topic everyone is talking about?** Only where it answers a buyer
@@ -753,7 +757,13 @@ talks about reaches the owner and, where buyers will ask about it, a page.
    - Everything else: `none`, with why. Most weeks every item is `none`: that is a good
      week.
    Save them with `discovery-harness watch save < <the JSON>`.
-3. **Tell the owner** in one line per item that is not `none`, the urgent ones first
+3. **An explainer's text changed** (`watch show`'s week, `texts` with `changed`: the
+   report lists it under „What needs you"): read the text again, and say in a line what
+   changed. Where the owner says yes, run the protocol again (`research run <slug>
+   --again`; it stands approved while the protocol is unchanged, and a change the text
+   asks of it is written and approved again first), then `brief write --refresh` from
+   the new attempt and the page's draft, as step 10g's fifth and sixth items do.
+4. **Tell the owner** in one line per item that is not `none`, the urgent ones first
    (the report lists each under „What needs you" with the date it sets): what it is,
    the date it sets, and what the run proposes. A page waits for the owner's yes, as in
    step 10b; a scheduled run proposes and writes nothing.

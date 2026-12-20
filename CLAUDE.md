@@ -29,7 +29,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/comparison.mjs                a comparison page's rules against the competitor's record (checkComparison)
   lib/tuning.mjs                    a tuning brief's form and rules (checkTuning): one fix to a page already on the site
   lib/change.mjs                    the app's changes (part 6): which commits a buyer could notice, the releases with no entry yet, a changelog entry's form and rules (checkEntry)
-  lib/research.mjs                  original research (part 7): a research protocol's form and rules (checkProtocol), its fingerprint and the owner's approval
+  lib/research.mjs                  original research (part 7, regulatory explainers included): a research protocol's form and rules (checkProtocol), its fingerprint and the owner's approval
   lib/watch.mjs                     the watch list (news of the field, in the product's regions): its form and rules (checkWatch), feeds and news pages read into items, the dates an item sets
   lib/run.mjs                       a research run's pure half: sample commands filled in, costs counted, a model's page, the page checks a screenshot measures
   lib/app.mjs                       the app: finding its source, refusing a production address for screenshots, finding a browser

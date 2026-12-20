@@ -1,0 +1,19 @@
+{
+  "kind": "explainer",
+  "title": "What the new rule on reporting contractor payments asks of the agencies that pay translators",
+  "questionId": "q02",
+  "route": "/blog/contractor-payment-rule",
+  "evidence": "The Federal Notices journal published the rule on 22 December, and 2 of 4 assistants answer the question without naming it.",
+  "ranksNow": [
+    { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17", "lacks": "It predates the rule, and names no section or date of it." }
+  ],
+  "firstHand": "The rule's own text, read on the day: who it applies to, what each section asks, and the dates it sets.",
+  "method": "Read the rule as the journal published it, and set out who it applies to, each obligation with its section, and each date, in the text's own terms.",
+  "steps": [
+    { "id": "text", "does": "Read the rule as published", "read": { "url": "https://notices.example/2026/131/text", "record": "official", "find": ["Section 4"] } }
+  ],
+  "instrument": { "name": "Rule on reporting payments to independent contractors", "reference": "Rule 2026-131", "region": "US", "adopted": "2026-12-18", "inForce": "2027-02-01", "text": "text" },
+  "affected": "Every business that pays an independent contractor more than $600 in a calendar year (Section 2).",
+  "obligations": [{ "text": "Report each payment within 30 days of making it.", "article": "Section 4", "step": "text" }],
+  "deadlines": [{ "date": "2027-03-02", "what": "The first reports are due.", "step": "text" }]
+}
