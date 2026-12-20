@@ -1190,16 +1190,25 @@ or a rewrite a reader would notice) is read again until it has `nativeCheck.runs
 most runs saying yes to either question **fails** it, most changing it materially makes
 it an **edit**, anything else passes. A failing or edited line comes with a literal
 English back-translation, the words that give it away and each distinct rewrite with how
-many runs wrote it. The questions' patterns are the reader's alone: the run never hands
-them to the writer. `--out` keeps the read as JSON, and `--previous` takes an earlier
-one, so a rewrite is sent alone with the lines whose passage it changed. A read whose
-worst case passes `nativeCheck.maxRequests` calls stops before anything is sent.
+many runs wrote it. Every paragraph of `nativeCheck.rhythmMinSentences` sentences or
+more (never a list item, a heading or a question) also goes whole, with the heading
+above it, to a second reader that is as blind and asks one question: does its rhythm
+run flat or monotonous, its sentences of much the same length and build one after
+another? It is read again like a flagged line, and most runs saying yes makes it
+**FLAT**, with what makes it so and each distinct rewrite of the paragraph; a FLAT, like
+a FAIL, exits 1. Nothing varies a text by itself: a flat paragraph is written again by
+the run, from what the reader names. The questions' patterns are the readers' alone:
+the run never hands them to the writer. `--out` keeps the read as JSON, and
+`--previous` takes an earlier one, so a rewrite is sent alone with the lines whose
+passage it changed and the paragraph that holds it. A read whose worst case passes `nativeCheck.maxRequests` calls stops before anything is sent.
 
 `native-check calibrate` reads up to `nativeCheck.calibrationLines` sentences of the
-native examples through the reader and keeps what it found under
-`<state>/native/calibration-<language>.json` (`nativeStatePath`), outside git. A native
-sentence should pass: where one fails, the reader is too strict in that language and its
-FAILs are advice. A read says where the reader stands: calibrated, not yet, out of date
+native examples through the reader, and up to `nativeCheck.calibrationParagraphs` of its
+passages of `nativeCheck.rhythmMinSentences` sentences or more through the rhythm
+reader, and keeps what it found under `<state>/native/calibration-<language>.json`
+(`nativeStatePath`), outside git. A native sentence should pass, and a native passage
+should not read as flat: where one does, the reader is too strict in that language and
+its FAILs or FLATs are advice. A read says where the reader stands: calibrated, not yet, out of date
 (the examples or the model changed) or too strict.
 
 ## The history
@@ -1434,7 +1443,8 @@ In `lib/defaults.mjs`, the same for every project:
   folder: `native/calibration-<language>.json`.
 - `nativeCheck` — the blind native reader: it reads with `claude-opus-5-5`; a flagged
   line gets 3 runs in all, and a majority decides; one read sends at most 300 calls, 8 at
-  once, each allowed 180 seconds; it is calibrated on 20 native sentences; the examples
+  once, each allowed 180 seconds; a paragraph of 3 sentences or more is read for its
+  rhythm; it is calibrated on 20 native sentences and 8 native passages; the examples
   hold 12 passages or more from 3 sites or more, each passage 40 characters or more.
   `native-check --model` reads with another model.
 - `requestTimeoutSeconds` — one API call may take 120 seconds.

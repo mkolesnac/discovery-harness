@@ -12,6 +12,11 @@
  * or the writer, never a rival wording. A line its first run flags is read again until it
  * has its runs, and a majority decides. The patterns the reader listens for are the
  * reader's alone: no writer is handed them, which writes the opposite caricature.
+ *
+ * A second reader listens to whole paragraphs, the same blind way: does the paragraph's
+ * rhythm run flat, its sentences of one length and one build, one after another? It
+ * flags such a paragraph for a rewrite; nothing here varies a text by itself, since
+ * variation added for its own sake is what makes a text read as made.
  */
 import { createHash } from 'node:crypto';
 
@@ -339,37 +344,188 @@ export function foldRuns(line, runs) {
   };
 }
 
-/** The key a line's verdict is kept under for a later read of the same text: its words, its passage, the language and the kind. */
-export const lineKey = (line, lang, kind) => createHash('sha256').update(JSON.stringify([lang, kind, line.heading, line.text, line.context])).digest('hex').slice(0, 16);
+// ── The rhythm of a paragraph ──────────────────────────────────────────────────
 
-/** The verdicts of an earlier read that still hold: by line key, those that did not end in an error. */
-export function previousVerdicts(previous) {
-  const out = new Map();
-  if (!previous || !Array.isArray(previous.lines)) return out;
-  for (const l of previous.lines) if (l.key && l.verdict && l.verdict !== 'error') out.set(l.key, l);
+/**
+ * The paragraphs whose rhythm a reader judges, numbered from 1: every paragraph of
+ * `minSentences` sentences or more (fewer have no rhythm to speak of), with the heading
+ * above it as its context and the numbers of the lines (`readerLines`) it holds. List
+ * items, headings and a question set are not read for rhythm: a list is parallel by
+ * design.
+ */
+export function rhythmParagraphs(markdown, kind, minSentences) {
+  if (kind === 'question') return [];
+  const out = [];
+  let n = 0;
+  let heading = null;
+  for (const b of textBlocks(markdown)) {
+    if (b.kind === 'heading') {
+      heading = b.text;
+      n++;
+      continue;
+    }
+    const sentences = splitSentences(b.text);
+    const first = n + 1;
+    n += sentences.length;
+    if (b.kind !== 'paragraph' || sentences.length < minSentences) continue;
+    out.push({ p: out.length + 1, lines: [first, n], sentences: sentences.length, text: b.text, heading });
+  }
   return out;
 }
 
-/** The most requests a read may send: every line read, then every one flagged given all its runs. */
-export const worstCase = (lines, runs) => lines * runs;
+/**
+ * The rhythm reader's whole system prompt: a native writer of this kind of text, the
+ * text and its readers, then the one question that decides and what else it returns.
+ * Like the line reader's brief it is never shown to a writer.
+ */
+export function rhythmBrief({ lang, kind, product, paragraph, readers }) {
+  const L = languageName(lang);
+  const k = TEXT_KINDS[kind];
+  const lines = [
+    `You are a native ${L} writer and editor. For years you have written ${k.writer} in ${L}, and you read with a native ear: you hear at once when a paragraph's rhythm has gone flat.`,
+    '',
+    `The text is ${k.what(product || 'the product')}.${paragraph ? ` What the product is: ${paragraph}` : ''}`,
+  ];
+  if (readers) lines.push(`Who reads it: ${readers}`);
+  lines.push(
+    '',
+    'You get ONE paragraph of the text, and the heading it stands under. Judge only how the paragraph moves from sentence to sentence: not its words one by one, not whether it is true, not whether you agree with it. The heading is there so you know what the paragraph is about: do not judge it.',
+    '',
+    'One question decides. Answer "yes" only where you can point to the sentences that give it away:',
+    `- "flat": "yes" when the paragraph's rhythm is flat or monotonous: its sentences run at much the same length and on the same build, one after another (the same opening, the same order of parts, the same weight), so that it reads as a list set out in sentences, and a native ${L} writer would join, split or reorder them. "no" when the length and build of the sentences follow what each one says, even where they are plain, short or alike in places. Short sentences that each take one step, or a parallel that carries the argument, are not flat. Plain or dull writing is not "yes" on its own: judge the rhythm alone.`,
+    '- "flat_words": when "yes", which sentences make it flat and how (their lengths, the build they share); otherwise "".',
+    `- "rewrite": when "yes", the paragraph as a native ${L} writer of this text would write it, in ${L}: the same claims, nothing added and nothing left out, each sentence as long as what it says needs. No fragment for effect, no question the next words answer, no aside between dashes, no sentence varied only to vary it, never more colourful than a native writer would be. When "no", the paragraph unchanged.`,
+    '- "back_translation": a close, literal English translation of the ORIGINAL paragraph, keeping its sentences as they are; "rewrite_back_translation": the same for your rewrite.',
+    'Reply with JSON only.',
+  );
+  return lines.join('\n');
+}
+
+/** The form the rhythm reader's reply is held to. */
+export const RHYTHM_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['flat', 'flat_words', 'rewrite', 'back_translation', 'rewrite_back_translation'],
+  properties: {
+    flat: { type: 'string', enum: ['yes', 'no'] },
+    flat_words: { type: 'string' },
+    rewrite: { type: 'string' },
+    back_translation: { type: 'string' },
+    rewrite_back_translation: { type: 'string' },
+  },
+};
+
+/** One paragraph's call: as blind as a line's (`readerCall`), the heading marked as context. */
+export function rhythmCall({ model, brief, paragraph }) {
+  const { args } = readerCall({ model, brief, line: { text: '', context: '' } });
+  args[args.indexOf('--json-schema') + 1] = JSON.stringify(RHYTHM_SCHEMA);
+  return {
+    args,
+    input: `${paragraph.heading ? `The heading it stands under (context, not judged):\n${paragraph.heading}\n\n` : ''}The paragraph to judge:\n${paragraph.text}`,
+  };
+}
+
+/** The rhythm reader's verdict from the CLI's JSON result. Throws on anything else. */
+export function rhythmVerdictOf(data, paragraph) {
+  if (!data || data.is_error) throw new Error(`the CLI answered with an error (${String(data?.result || data?.subtype || 'no result').slice(0, 200)})`);
+  let v = data.structured_output;
+  if (!v || typeof v !== 'object') {
+    const t = String(data.result ?? '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    v = JSON.parse(t);
+  }
+  for (const key of ['flat', 'rewrite', 'back_translation']) {
+    if (typeof v[key] !== 'string') throw new Error(`the reply has no ${key}`);
+  }
+  // Punctuation counts here: a rewrite may join two sentences and keep every word.
+  const same = v.rewrite.replace(/\s+/g, ' ').trim() === paragraph.text.replace(/\s+/g, ' ').trim();
+  return { flat: v.flat === 'yes', flatWords: v.flat_words ?? '', rewrite: same ? null : v.rewrite, backTranslation: v.back_translation, rewriteBackTranslation: v.rewrite_back_translation ?? '' };
+}
+
+/** Whether a paragraph's first run earns it the rest of its runs: it found the rhythm flat, or did not answer. */
+export const needsMoreRhythmRuns = (first) => !first?.verdict || first.verdict.flat;
+
+/** A paragraph's runs folded into one verdict: `flat` where most runs that answered found it flat, `pass` otherwise, `error` where no run answered. */
+export function foldRhythm(paragraph, runs) {
+  const base = { p: paragraph.p, lines: paragraph.lines, text: paragraph.text, heading: paragraph.heading };
+  const answered = runs.filter((r) => r.verdict).map((r) => r.verdict);
+  if (!answered.length) return { ...base, verdict: 'error', error: runs.find((r) => r.error)?.error ?? 'no run answered' };
+  const flat = answered.filter((v) => v.flat);
+  const verdict = flat.length * 2 > answered.length ? 'flat' : 'pass';
+  const counts = new Map();
+  for (const v of flat) {
+    if (!v.rewrite) continue;
+    const c = counts.get(v.rewrite) ?? { text: v.rewrite, count: 0, backTranslation: v.rewriteBackTranslation };
+    c.count++;
+    counts.set(v.rewrite, c);
+  }
+  return {
+    ...base,
+    verdict,
+    runs: answered.length,
+    flatRuns: flat.length,
+    flatWords: verdict === 'flat' ? [...new Set(flat.map((v) => v.flatWords).filter(Boolean))] : [],
+    backTranslation: answered[0].backTranslation,
+    rewrites: verdict === 'flat' ? [...counts.values()].sort((a, b) => b.count - a.count) : [],
+  };
+}
+
+/** The key a paragraph's verdict is kept under: its words, its heading, the language and the kind. */
+export const rhythmKey = (paragraph, lang, kind) => createHash('sha256').update(JSON.stringify(['rhythm', lang, kind, paragraph.heading, paragraph.text])).digest('hex').slice(0, 16);
+
+/** The native passages the rhythm reader is calibrated on: those of `minSentences` sentences or more, at most `max`, spread evenly over the file. */
+export function calibrationParagraphs(ex, minSentences, max) {
+  const all = [];
+  for (const s of ex.sources) for (const p of s.passages) if (splitSentences(p).length >= minSentences) all.push(p);
+  const pick = all.length <= max ? all : Array.from({ length: max }, (_, i) => all[Math.floor((i * all.length) / max)]);
+  return pick.map((text, i) => ({ p: i + 1, lines: null, text, heading: null }));
+}
+
+/** The key a line's verdict is kept under for a later read of the same text: its words, its passage, the language and the kind. */
+export const lineKey = (line, lang, kind) => createHash('sha256').update(JSON.stringify([lang, kind, line.heading, line.text, line.context])).digest('hex').slice(0, 16);
+
+/** The verdicts of an earlier read that still hold: by key, those that did not end in an error; its `lines`, or its `paragraphs`. */
+export function previousVerdicts(previous, part = 'lines') {
+  const out = new Map();
+  if (!previous || !Array.isArray(previous[part])) return out;
+  for (const l of previous[part]) if (l.key && l.verdict && l.verdict !== 'error') out.set(l.key, l);
+  return out;
+}
+
+/** The most requests a read may send: every line and paragraph read, then every one flagged given all its runs. */
+export const worstCase = (items, runs) => items * runs;
 
 /** The reader's state in a language, in one line, from the calibration kept and the examples file now. */
 export function calibrationLine(cal, { lang, examplesHash, model }) {
   const L = languageName(lang);
   if (!examplesHash) return `The reader is not calibrated for ${L}: there is no native examples file yet, so a FAIL may be the reader's ear and not the text's.`;
   if (!cal) return `The reader is not calibrated for ${L} yet: \`native-check calibrate\` reads the native examples through it.`;
-  if (cal.examplesHash !== examplesHash || cal.model !== model) return `The reader's calibration for ${L} is out of date (the examples or the model changed since ${cal.date}): \`native-check calibrate\` again.`;
-  if (cal.failed.length) return `The reader is too strict in ${L}: ${cal.failed.length} of ${cal.read} native sentences failed on ${cal.date}, so read a FAIL as advice.`;
-  return `The reader is calibrated for ${L}: ${cal.read} native sentences passed on ${cal.date} (${cal.model}).`;
+  if (cal.examplesHash !== examplesHash || cal.model !== model || !Array.isArray(cal.flat)) return `The reader's calibration for ${L} is out of date (the examples, the model or the reader changed since ${cal.date}): \`native-check calibrate\` again.`;
+  const para = (k) => `${k} paragraph${k === 1 ? '' : 's'}`;
+  if (cal.failed.length || cal.flat.length) {
+    const what = [
+      cal.failed.length ? `${cal.failed.length} of ${cal.read} native sentences failed` : null,
+      cal.flat.length ? `${cal.flat.length} of ${para(cal.rhythmRead)} read as flat` : null,
+    ].filter(Boolean).join(', and ');
+    return `The reader is too strict in ${L}: ${what} on ${cal.date}, so read ${[cal.failed.length ? 'a FAIL' : null, cal.flat.length ? 'a FLAT' : null].filter(Boolean).join(' or ')} as advice.`;
+  }
+  const rhythm = cal.rhythmRead ? `, and ${para(cal.rhythmRead)} kept their rhythm` : ', and no passage was long enough to try the rhythm on';
+  return `The reader is calibrated for ${L}: ${cal.read} native sentences passed${rhythm}, on ${cal.date} (${cal.model}).`;
 }
 
-/** The report a person reads: the counts, the reader's calibration, then each line that fails or would be edited: what gives it away (one explanation for each question that failed it; an edit's words that are off) and its rewrites. */
+/** The report a person reads: the counts, the reader's calibration, then each line that fails or would be edited: what gives it away (one explanation for each question that failed it; an edit's words that are off) and its rewrites; then each paragraph whose rhythm is flat, with what makes it so and its rewrites. */
 export function formatReading(result, { calibration } = {}) {
   const L = languageName(result.lang);
   const n = (v) => result.lines.filter((l) => l.verdict === v).length;
   const out = [
     `A blind native reader (${L}, ${result.kind}) read ${result.lines.length} lines: ${n('fail')} fail, ${n('edit')} to edit, ${n('pass')} pass${n('error') ? `, ${n('error')} not read` : ''}${result.reused ? ` (${result.reused} kept from the earlier read)` : ''}.`,
   ];
+  const paragraphs = result.paragraphs ?? [];
+  if (paragraphs.length) {
+    const m = (v) => paragraphs.filter((x) => x.verdict === v).length;
+    out.push(
+      `It read ${paragraphs.length} paragraph${paragraphs.length === 1 ? '' : 's'} for rhythm: ${m('flat')} flat, ${m('pass')} pass${m('error') ? `, ${m('error')} not read` : ''}${result.reusedParagraphs ? ` (${result.reusedParagraphs} kept from the earlier read)` : ''}.`,
+    );
+  }
   if (calibration) out.push(calibration);
   for (const l of result.lines) {
     if (l.verdict === 'pass') continue;
@@ -387,6 +543,19 @@ export function formatReading(result, { calibration } = {}) {
     if (l.generatedWords[0]) out.push(`   ◆ generated: ${l.generatedWords[0]}`);
     if (!l.carriedOver.length && !l.generatedWords.length) for (const p of l.problems) out.push(`   · ${p.words}: ${p.why}`);
     for (const r of l.rewrites) out.push(`   → (${r.count}×) ${r.text}${result.lang !== 'en' && r.backTranslation ? `  [${r.backTranslation}]` : ''}`);
+  }
+  for (const x of paragraphs) {
+    if (x.verdict === 'pass') continue;
+    const at = `paragraph ${x.p} (lines ${x.lines[0]}–${x.lines[1]})`;
+    out.push('');
+    if (x.verdict === 'error') {
+      out.push(`NOT READ ${at}  ${x.text}`, `   ${x.error}`);
+      continue;
+    }
+    out.push(`FLAT ${at}  ${x.text}`, `   runs: ${x.runs} · flat ${x.flatRuns}`);
+    if (result.lang !== 'en' && x.backTranslation) out.push(`   in English: ${x.backTranslation}`);
+    if (x.flatWords[0]) out.push(`   ≈ flat: ${x.flatWords[0]}`);
+    for (const r of x.rewrites) out.push(`   → (${r.count}×) ${r.text}${result.lang !== 'en' && r.backTranslation ? `  [${r.backTranslation}]` : ''}`);
   }
   if (result.spent) out.push('', `Spent: ${result.spent.calls} calls · $${result.spent.usd.toFixed(2)} at API list prices (on a Claude plan they draw on the plan instead) · ${result.model}`);
   return out.join('\n');

@@ -54,7 +54,8 @@ buyers' `language`, and in it from the first word. Three things hold for each:
    <scratch>/<name>.native.json`. The kind is `page` (a page's text, an article, a
    research piece, the words a fix adds to a page), `mention`, `post`, `changelog` or
    `question`. Each line goes to a fresh reader that sees nothing but it and its
-   paragraph (`settings` → „The native examples" → „The blind native reader").
+   paragraph, and each paragraph of three sentences or more to another that judges its
+   rhythm alone (`settings` → „The native examples" → „The blind native reader").
    - **A FAIL** (exit 1): write that sentence again, in your own way, from the words
      the reader names; its rewrites show what a native writer would do, and one is
      taken only where it says what the sentence must. Change nothing the reader did not
@@ -63,11 +64,20 @@ buyers' `language`, and in it from the first word. Three things hold for each:
      hands the draft over names it with the reader's words.
    - **An edit**: take it where it says the same thing better; otherwise keep the line,
      and say to the owner in a line why it stands.
+   - **A FLAT paragraph** (exit 1): its rhythm runs flat, its sentences of one length
+     and one build. Write the paragraph again, in your own way, from what the reader
+     says makes it flat: join, split or reorder its sentences as what each one says
+     calls for, with the same claims and nothing added. Never vary a sentence only to
+     vary it, and never add a fragment, a question or an aside for effect: the aim is a
+     paragraph that follows its thought, not one that looks irregular. Read it again
+     once with `--previous`, which sends the paragraph and its sentences. A paragraph
+     that still reads flat stands as rewritten, and the message that hands the draft
+     over names it.
    - **Exit 4** (the reader could not be asked: no `claude` CLI, or it failed): the
      draft goes on, and the message and the report say it was not read by a native
      reader, and why.
    - Where the read says the reader is not calibrated, or too strict, in the language,
-     say so in a line with the draft: its FAILs are then advice.
+     say so in a line with the draft: its FAILs and FLATs are then advice.
    The author's own note on a page („From the author") is read too, but never rewritten:
    a FAIL or an edit there goes to the author in a line, and they change their words or
    keep them. The reader decides the wording alone: what a line may claim is still the brief's, the
@@ -921,4 +931,4 @@ whether anything needs them (each item in one line, with what they do about it),
 where the full report is, as a link they can open. Where a number moved less than the
 report calls noise, say it held steady. Never estimate a number the report does not
 hold. Where a draft of this run went out unread by the native reader, or with a sentence
-it still fails, say so in a line, naming the draft.
+it still fails or a paragraph it still reads as flat, say so in a line, naming the draft.

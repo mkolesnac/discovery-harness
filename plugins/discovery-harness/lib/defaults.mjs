@@ -301,7 +301,7 @@ export const DEFAULTS = {
    * the seconds one call may take, the native sentences it is calibrated on, and what the
    * examples file holds at least (passages, sites, characters a passage).
    */
-  nativeCheck: { model: 'claude-opus-5-5', runs: 3, maxRequests: 300, concurrency: 8, timeoutSeconds: 180, calibrationLines: 20, minPassages: 12, minSites: 3, minChars: 40 },
+  nativeCheck: { model: 'claude-opus-5-5', runs: 3, maxRequests: 300, concurrency: 8, timeoutSeconds: 180, calibrationLines: 20, rhythmMinSentences: 3, calibrationParagraphs: 8, minPassages: 12, minSites: 3, minChars: 40 },
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

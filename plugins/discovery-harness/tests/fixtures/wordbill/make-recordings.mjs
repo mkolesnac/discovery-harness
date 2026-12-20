@@ -391,7 +391,7 @@ write('native.json', [
     "Linguist Life",
     [
       "I used to spend the last Sunday of every month typing invoices from a spreadsheet. It took me years to admit how much I hated it.",
-      "Small jobs are where freelancers lose money without noticing. A forty-word certificate takes as long to invoice as a forty-page manual.",
+      "Small jobs are where freelancers lose money without noticing. A forty-word certificate takes as long to invoice as a forty-page manual. Do twenty of those in a month and you have given away a day.",
       "My rule is simple: no job goes out without a minimum fee, and no client gets a discount they did not ask for.",
       "Count the source words, not the target words, unless the client tells you otherwise.",
     ],
@@ -400,7 +400,7 @@ write('native.json', [
     "https://freelance-desk.example/money/getting-paid-on-time",
     "Freelance Desk",
     [
-      "Late payment is rarely personal. Most of the time your invoice is sitting in a queue, waiting for someone to approve it.",
+      "Late payment is rarely personal. Most of the time your invoice is sitting in a queue, waiting for someone to approve it. A short note to that person usually moves it along.",
       "Send the invoice the day you deliver. Every day you wait is a day added to the payment term.",
       "A polite reminder a week after the due date works better than an angry one a month later.",
       "Write the due date as a date, not as a number of days. People read dates; they do not count days.",
