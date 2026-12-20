@@ -142,6 +142,11 @@ the owner (AskUserQuestion: "Only <the regions>", "More countries", "Everywhere"
 watch list follows those countries' laws and no others, so a whistleblowing service sold
 only in Czechia follows Czech and EU law. Set the answer with `--set regions=…`.
 
+Where its `notes` say the social profiles were read from the site's links, confirm
+them with the owner (AskUserQuestion: "Yes, post from these", "Change them", "We post on
+none"): post drafts are written for those profiles and no others. Set the answer with
+`--set social=<network>=<profile>;…`, or `--set social=` for none.
+
 Where its `notes` say the site has no folder for articles yet, tell the owner in the
 step's message that new pages will go under the folder it chose (`/blog`), and that they
 can name another.
@@ -313,6 +318,14 @@ Where the owner's message asked for something besides the weekly run:
 - **Change the watch list** ("follow the data protection office too", "drop that news
   site", "we sell in Slovakia now"): step 10h's first part, from the list as it stands;
   where the countries changed, step 4 with `--set regions=…` first.
+- **A social post was posted** ("I put the LinkedIn post up, here's the link"): find its
+  draft in `discovery-harness posts list`, then `discovery-harness posts posted <slug>
+  --url <the address they gave>`. **Dropped** ("skip the X one"): `discovery-harness
+  posts dropped <slug> --why <their reason, in a few words>`.
+- **Draft posts** ("write a post about the minimum-fee page"): step 10i for the pages or
+  items they name; a page older than `postArticleWeeks` weeks may be drafted when they
+  ask. **Change the profiles** ("we're on Bluesky now", "we left X"): step 4 with
+  `--set social=…`, the whole list as it should stand.
 - **Add a proposed question** ("yes, add the question about AI agents"): step 6's write,
   with the question added to the set as it stands.
 - **Drop a fix** ("I won't merge the title change"): tell the owner they delete its
@@ -767,6 +780,50 @@ talks about reaches the owner and, where buyers will ask about it, a page.
    (the report lists each under „What needs you" with the date it sets): what it is,
    the date it sets, and what the run proposes. A page waits for the owner's yes, as in
    step 10b; a scheduled run proposes and writes nothing.
+
+## 10i — Posts for the social profiles
+
+Posts on the product's own profiles bring readers to what the site published. Every
+post is a draft the owner posts themselves; the plugin never signs in or posts.
+
+1. Run `discovery-harness posts due --json`. Where `social` is `"none"`, skip this
+   step. Where it is `"not asked"` and `pagesToPost` is above 0 (a page written from
+   a brief is live), a run the owner typed asks once which networks the product has a profile on
+   (AskUserQuestion, multiSelect: LinkedIn, X, Bluesky, Threads, Mastodon, Facebook,
+   and "None"); the profiles' addresses come in "Other" or a follow-up. Pick the
+   networks that fit the product's buyers and regions first in the options (LinkedIn
+   for a tool bought by businesses, a network the buyers' country uses). Set them with
+   step 4's `--set social=…`, or `--set social=` for none. A scheduled run asks
+   nothing and skips the step.
+2. **Pick** at most the cap's `max` less `writtenThisWeek`, and none where nothing is
+   worth saying: the cap is a ceiling, never a target. First the `articles`, each page
+   on each network it lacks a post on; then at most one `news` item, and only where
+   the item itself is worth the followers' attention (a rule that sets a date, a
+   decision that changes what buyers do), never a release note nobody outside the team
+   reads. A refreshed page is worth a post only where the refresh changed what it
+   finds.
+3. **Draft** each, in the buyers' language, for its network:
+   - an `article` post opens with the page's finding, the one claim of its brief a
+     reader would stop for (a worked case, a number the brief holds, what only the
+     product can say), in plain words, then a line on what the page shows, then its
+     link. No "new blog post" opener, no question that baits a reply, no hashtags
+     beyond the field's own (`postMaxHashtags` at most). Its claims are the brief's,
+     by their text, finding first;
+   - a `news` post says what the rule or the decision does and when, from the item's
+     official page (read it with WebFetch first; its address and today's date are the
+     claim's source), and a line on whom it affects. It links to the official page, or
+     to the site's page about it where one is live;
+   - LinkedIn and Facebook take a few short paragraphs; X, Bluesky and Threads one or
+     two sentences and the link; on LinkedIn, `"linkInComment": true` where the owner
+     prefers the link in the first comment.
+   Write it with `discovery-harness posts write < <the JSON>` (`settings` → „The social
+   post drafts" gives its form); it refuses a draft that breaks a rule, naming each
+   problem. Fix and write again. A scheduled run drafts too: the drafts wait for the
+   owner, and the report lists them.
+4. **Tell the owner** in one message: for each draft, the network and the profile it
+   goes on, and the text to post, as `discovery-harness posts show <slug>` prints it, so
+   they can copy it. Say that they post it themselves, and that they tell the next run
+   where they posted it, or that they dropped it.
 
 ## 11 — The report
 
