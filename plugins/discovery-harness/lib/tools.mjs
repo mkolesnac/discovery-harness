@@ -104,6 +104,12 @@ export const TOOLS = [
     summary: "the app's releases with no changelog entry yet, from its real commits; save the week's picks; write a checked entry; take screenshots of the running app for an article; put an entry or an article on a branch",
   },
   {
+    name: 'research',
+    run: 'node',
+    path: 'tools/research/research.mjs',
+    summary: 'original research (a tutorial whose steps were run, a case study before and after, a study with variants named first): the evidence, a checked protocol, and the owner\'s approval before anything runs',
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

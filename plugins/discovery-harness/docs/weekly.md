@@ -637,6 +637,35 @@ published: each changelog entry, update and article leaves on a branch (`setting
    changelog and turns the article into a page once they merge it; the report then
    tracks the article like any page added.
 
+## 10g — Original research
+
+Only where the owner typed the command and asked for research, or step 10a found a
+question no page of the site can answer without first-hand material. A scheduled run
+never begins one: its report may name a question that would make a piece, nothing more.
+Research is the rarest page there is: `research` prints the ceiling's `left`, and most
+months nothing passes. That is a good month.
+
+1. Run `discovery-harness research`. Judge each question as step 10a does (answered
+   already, a page the site has could hold it, the evidence, what answers it now), and
+   then once more: **does the answer need something only a run can give?** A tutorial
+   needs a task the reader does with the product, every step of it runnable; a case
+   study needs a sample one may show, before and after; a study needs a question near
+   the product's subject that an experiment answers, with variants named before it runs.
+   A question that a page of claims and sources answers well is step 10a's, not this
+   step's.
+2. **Write the protocol** with `discovery-harness research protocol < <the JSON>`
+   (`settings` → „The research protocols"): the method, the sample and whose it is, the
+   steps read from the product's own source (its commands, routes and markup, never
+   guessed), a study's variants and measures, and the limits. It refuses a protocol that
+   breaks a rule, naming each problem; fix and write again. Where the substance is not
+   there, drop the piece rather than pad it.
+3. **Ask the owner** in one message: what the piece will show and why buyers want it,
+   the steps in a line each, the sample and whose it is, and what it may cost (the
+   limits, and the estimate for the owner's own commands). Then AskUserQuestion: "Run
+   this research as written?" ("Yes, run it", "Change it first", "Not now"). Only on
+   "Yes" run `discovery-harness research approve <slug>`. A protocol written again after
+   that waits for a yes again.
+
 ## 11 — The report
 
 Run `discovery-harness report`. It writes the week's report into the history and prints

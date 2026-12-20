@@ -63,6 +63,19 @@ export const COMPARISON_KINDS = ['vs', 'alternatives'];
  */
 export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh', 'update'];
 
+/**
+ * The kinds of original research (part 7): a tutorial whose every step was run, a case
+ * study of the product on one sample before and after, and a study that answers a
+ * question near the product's subject by an experiment with variants named first.
+ */
+export const RESEARCH_KINDS = ['tutorial', 'case', 'study'];
+
+/**
+ * Whose a research piece's sample is: the owner's own, one made for the piece (and
+ * labelled as a sample on the page), or a third party's, shown with their permission.
+ */
+export const SAMPLE_KINDS = ['own', 'made', 'permission'];
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -173,6 +186,14 @@ export const DEFAULTS = {
   screenshotSize: { width: 1280, height: 800, scale: 2 },
   /** Seconds the browser may take to start, and a page to load or show an element. */
   browserTimeoutSeconds: 30,
+  /** Where the research protocols go, relative to the project root (part 7; tracked). */
+  researchPath: 'discovery/research',
+  /** Research pieces begun at most over `newPagesWeeks` weeks, counted within `maxNewPages`. A ceiling, never a target. */
+  maxResearch: 1,
+  /** Steps one protocol holds at most, of every kind. */
+  researchMaxSteps: 30,
+  /** The most a protocol may run: steps that run something, minutes each, and dollars of model calls the plugin makes itself. */
+  researchLimits: { steps: 20, minutes: 30, usd: 10 },
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

@@ -613,6 +613,78 @@ The rules `changes write` holds an entry to (`lib/change.mjs`):
   the product record it also rests on (`[fact: …]`);
 - no rating, no quote, no ranking word („best", „the only").
 
+## The research protocols
+
+A piece of original research (part 7) is a tutorial whose every step was run, a case
+study of the product on one sample before and after, or a study that answers a
+question near the product's subject by an experiment. Each begins as a research
+protocol at `discovery/research/<slug>.md` in the site's repository, written by
+`discovery-harness research protocol` alone, and nothing of it runs before the owner
+approved it (`research approve <slug>`). The protocol says, before anything runs, what
+the piece asks, how the run answers it, on what sample, with which variants and
+measures, and under which limits:
+
+```markdown
+# How to bill a job below an agency's minimum fee, step by step
+
+Research protocol for Wordbill's site, written 2026-12-17. Kind: tutorial. Language: en.
+
+- Question: q02
+- Route: /blog/minimum-fee-walkthrough
+- Approved: 2026-12-18, protocol 1a2b3c4d5e6f
+
+## Why it is worth it
+## What answers it now
+## What only a run can show
+## Method
+## The sample
+## Variants
+## Steps
+## What is measured
+## Limits
+## The protocol as the run reads it
+```
+
+The last section holds the protocol as JSON, which is what the run reads; the sections
+above it say the same in words for the owner. `research protocol` takes it on stdin:
+`{"kind", "title", "questionId", "route", "evidence", "ranksNow": [{"url", "read",
+"lacks"}], "firstHand", "method", "sample": {"kind", "what", "permission"},
+"variants": [{"id", "label"}], "steps": [...], "measures": [...], "dependsOn": [...],
+"limits": {"steps", "minutes", "usd", "estimate"}}`. A step has an `"id"`, what it
+`"does"` for the reader, a study's `"variant"`, and exactly one of:
+
+- `"command"`: a command run in the piece's scratch folder, as a reader would type it;
+- `"sample"` with `"input"`: one of the settings' sample commands, run on that input;
+- `"ask"` (an assistant: `chatgpt`, `perplexity`, `claude`, `gemini`) with `"prompt"`
+  and `"save"` (the file its answer is saved as, such as `index.html`): a model asked
+  by the plugin itself, whose cost it counts;
+- `"shoot"`: `{"name": "before.png", and one of "step" (with "file") | "path" (of the
+  app) | "url"; "steps"}`: a screenshot of a step's output, of the app's demo copy, or
+  of an address, with the same steps a brief's screenshots take.
+
+The approval names the protocol's fingerprint (12 hex characters of what the owner
+approves): a protocol changed after it, by hand or through the tool, is no longer
+approved and waits for a yes again. Its rules:
+
+- it answers a buyer question of the set (`questionId`), with the evidence in one line,
+  the pages that answer it now and what each lacks, and what only a run can show;
+- its page sits directly in `articlesRoute`, one level deep, at no page the site has;
+- a method, written before the run;
+- a sample, where a step runs the product on one or a screenshot shows an address:
+  `own` (the owner's), `made` (made for the piece, and labelled as a sample on the
+  page) or `permission` (a third party's, with who gave it and when);
+- a tutorial runs two steps at least; a case study runs the product on its sample and
+  shows it in two screenshots at least, before and after; a study names two variants at
+  least and what it measures, every step that runs something belongs to a variant, and
+  every variant runs;
+- at most `researchMaxSteps` steps; limits never past `researchLimits`; where a step
+  runs the owner's own commands, which spend on the owner's own accounts the plugin
+  cannot see, `limits.estimate` says what a run of them may cost;
+- a tutorial's `dependsOn` names files of the app (`appRoot`) its steps depend on;
+- no page added before that moved nothing (`held`), and at most `maxResearch` pieces
+  begun over `newPagesWeeks` weeks, within `maxNewPages`: a protocol takes its page's
+  place in the ceiling from the day it is written.
+
 ## The competitor records
 
 What the plugin knows of each watched competitor (part 4), one file each at
@@ -894,6 +966,14 @@ In `lib/defaults.mjs`, the same for every project:
   twice the density.
 - `browserTimeoutSeconds` — the browser may take 30 seconds to start, and a page as
   long to load or to show an element a step waits for.
+- `researchPath` — where the research protocols go: `discovery/research/<slug>.md`.
+- `maxResearch` — `research protocol` refuses a second piece begun over `newPagesWeeks`
+  weeks; it counts within `maxNewPages`. A ceiling, never a target.
+- `researchMaxSteps` — a protocol holds 30 steps at most.
+- `researchLimits` — a protocol runs 20 steps at most, each stopped after 30 minutes,
+  and $10 of model calls the plugin makes itself; a protocol may set less.
+- **The research kinds** (`RESEARCH_KINDS` in the same file) and **the sample kinds**
+  (`SAMPLE_KINDS`): above, „The research protocols".
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
@@ -924,7 +1004,7 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
-  `competitors`, `tune`, `changes`, `report`.
+  `competitors`, `tune`, `changes`, `research`, `report`.
 
 ## What a project may rely on
 
@@ -938,7 +1018,7 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `competitors`, `tune`, `changes`, `report`.
+  `places`, `mention`, `competitors`, `tune`, `changes`, `research`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
@@ -946,6 +1026,6 @@ each old name and its new one. An addition joins the list in the same commit.
   (above, „The product record"), a page brief's (above, „The page briefs", comparison
   pages and articles about an app change included), a mention draft's (above, „The
   mention drafts"), a competitor record's (above, „The competitor records"), a tuning
-  brief's (above, „The tuning briefs") and a changelog entry's (above, „The changelog
-  entries").
+  brief's (above, „The tuning briefs"), a changelog entry's (above, „The changelog
+  entries") and a research protocol's (above, „The research protocols").
 - **The history's files** and the fields named above (above, „The history").

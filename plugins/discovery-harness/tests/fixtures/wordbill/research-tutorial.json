@@ -1,0 +1,18 @@
+{
+  "kind": "tutorial",
+  "title": "How to bill a job below an agency's minimum fee, step by step",
+  "questionId": "q02",
+  "route": "/blog/minimum-fee-walkthrough",
+  "evidence": "3 of 4 assistants answer without naming Wordbill, and none shows an invoice worked through.",
+  "ranksNow": [
+    { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17", "lacks": "It says to bill a minimum, and never shows a job worked through to its invoice." }
+  ],
+  "firstHand": "The real total Wordbill's invoice code gives for a 300-word job at $0.10 a word with a $40 minimum, and the command that gives it.",
+  "method": "Run Wordbill's own invoice code on one invented job, first above the minimum and then below it, and show each total as the code prints it.",
+  "steps": [
+    { "id": "above", "does": "Bill a 600-word job, above the minimum", "command": "node -e \"import(process.env.DISCOVERY_HARNESS_APP + '/src/invoice.js').then(m => console.log('total', m.invoiceTotal({ sourceWords: 600 }, { perWordRate: 0.1, minimumFee: 40 })))\"" },
+    { "id": "below", "does": "Bill a 300-word job, below the minimum", "command": "node -e \"import(process.env.DISCOVERY_HARNESS_APP + '/src/invoice.js').then(m => console.log('total', m.invoiceTotal({ sourceWords: 300 }, { perWordRate: 0.1, minimumFee: 40 })))\"" }
+  ],
+  "dependsOn": ["src/invoice.js"],
+  "limits": { "steps": 5, "minutes": 2, "estimate": "nothing: the commands run on this machine and call no paid service." }
+}
