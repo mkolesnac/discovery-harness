@@ -418,10 +418,11 @@ The parts come in the order they are expected to move the measurements most:
    commits, the checked changelog entries, the articles with screenshots of a demo
    copy of the app, each on a branch, and their tracking.
 7. **Original research**: a tutorial whose every step was run, a case study of your
-   product on one sample before and after, or a study that answers a question near your
-   product's subject by an experiment, each shipped with what it ran. Being built: the
-   research protocol you approve before anything runs is built; the runs and the page
-   come next.
+   product on one sample before and after, a study that answers a question near your
+   product's subject by an experiment or a survey of public pages, or an analysis of
+   real past cases from public records, each shipped with what it ran or read. Being
+   built: the research protocol you approve before anything runs and the runs are
+   built; the page comes next.
 
 ## Upgrading from 1.x
 
@@ -488,7 +489,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
-| `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs |
+| `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 

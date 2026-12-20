@@ -159,6 +159,14 @@ describe('setup', () => {
     expect(parseSets(['appUrl=http://localhost:5173/', 'appRoot=../app'])).toEqual({ appUrl: 'http://localhost:5173', appRoot: '../app' });
   });
 
+  test('the sample commands are the owner\'s: set, replaced and removed by name', () => {
+    const base = { current: { samples: [{ name: 'a', command: 'x {out}' }, { name: 'b', command: 'y {out}' }] }, recordText: '# What Wordbill does\n', detectedLanguage: 'en', properties: null, keys: {}, sets: {} };
+    expect(decide(base).settings.samples).toEqual(base.current.samples);
+    expect(decide({ ...base, sets: parseSets(['sample.a=z {input} {out}', 'sample.b=', 'sample.c=w {out}']) }).settings.samples).toEqual([{ name: 'a', command: 'z {input} {out}' }, { name: 'c', command: 'w {out}' }]);
+    expect(() => parseSets(['sample.a=no output folder'])).toThrow(/\{out\}/);
+    expect(() => parseSets(['sample.A b=x {out}'])).toThrow(/small letters/);
+  });
+
   test("the site's folder for articles: the one its pages use, else /blog, or the owner's", () => {
     expect(articlesFolderOf(['/', '/pricing', '/features/word-counts', '/blog/a', '/blog/b', '/guides/c'])).toBe('/blog');
     expect(articlesFolderOf(['/guides/a', '/guides/b', '/blog/c'])).toBe('/guides');
@@ -185,6 +193,7 @@ describe('setup', () => {
       articlesRoute: '/blog',
       appRoot: 'app',
       appUrl: null,
+      samples: [],
       searchConsole: { property: 'sc-domain:wordbill.example' },
       product: { name: 'Wordbill', aliases: [], domains: ['wordbill.example'] },
       language: 'en',

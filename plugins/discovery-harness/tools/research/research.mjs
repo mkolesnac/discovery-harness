@@ -17,9 +17,10 @@
  *       "route", "evidence", "ranksNow": [{"url", "read", "lacks"}], "firstHand",
  *       "method", "sample": {"kind", "what", "permission"}, "variants": [{"id",
  *       "label"}], "steps": [{"id", "does", "variant", and one of "command",
- *       "sample" with "input", "ask" with "prompt" and "save", "shoot": {"name", and
+ *       "sample" with "input", "ask" with "prompt" and "save", "read": {"url",
+ *       "find", "record"}, "shoot": {"name", and
  *       one of "step" with "file", "path", "url"; "steps"}}], "measures",
- *       "dependsOn", "limits": {"steps", "minutes", "usd", "estimate"}}; refuses one
+ *       "dependsOn", an analysis's "subjects": [{"name", "step"}] and "people", "limits": {"steps", "minutes", "usd", "estimate"}}; refuses one
  *       that breaks a rule, naming each (lib/research.mjs). Written again, it is no
  *       longer approved
  *   discovery-harness research approve <slug> [--date <YYYY-MM-DD>]
@@ -27,9 +28,21 @@
  *       skill runs it only after the owner said yes. A change to the protocol after it
  *       voids the approval
  *   discovery-harness research show <slug>
- *       the protocol as JSON, with whether it stands approved
+ *       the protocol as JSON, with whether it stands approved, and its attempts
+ *   discovery-harness research run <slug> [--again]
+ *       runs every step of an approved protocol, in order, as a new attempt under
+ *       <state>/research/<slug>/ (outside git): command steps in the attempt's own work
+ *       folder, sample steps from the project root with {input} and {out} filled in,
+ *       model calls by the plugin with their cost counted against the protocol's limit,
+ *       public pages read and kept as they were that day, with the words looked for
+ *       found or not,
+ *       screenshots in an empty browser profile with the page's basic checks measured.
+ *       The assistants' keys are kept from the commands it runs. A failed step is
+ *       recorded, and the steps resting on it are not run; nothing is retried quietly.
+ *       A protocol that ran already runs again only with --again, and every attempt is
+ *       kept and counted
  *
- * Exit 0 done · 1 a rule broken, or no such protocol · 2 used wrongly · 3 no settings file.
+ * Exit 0 done · 1 a rule broken, a step failed, or no such protocol · 2 used wrongly · 3 no settings file.
  *
  * Tested by `research.test.mjs`.
  */
@@ -49,6 +62,7 @@ import { weekOf } from '../../lib/weeks.mjs';
 import { heldPages, knownPages, listBriefs, writtenInWindow } from '../brief/briefStore.mjs';
 import { questionEvidence } from '../gaps/gapsLib.mjs';
 import { listProtocols, protocolPath, protocolsInWindow, researchDir } from './researchStore.mjs';
+import { listAttempts, runAttempt } from './researchRun.mjs';
 
 const readStdin = async () => {
   let s = '';
@@ -91,7 +105,7 @@ const summary = (p) => ({ slug: p.slug, kind: p.kind ?? null, title: p.title ?? 
 
 async function main() {
   const [sub, ...rest] = process.argv.slice(2);
-  const { flags, positional } = parseFlags(sub && !sub.startsWith('--') ? rest : process.argv.slice(2), { date: 'string', json: 'bool' });
+  const { flags, positional } = parseFlags(sub && !sub.startsWith('--') ? rest : process.argv.slice(2), { date: 'string', json: 'bool', again: 'bool' });
   if (flags.date && !/^\d{4}-\d{2}-\d{2}$/.test(flags.date)) throw new UsageError('--date takes YYYY-MM-DD');
   const cfg = config();
   const today = flags.date ?? todayFrom();
@@ -116,7 +130,7 @@ async function main() {
       held: heldPages(cfg, briefs, today),
       questions: questionEvidence(set, newest(cfg.historyDir, 'ai', week)),
       samples: (cfg.samples || []).map((s) => s.name),
-      limits: { most: DEFAULTS.researchLimits, maxSteps: DEFAULTS.researchMaxSteps },
+      limits: { most: DEFAULTS.researchLimits, maxSteps: DEFAULTS.researchMaxSteps, maxReads: DEFAULTS.researchMaxReads },
       protocols: protocols.map(summary),
     };
     console.log(JSON.stringify(out, null, 2));
@@ -142,6 +156,7 @@ async function main() {
       samples: cfg.samples || [],
       maxLimits: DEFAULTS.researchLimits,
       maxSteps: DEFAULTS.researchMaxSteps,
+      maxReads: DEFAULTS.researchMaxReads,
       appFiles: files,
       researchInWindow: before ? 0 : protocolsInWindow(protocols, today).length,
       maxResearch: DEFAULTS.maxResearch,
@@ -162,6 +177,37 @@ async function main() {
     return 0;
   }
 
+  if (sub === 'run') {
+    const [slug] = positional;
+    if (!slug) throw new UsageError('usage: discovery-harness research run <slug> [--again]');
+    const p = protocols.find((x) => x.slug === slug);
+    if (!p) throw new HarnessError(`there is no protocol ${slug}`);
+    if (!isApproved(p)) throw new HarnessError(p.approved ? `the protocol ${slug} changed after the owner approved it on ${p.approved.date}: it runs once the owner says yes to it as it stands` : `the protocol ${slug} is not approved: nothing runs before the owner says yes to it`);
+    const attempts = listAttempts(cfg.stateDir, slug);
+    const same = attempts.filter((a) => a.fingerprint === fingerprint(p));
+    if (same.length && !flags.again) throw new HarnessError(`the protocol ${slug} ran already on ${same.at(-1).ranOn} (attempt ${same.at(-1).attempt}): --again runs it once more, and every attempt is kept and counted`);
+    const { text, path, ...fields } = p;
+    const n = (attempts.at(-1)?.attempt ?? 0) + 1;
+    const r = await runAttempt(cfg, fields, { slug, n, today });
+    console.log(
+      JSON.stringify(
+        {
+          slug,
+          attempt: n,
+          attemptsOfThisProtocol: same.length + 1,
+          ok: r.ok,
+          spentUsd: r.spentUsd,
+          limits: r.limits,
+          folder: relative(cfg.projectRoot, r.dir),
+          steps: r.steps.map(({ stdout, stderr, ...x }) => ({ ...x, stdoutEnd: stdout ? stdout.slice(-300) : undefined, stderrEnd: stderr ? stderr.slice(-300) : undefined })),
+        },
+        null,
+        2,
+      ),
+    );
+    return r.ok ? 0 : 1;
+  }
+
   if (sub === 'approve' || sub === 'show') {
     const [slug] = positional;
     if (!slug) throw new UsageError(`usage: discovery-harness research ${sub} <slug>`);
@@ -169,7 +215,8 @@ async function main() {
     if (!p) throw new HarnessError(`there is no protocol ${slug}`);
     if (sub === 'show') {
       const { text, path, ...fields } = p;
-      console.log(JSON.stringify({ ...fields, ...summary(p), fingerprint: fingerprint(parseProtocol(text)) }, null, 2));
+      const attempts = listAttempts(cfg.stateDir, slug).map((a) => ({ attempt: a.attempt, ranOn: a.ranOn, ok: a.ok, ofThisProtocol: a.fingerprint === fingerprint(parseProtocol(text)), failed: a.failed, notRun: a.notRun, spentUsd: a.spentUsd }));
+      console.log(JSON.stringify({ ...fields, ...summary(p), fingerprint: fingerprint(parseProtocol(text)), attempts }, null, 2));
       return 0;
     }
     if (isApproved(p)) {
@@ -181,7 +228,7 @@ async function main() {
     return 0;
   }
 
-  throw new UsageError('research takes nothing (the evidence), protocol, approve or show');
+  throw new UsageError('research takes nothing (the evidence), protocol, approve, show or run');
 }
 
 runMain('research', main);

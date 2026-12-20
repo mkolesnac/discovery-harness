@@ -1,0 +1,18 @@
+{
+  "kind": "analysis",
+  "title": "What happened when an agency paid its translators 90 days late",
+  "questionId": "q02",
+  "route": "/blog/late-payment-cases",
+  "evidence": "2 of 4 assistants answer without naming Wordbill, and none cites a real case of late payment.",
+  "ranksNow": [
+    { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17", "lacks": "It warns that agencies pay late, and cites no decided case or what it cost the agency." }
+  ],
+  "firstHand": "The fine and the ruling in one real case, read from the regulator's decision and the court's ruling, and what an invoice must show to rely on them.",
+  "method": "Read the regulator's decision and the court's ruling on the case, and set out what each says: who was fined, for what, how much, and what the court upheld.",
+  "steps": [
+    { "id": "decision", "does": "Read the regulator's decision", "read": { "url": "https://consumer-office.example/decisions/2025-14", "record": "regulator", "find": ["90 days", "fined"] } },
+    { "id": "ruling", "does": "Read the court's ruling on appeal", "read": { "url": "https://court.example/rulings/2026-031", "record": "court", "find": ["upheld"] } }
+  ],
+  "subjects": [{ "name": "Polyglot Bureau Ltd", "step": "decision" }],
+  "people": "It names no person: the records name the agency alone, and the translators stay unnamed."
+}

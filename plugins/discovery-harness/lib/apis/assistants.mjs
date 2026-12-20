@@ -108,3 +108,53 @@ export async function ask(name, question, { model, key, country = null, env = pr
   if (res.status !== 200) throw new HarnessError(`${name}: ${apiError(res)}`);
   return { ...PARSE[name](res.json), model };
 }
+
+/**
+ * A research step's request (part 7): the prompt alone, with no web search and no
+ * system prompt, and the answer's length capped, so its cost can be counted from what
+ * the API reports it used.
+ */
+export const GENERATE = {
+  chatgpt: (prompt, { model, key, maxTokens }) => ({
+    method: 'POST',
+    url: 'https://api.openai.com/v1/responses',
+    headers: { authorization: `Bearer ${key}` },
+    body: { model, input: prompt, max_output_tokens: maxTokens },
+  }),
+  perplexity: (prompt, { model, key, maxTokens }) => ({
+    method: 'POST',
+    url: 'https://api.perplexity.ai/chat/completions',
+    headers: { authorization: `Bearer ${key}` },
+    body: { model, messages: [{ role: 'user', content: prompt }], max_tokens: maxTokens },
+  }),
+  claude: (prompt, { model, key, maxTokens }) => ({
+    method: 'POST',
+    url: 'https://api.anthropic.com/v1/messages',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: { model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] },
+  }),
+  gemini: (prompt, { model, key, maxTokens }) => ({
+    method: 'POST',
+    url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    headers: { 'x-goog-api-key': key },
+    body: { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: maxTokens } },
+  }),
+};
+
+/** The tokens an answer used, as its API reports them: { input, output }, or null where it reports none. */
+export const USAGE = {
+  chatgpt: (j) => (j?.usage ? { input: j.usage.input_tokens ?? 0, output: j.usage.output_tokens ?? 0 } : null),
+  perplexity: (j) => (j?.usage ? { input: j.usage.prompt_tokens ?? 0, output: j.usage.completion_tokens ?? 0 } : null),
+  claude: (j) => (j?.usage ? { input: (j.usage.input_tokens ?? 0) + (j.usage.cache_creation_input_tokens ?? 0) + (j.usage.cache_read_input_tokens ?? 0), output: j.usage.output_tokens ?? 0 } : null),
+  gemini: (j) => (j?.usageMetadata ? { input: j.usageMetadata.promptTokenCount ?? 0, output: (j.usageMetadata.candidatesTokenCount ?? 0) + (j.usageMetadata.thoughtsTokenCount ?? 0) } : null),
+};
+
+/** Asks one model a research step's prompt. Returns { text, usage, model }. */
+export async function generate(name, prompt, { model, key, maxTokens, env = process.env }) {
+  if (!GENERATE[name]) throw new HarnessError(`unknown assistant "${name}"`);
+  const res = await request(GENERATE[name](prompt, { model, key, maxTokens }), env);
+  if (res.status === 401 || res.status === 403) throw new HarnessError(`${name}: the API key was refused (${apiError(res)})`);
+  if (res.status === 404) throw new HarnessError(`${name}: the model ${model} is not offered (${apiError(res)}); set DISCOVERY_HARNESS_MODEL_${name.toUpperCase()} to one that is`);
+  if (res.status !== 200) throw new HarnessError(`${name}: ${apiError(res)}`);
+  return { text: PARSE[name](res.json).text, usage: USAGE[name](res.json), model };
+}

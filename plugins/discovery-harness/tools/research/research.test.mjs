@@ -88,7 +88,7 @@ describe('the rules', () => {
     const e = checkProtocol({ ...STUDY, variants: STUDY.variants.slice(0, 1), measures: [], steps: STUDY.steps.map((s) => (s.id === 'ask-gemini' ? { ...s, variant: undefined } : s)) }, CTX);
     expect(e.some((x) => x.startsWith('a study compares two variants at least'))).toBe(true);
     expect(e.some((x) => x.startsWith('a study names what it measures'))).toBe(true);
-    expect(e).toContain('step ask-gemini: in a study every step that runs something belongs to a variant');
+    expect(e).toContain('step ask-gemini: in a study every step that runs or reads something belongs to a variant');
     expect(e).toContain('step shot-gemini: the variant "gemini" is none of the protocol\'s');
   });
 

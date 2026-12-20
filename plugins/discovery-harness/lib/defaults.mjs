@@ -65,10 +65,18 @@ export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh', 'update'];
 
 /**
  * The kinds of original research (part 7): a tutorial whose every step was run, a case
- * study of the product on one sample before and after, and a study that answers a
- * question near the product's subject by an experiment with variants named first.
+ * study of the product on one sample before and after, a study that answers a question
+ * near the product's subject by an experiment or a survey of public pages, with its
+ * variants named first, and an analysis of real past cases from public records.
  */
-export const RESEARCH_KINDS = ['tutorial', 'case', 'study'];
+export const RESEARCH_KINDS = ['tutorial', 'case', 'study', 'analysis'];
+
+/**
+ * The public records an analysis of real cases rests on: a regulator's decision, a
+ * court's ruling, an official report (a government's, a parliament's, a public body's),
+ * or the organisation's own public statement.
+ */
+export const RECORD_KINDS = ['regulator', 'court', 'official', 'organisation'];
 
 /**
  * Whose a research piece's sample is: the owner's own, one made for the piece (and
@@ -190,10 +198,30 @@ export const DEFAULTS = {
   researchPath: 'discovery/research',
   /** Research pieces begun at most over `newPagesWeeks` weeks, counted within `maxNewPages`. A ceiling, never a target. */
   maxResearch: 1,
-  /** Steps one protocol holds at most, of every kind. */
-  researchMaxSteps: 30,
+  /** Steps one protocol holds at most, of every kind, public pages read included. */
+  researchMaxSteps: 80,
+  /** Public pages one protocol reads at most (its read steps): a survey's pages, an analysis's records. */
+  researchMaxReads: 60,
   /** The most a protocol may run: steps that run something, minutes each, and dollars of model calls the plugin makes itself. */
   researchLimits: { steps: 20, minutes: 30, usd: 10 },
+  /** Where a research piece's runs go, under the state folder (never in git): its attempts, their output and their screenshots. */
+  researchRunsPath: 'research',
+  /** Characters of a step's output (stdout and stderr each) the run log keeps, the end of it. */
+  researchOutputChars: 4000,
+  /** Tokens a model asked by a research step may answer with at most. */
+  researchMaxTokens: 16000,
+  /**
+   * What the plugin pays for a model a research step asks, in US dollars per million
+   * tokens, by assistant: the default model's prices, read on the day named. A model
+   * other than the default, or an assistant with none here, needs
+   * DISCOVERY_HARNESS_PRICE_<ASSISTANT>="<input>,<output>"; with no price known the step
+   * does not run, since its cost could not be counted.
+   */
+  modelPrices: {
+    chatgpt: { model: 'gpt-5.5', input: 5, output: 30, read: '2026-12-20' },
+    claude: { model: 'claude-sonnet-5-5', input: 2, output: 10, read: '2026-12-20' },
+    gemini: { model: 'gemini-3.5-flash', input: 1.5, output: 9, read: '2026-12-20' },
+  },
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */
@@ -207,6 +235,17 @@ export const DEFAULTS = {
     topCitedSites: 10,
   },
 };
+
+/** The price of a model a research step asks: { input, output } in dollars per million tokens, or null where none is known. */
+export function priceOf(name, model, env = process.env) {
+  const set = env[`DISCOVERY_HARNESS_PRICE_${name.toUpperCase()}`];
+  if (set && set.trim()) {
+    const [input, output] = set.split(',').map((x) => Number(x.trim()));
+    return Number.isFinite(input) && Number.isFinite(output) && input >= 0 && output >= 0 ? { input, output } : null;
+  }
+  const known = DEFAULTS.modelPrices[name];
+  return known && known.model === model ? { input: known.input, output: known.output } : null;
+}
 
 /** The model an assistant is asked with: the default, or DISCOVERY_HARNESS_MODEL_<NAME> where set. */
 export function modelOf(name, env = process.env) {

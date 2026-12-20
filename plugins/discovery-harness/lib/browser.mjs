@@ -124,8 +124,12 @@ export class Cdp {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Opens one page, does its steps and captures it: the PNG's bytes. */
-export async function shootOne(cdp, shot, { size, timeoutMs }) {
+/**
+ * Opens one page, does its steps and captures it: the PNG's bytes. Where the shot has a
+ * `measure` expression, the page runs it before the capture, and its value is
+ * `onMeasure`'s.
+ */
+export async function shootOne(cdp, shot, { size, timeoutMs, onMeasure = () => {} }) {
   const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
   try {
@@ -158,6 +162,10 @@ export async function shootOne(cdp, shot, { size, timeoutMs }) {
       }
       await sleep(300);
     }
+    if (shot.measure) {
+      const r = await cdp.send('Runtime.evaluate', { expression: shot.measure, returnByValue: true, awaitPromise: true }, sessionId);
+      onMeasure(r.result?.value ?? null);
+    }
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' }, sessionId);
     return Buffer.from(data, 'base64');
   } finally {
@@ -167,7 +175,7 @@ export async function shootOne(cdp, shot, { size, timeoutMs }) {
 
 /**
  * Starts the browser in a fresh profile, takes every shot, and stops it again, the
- * profile removed: [{ name, png }]. `browser` is lib/app.mjs's findBrowser().
+ * profile removed: [{ name, png, measured }]. `browser` is lib/app.mjs's findBrowser().
  */
 export async function takeScreenshots(browser, shots, { size, timeoutSeconds }) {
   const timeoutMs = timeoutSeconds * 1000;
@@ -197,7 +205,11 @@ export async function takeScreenshots(browser, shots, { size, timeoutSeconds }) 
     });
     cdp = await Cdp.open(address, timeoutMs);
     const out = [];
-    for (const shot of shots) out.push({ name: shot.name, png: await shootOne(cdp, shot, { size, timeoutMs }) });
+    for (const shot of shots) {
+      let measured = null;
+      const png = await shootOne(cdp, shot, { size, timeoutMs, onMeasure: (v) => (measured = v) });
+      out.push({ name: shot.name, png, measured });
+    }
     await cdp.send('Browser.close').catch(() => {});
     return out;
   } finally {

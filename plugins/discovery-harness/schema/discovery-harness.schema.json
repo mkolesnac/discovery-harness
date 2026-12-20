@@ -67,6 +67,29 @@
       ],
       "pattern": "^https?://[^/\\s]+/?$"
     },
+    "samples": {
+      "description": "Commands that run the product on a sample for original research: each a name a protocol's sample step names, and a command with {input} (the step's input) and {out} (the folder it writes into), run from the project root. Empty for none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "command"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\{out\\}"
+          }
+        }
+      }
+    },
     "searchConsole": {
       "type": "object",
       "additionalProperties": false,
