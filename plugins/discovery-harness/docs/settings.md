@@ -1078,6 +1078,67 @@ the official text each published explainer rests on, and records whether it chan
 since the run read it; a change goes in the report's „What needs you", and the run
 proposes an update to the page.
 
+## The native examples
+
+Passages from pages first written in the buyers' language, by people who write about the
+product's field for a living, at `discovery/native/<language>.md` (`nativeExamplesPath`)
+in the site's repository: one file per language the run drafts in. The run reads them
+before it drafts, for how the field's own writers put things, never to copy a line; and
+the blind native reader (`native-check`) is calibrated on them. Claude writes the file
+from pages it read that day (`native-check read <address>` prints a page's prose as it
+renders, never a summary of it); it is committed with the run's other records.
+
+```markdown
+# Native examples: en
+
+Written 2026-12-17. Passages quoted from pages first written in English, by people who write about freelance translation for a living, as each page showed them on the date named.
+
+## Translators' Guild — https://translators-guild.example/guides/first-invoice
+
+Read 2026-12-17.
+
+> Most agencies will not pay an invoice that leaves out the word count. Put it next to the rate, not on a separate sheet.
+
+> If a job comes in under your minimum, bill the minimum. Say so on the invoice, so nobody thinks you made a mistake.
+```
+
+- **The title** names the language, as the settings' `language` spells it.
+- **Each page** is a `## <name> — <https address>` section with a `Read <date>.` line,
+  then its passages, each a run of `>` lines: whole sentences as the page has them, at
+  least `nativeCheck.minChars` characters each.
+- **The pages** come from `nativeCheck.minSites` sites or more, with
+  `nativeCheck.minPassages` passages or more in all; none is on the product's own
+  domains. A site first written in the language is one made where it is spoken (an
+  association, an authority, a publication, a company founded there), never a site
+  translated or localised from another language.
+- `native-check examples --fetch` reads every page again and names each passage its
+  page does not hold as quoted.
+
+**The blind native reader.** `native-check text <file> --kind <kind>` reads a Markdown
+text line by line: each heading whole, each paragraph and list item sentence by sentence,
+each line in its own call of the Claude Code CLI (`claude -p`) that sees only its brief,
+the line and the passage it stands in, with no tools, no settings, no MCP server and no
+saved session, started outside the repository. The brief makes it a native writer of
+that kind of text (`page`, `mention`, `post`, `changelog`, `question`) in the buyers'
+language, for the buyers the product record names, and asks two questions that decide:
+does the line read as carried over from another language, and does it read as written
+by a language model rather than a person? A line the first run flags (either question,
+or a rewrite a reader would notice) is read again until it has `nativeCheck.runs` runs;
+most runs saying yes to either question **fails** it, most changing it materially makes
+it an **edit**, anything else passes. A failing or edited line comes with a literal
+English back-translation, the words that give it away and each distinct rewrite with how
+many runs wrote it. The questions' patterns are the reader's alone: the run never hands
+them to the writer. `--out` keeps the read as JSON, and `--previous` takes an earlier
+one, so a rewrite is sent alone with the lines whose passage it changed. A read whose
+worst case passes `nativeCheck.maxRequests` calls stops before anything is sent.
+
+`native-check calibrate` reads up to `nativeCheck.calibrationLines` sentences of the
+native examples through the reader and keeps what it found under
+`<state>/native/calibration-<language>.json` (`nativeStatePath`), outside git. A native
+sentence should pass: where one fails, the reader is too strict in that language and its
+FAILs are advice. A read says where the reader stands: calibrated, not yet, out of date
+(the examples or the model changed) or too strict.
+
 ## The history
 
 Under `<main tree>/.discovery-harness/history/`, one folder per ISO week (`2026-W51`,
@@ -1300,6 +1361,14 @@ In `lib/defaults.mjs`, the same for every project:
   `DISCOVERY_HARNESS_PRICE_<ASSISTANT>="<input>,<output>"` sets one for another model or
   for Perplexity; with no price known, the step does not run, since its cost could not
   be counted.
+- `nativeExamplesPath` — where the native examples go: `discovery/native/<language>.md`.
+- `nativeStatePath` — where the native reader's calibration is kept, under the state
+  folder: `native/calibration-<language>.json`.
+- `nativeCheck` — the blind native reader: it reads with `claude-opus-5-5`; a flagged
+  line gets 3 runs in all, and a majority decides; one read sends at most 300 calls, 8 at
+  once, each allowed 180 seconds; it is calibrated on 20 native sentences; the examples
+  hold 12 passages or more from 3 sites or more, each passage 40 characters or more.
+  `native-check --model` reads with another model.
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
@@ -1337,7 +1406,7 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `posts`,
-  `competitors`, `tune`, `changes`, `research`, `watch`, `report`.
+  `competitors`, `tune`, `changes`, `research`, `watch`, `native-check`, `report`.
 
 ## What a project may rely on
 
@@ -1352,7 +1421,7 @@ each old name and its new one. An addition joins the list in the same commit.
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
   `places`, `mention`, `posts`, `competitors`, `tune`, `changes`, `research`, `watch`,
-  `report`.
+  `native-check`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
@@ -1362,6 +1431,6 @@ each old name and its new one. An addition joins the list in the same commit.
   mention drafts"), a competitor record's (above, „The competitor records"), a tuning
   brief's (above, „The tuning briefs"), a changelog entry's (above, „The changelog
   entries"), a research protocol's (above, „The research protocols"), the watch
-  list's (above, „The watch list") and a social post draft's (above, „The social post
-  drafts").
+  list's (above, „The watch list"), a social post draft's (above, „The social post
+  drafts") and the native examples' (above, „The native examples").
 - **The history's files** and the fields named above (above, „The history").

@@ -17,6 +17,61 @@ A run started by a scheduled task is a later run, whoever started it; where a sc
 run finds the project not set up, it stops and says that the owner should type
 `/discovery-harness:weekly` once.
 
+## Writing in the buyers' language
+
+Every text the run drafts for buyers to read (the question set, a page's text, a
+mention, the new words of a fix, a changelog entry, a social post) is written in the
+buyers' `language`, and in it from the first word. Three things hold for each:
+
+1. **Read the native examples first.** Before the run's first draft in a language, run
+   `discovery-harness native-check examples`. Where it exits 1 (no file yet, or
+   problems), fill the file before drafting (`settings` → „The native examples"): by a
+   web search in the language, find three or more sites first written in it about the
+   product's field, in the product's regions: an association of the buyers' trade, an
+   authority's guidance, an established publication of the field, a company founded
+   where the language is spoken. Never a site translated or localised from another
+   language, never the product's own. Read each page with `discovery-harness
+   native-check read <address>` and quote whole passages of its prose from what that
+   printed, as the page has them, with the address and today's date; never from a
+   summary of the page. Then `native-check examples --fetch` must pass, and
+   `discovery-harness native-check calibrate` reads them through the reader. Calibrate
+   again where a read says the calibration is out of date. Read the file through
+   before you write: it is how the field's own writers put things, never lines to copy.
+   The file is committed as step 8 does, with the owner's yes. A scheduled run does not
+   fill it: it reads its drafts uncalibrated, and says so.
+2. **Write in the language, never through another.** No outline, draft or list of
+   claims in English, or in the product record's language, first and translated after.
+   The procedure's own words, the record's lines and a source in another language say
+   what to say, never how: write each sentence afresh, as a native writer of the field
+   would put it to this buyer. Prefer sources written in the buyers' language for what
+   a claim rests on; a claim from a source in another language is said the language's
+   own way, never rendered word for word. Do not write to a list of things to avoid, or
+   try to sound natural: write plainly for the reader, and leave the listening to the
+   reader below.
+3. **Have it read blind.** Once the text is final, and before its own command writes
+   it, save it to the session's scratch folder (a page's draft is there already) and
+   run `discovery-harness native-check text <file> --kind <kind> --out
+   <scratch>/<name>.native.json`. The kind is `page` (a page's text, an article, a
+   research piece, the words a fix adds to a page), `mention`, `post`, `changelog` or
+   `question`. Each line goes to a fresh reader that sees nothing but it and its
+   paragraph (`settings` → „The native examples" → „The blind native reader").
+   - **A FAIL** (exit 1): write that sentence again, in your own way, from the words
+     the reader names; its rewrites show what a native writer would do, and one is
+     taken only where it says what the sentence must. Change nothing the reader did not
+     name. Read it again once, with `--previous <that file>`, which sends only what
+     changed. A sentence that still fails stands as rewritten, and the message that
+     hands the draft over names it with the reader's words.
+   - **An edit**: take it where it says the same thing better; otherwise keep the line,
+     and say to the owner in a line why it stands.
+   - **Exit 4** (the reader could not be asked: no `claude` CLI, or it failed): the
+     draft goes on, and the message and the report say it was not read by a native
+     reader, and why.
+   - Where the read says the reader is not calibrated, or too strict, in the language,
+     say so in a line with the draft: its FAILs are then advice.
+   The reader decides the wording alone: what a line may claim is still the brief's, the
+   record's and its sources'. A rewrite goes back through its command's checks like any
+   change, and one that would change a claim is not made.
+
 ## 0 — Which run
 
 Run `discovery-harness config show --json`.
@@ -189,6 +244,9 @@ be, and how many a set may hold. Draft the set from it:
 - Turn the strongest real searches into the questions behind them.
 - Ask only what the facts say the product is for. No question rests on a capability the
   facts do not list.
+- Write them as „Writing in the buyers' language" (above) says: the native examples
+  first, and the draft, one question a line, read blind with `--kind question` before
+  the owner sees it.
 
 Show the owner the draft, grouped by kind, in one message (in the buyers' language, with
 a short English gloss after each question where the owner writes to you in English), then ask (AskUserQuestion):
@@ -234,7 +292,7 @@ one.
 
 ## 8 — Keep it, and make it weekly
 
-The settings file, the question set, the product record, the competitor records and the watch list belong in the repository, so a change to any of them shows in its history; the
+The settings file, the question set, the product record, the competitor records, the watch list and the native examples belong in the repository, so a change to any of them shows in its history; the
 measurement history stays out of git. Ask the owner (AskUserQuestion): "Commit the new
 files now, on the branch you're on" or "Leave them for me". On yes, commit those files
 alone, with a message that says what they are.
@@ -450,7 +508,8 @@ For each **new page** the owner chose:
    its claims, nothing more, with what only the product can say and what the page adds
    at its heart. It is the text of the page, not its design: no layout, no
    markup, no structured data. Save it outside the repository (the session's scratch
-   folder), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
+   folder), have it read blind (above, „Writing in the buyers' language", `--kind
+   page`), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
    It checks the text against the brief and puts the brief and the draft on the branch
    `discovery/page-<slug>`, without touching the owner's checkout. A comparison page's
    text says when the competitor's pages were read („Ledgerly's prices as its pricing
@@ -501,7 +560,8 @@ new drafts. The plugin never posts: every draft is the owner's to post or drop.
    Every claim names its basis, as in a page brief: a section of the product record, or a
    page read today with its address and date. No number, rating, review or quote that is
    not in one. The record's "never does" lines that touch the place go in `mustNot`.
-   Write it with `discovery-harness mention write < <the JSON>` (`settings` → „The
+   Have its text read blind first (above, „Writing in the buyers' language", `--kind
+   mention`). Write it with `discovery-harness mention write < <the JSON>` (`settings` → „The
    mention drafts" gives its form); it refuses a draft that breaks a rule, naming each
    problem. Fix and write again.
 4. **Tell the owner** in one message: for each draft, where it goes (the address), why
@@ -588,6 +648,9 @@ branch (`settings` → „The tuning briefs").
      `changes` printed it), or a source read today. At most `maxEditsPerUpdate` edits;
      where a page needs more, it needs a rewrite from a brief, which is the owner's
      call.
+   The new words (a title and description, an update's `"to"`, a refresh's text) are
+   read blind before `tune write`, each in a paragraph of its own (above, „Writing in
+   the buyers' language", `--kind page`).
    Then `discovery-harness tune draft-branch <slug>` (for a refresh, with `--draft
    <that file>`): it puts the tuning brief, and for a refresh the page brief and its
    new text, on `discovery/tune-<slug>`, without touching the owner's checkout. A pick
@@ -628,7 +691,8 @@ published: each changelog entry, update and article leaves on a branch (`setting
    "No").
 3. **Write the entry** for each release with changes chosen, in the buyers' language,
    one line a change: what a buyer can now do or will notice, never how the code does
-   it, with no number its commits do not hold. `discovery-harness changes write <
+   it, with no number its commits do not hold, read blind first, one change a line
+   (above, „Writing in the buyers' language", `--kind changelog`). `discovery-harness changes write <
    <the JSON>` (`{"release", "changes": [{"text", "commits", "fact"}]}`); it refuses an
    entry that breaks a rule, naming each problem. Fix and write again. Then
    `discovery-harness changes draft-branch <release slug>`.
@@ -727,7 +791,8 @@ months nothing passes. That is a good month.
 6. **Draft the page's text** from the brief alone, showing the commands, outputs and
    screenshots as the run recorded them, with each screenshot as
    `![<what it shows>](<slug>/<name>.png)`, and a short note on the method and the day
-   it ran. Then `discovery-harness research draft-branch <slug> --draft <that file>`.
+   it ran. Have it read blind as step 10b does. Then `discovery-harness research
+   draft-branch <slug> --draft <that file>`.
 7. **Tell the owner** where the piece waits: the branch, and that it carries what the
    run made so a reader can reproduce it.
 
@@ -816,7 +881,8 @@ post is a draft the owner posts themselves; the plugin never signs in or posts.
    - LinkedIn and Facebook take a few short paragraphs; X, Bluesky and Threads one or
      two sentences and the link; on LinkedIn, `"linkInComment": true` where the owner
      prefers the link in the first comment.
-   Write it with `discovery-harness posts write < <the JSON>` (`settings` → „The social
+   Have its text read blind first (above, „Writing in the buyers' language", `--kind
+   post`). Write it with `discovery-harness posts write < <the JSON>` (`settings` → „The social
    post drafts" gives its form); it refuses a draft that breaks a rule, naming each
    problem. Fix and write again. A scheduled run drafts too: the drafts wait for the
    owner, and the report lists them.
@@ -832,4 +898,5 @@ its headline. Tell the owner, in four to six lines: the three numbers against la
 whether anything needs them (each item in one line, with what they do about it), and
 where the full report is, as a link they can open. Where a number moved less than the
 report calls noise, say it held steady. Never estimate a number the report does not
-hold.
+hold. Where a draft of this run went out unread by the native reader, or with a sentence
+it still fails, say so in a line, naming the draft.

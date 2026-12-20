@@ -339,6 +339,35 @@ There are three drafts a week at most, and that is a ceiling, not a target. You 
 each draft yourself from your own profile, and tell the next run where you posted it
 or that you dropped it. The plugin never signs in or posts anything.
 
+### Text that reads as written in your language
+
+AI models tend to write as if they were thinking in English and translating word for
+word: a sentence comes out correct but stiff, with turns no native writer would use.
+Readers notice, and so does anyone deciding whether a page is worth citing. So every
+text the run drafts for your buyers (the buyer questions, a page, a mention, a fix, a
+changelog entry, a post) is written in your buyers' language from the first word, never
+drafted in English and translated after.
+
+Before the first draft in a language, the run collects real passages from sites first
+written in it about your field (a trade association, an authority, a publication of the
+field) and reads them for how the field's own writers put things. These native examples
+are kept in your repository, with each page's address and the date it was read.
+
+Then each draft goes to a blind reader: every sentence on its own, to a fresh Claude
+call that sees only that sentence and its paragraph, and none of the run, the brief or
+the writer. The reader asks two questions: does this read as carried over from another
+language, and does it read as written by an AI rather than a person? A sentence the
+first reading flags is read twice more, and the majority decides. The run rewrites only the sentences
+that fail, and the reader checks them again. The reader is first tried on the native
+examples themselves: a sentence a native writer wrote should pass, so where some fail,
+the reader is too strict in that language and the run says so. A draft the reader could
+not read (no Claude Code on the machine) still goes out, and the report says so.
+
+The calls go through Claude Code on your machine, so on a Claude plan they count
+toward the plan rather than costing extra; the tool prints what they would cost at API
+prices. A page of a thousand words is about sixty sentences: a read is one call for
+each, and two more for each sentence the first reading flags.
+
 ### What you do once
 
 - **Once your site is live, a Google Cloud service account** with the Search Console API
@@ -596,6 +625,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
 | `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did; puts a piece on a branch; runs a published tutorial again |
 | `discovery-harness watch` | Shows what a watch list is drafted from; writes a checked list; reads what each source published since last week and marks the items that set a date soon; saves what the run made of each |
+| `discovery-harness native-check` | Has a draft read sentence by sentence by a blind native reader; checks the native examples of a language, and prints a page's prose to quote them from; tries the reader on them |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
@@ -604,7 +634,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
 (comparison pages and articles about an app change included), a mention draft's, a
-competitor record's, a tuning brief's, a changelog entry's, a research protocol's, the watch list's and a social post draft's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+competitor record's, a tuning brief's, a changelog entry's, a research protocol's, the watch list's, a social post draft's and the native examples' forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

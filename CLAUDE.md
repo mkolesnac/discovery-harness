@@ -36,6 +36,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/browser.mjs                   screenshots: a headless Chrome-family browser in a fresh profile, driven over its debugging protocol with Node's own WebSocket
   lib/sources.mjs                   reading the outside pages claims rest on, and whether they still hold their numbers
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
+  lib/native.mjs                    the blind native reader's pure half: a text cut into lines, the reader's brief and call, runs folded by majority, the native examples' form and rules
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
   lib/apis/                         Search Console and the four assistants: request builders and pure parsers
   lib/history.mjs, lib/weeks.mjs, lib/questions.mjs   the history's layout, ISO weeks, the question set's file
@@ -98,6 +99,13 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   only from a copy with demo data (`appUrl`, never a production address), taken in an
   empty browser profile; the tests drive a stand-in browser
   (`tests/fixtures/fake-browser.mjs`), never a real one.
+- **Written in the buyers' language, and read blind.** Every text drafted for buyers is
+  written in their `language` from the first word, never through another language, and
+  each sentence is read by `native-check`: a fresh `claude -p` call that sees only a
+  brief, the sentence and its paragraph (no tools, settings, MCP servers or project).
+  The patterns the reader listens for stay in its brief and are never handed to the
+  writer. The tests drive a stand-in CLI (`tests/fixtures/fake-claude.mjs`), never a
+  model.
 - **Adding a tool** is one row in `lib/tools.mjs`, its folder under `tools/`, and its
   name in `docs/settings.md` → „What a project may rely on" → „The commands". The CLI's
   header comment states its usage (`--help` prints it). It runs in the caller's working
@@ -117,8 +125,8 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   `~/.cache/discovery-harness/<project-slug>/`, never in the repository. The settings
   file and the question set are the exception: they are the owner's decisions, kept in
   the site's repository, and so are the product record, the page briefs, the
-  competitor records, the tuning briefs, the changelog entries, the research protocols
-  and the watch list.
+  competitor records, the tuning briefs, the changelog entries, the research protocols,
+  the watch list and the native examples.
   Screenshots and research runs wait in the state folder until their branch.
 
 ## Writing docs for people

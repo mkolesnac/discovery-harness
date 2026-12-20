@@ -1,0 +1,26 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://translators-guild.example/guides/first-invoice"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Translators' Guild</title><style>p{margin:0}</style></head><body><main><h1>Translators' Guild</h1><p>Most agencies will not pay an invoice that leaves out the word count.\n  Put it next to the rate, not on a separate sheet.</p><p>If a job comes in under your minimum, bill the minimum.\n  Say so on the invoice, so nobody thinks you made a mistake.</p><p>Keep a copy of every purchase order.\n  When a payment is late, it is the first thing the agency will ask for.</p><p>Agree on the rate before you start, in writing, even if it is only an email.</p></main><script>var x = 1;</script></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://linguistlife.example/2026/billing-small-jobs"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Linguist Life</title><style>p{margin:0}</style></head><body><main><h1>Linguist Life</h1><p>I used to spend the last Sunday of every month typing invoices from a spreadsheet.\n  It took me years to admit how much I hated it.</p><p>Small jobs are where freelancers lose money without noticing.\n  A forty-word certificate takes as long to invoice as a forty-page manual.</p><p>My rule is simple: no job goes out without a minimum fee, and no client gets a discount they did not ask for.</p><p>Count the source words, not the target words, unless the client tells you otherwise.</p></main><script>var x = 1;</script></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://freelance-desk.example/money/getting-paid-on-time"
+    },
+    "status": 200,
+    "body": "<!doctype html><html lang=\"en\"><head><title>Freelance Desk</title><style>p{margin:0}</style></head><body><main><h1>Freelance Desk</h1><p>Late payment is rarely personal.\n  Most of the time your invoice is sitting in a queue, waiting for someone to approve it.</p><p>Send the invoice the day you deliver.\n  Every day you wait is a day added to the payment term.</p><p>A polite reminder a week after the due date works better than an angry one a month later.</p><p>Write the due date as a date, not as a number of days.\n  People read dates; they do not count days.</p></main><script>var x = 1;</script></body></html>"
+  }
+]
