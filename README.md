@@ -368,6 +368,28 @@ toward the plan rather than costing extra; the tool prints what they would cost 
 prices. A page of a thousand words is about sixty sentences: a read is one call for
 each, and two more for each sentence the first reading flags.
 
+### A real person behind every page
+
+Search engines and AI assistants don't penalize text for being written with AI. What
+they reward is what a person brings to it: a named author who exists, first-hand
+experience, and a page someone stands behind. And Google now treats a made-up author
+as a sign of a page not to trust. So:
+
+- **Every page names you, or whoever you choose, as its author.** The first time a page
+  is due, Claude asks for a name, a role in a few words, a sentence or two about the
+  author, and links to their own profiles, and writes them down as given. It never
+  invents a name, a photo or a credential. Each brief asks whoever builds your site to
+  show the byline, link it to a page about the author (and, where your site has none,
+  says what that page holds), and add the tags search engines read for an article and
+  its author.
+- **Merging is your review.** Nothing goes out until you merge its branch, so a page
+  shows "Published" on the day it goes live and "Last reviewed" on the day it, or its
+  latest refresh, does. A page not reviewed for a year is offered for a refresh.
+- **A note in your own words.** For each new page, Claude asks you for a few sentences
+  of your own on the question: what you saw with customers, why the product works the
+  way it does. You can skip it. What you write goes on the page word for word, under
+  "From the author"; Claude never drafts or polishes it.
+
 ### What you do once
 
 - **Once your site is live, a Google Cloud service account** with the Search Console API
@@ -379,6 +401,7 @@ each, and two more for each sentence the first reading flags.
 - **For screenshots of your app**, a Chrome, Chromium, Edge or Brave on the machine,
   and a copy of the app with demo data that runs locally or on staging. Without them,
   the changelog is still written, and articles go without screenshots.
+- **Who signs the pages**: a name, a role and a short bio, asked once.
 - Nothing else.
 
 ### What a week's report shows

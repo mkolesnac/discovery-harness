@@ -172,6 +172,19 @@
         }
       }
     },
+    "author": {
+      "description": "The real person whose name every new page carries: the owner, or whoever reads each page before its branch is merged. Given by the owner, never made up: name, role and bio are the owner's own words.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "role", "bio", "links", "page"],
+      "properties": {
+        "name": { "type": "string", "minLength": 2 },
+        "role": { "type": "string", "minLength": 2 },
+        "bio": { "type": "string", "minLength": 20 },
+        "links": { "type": "array", "items": { "type": "string", "pattern": "^https://" } },
+        "page": { "type": ["string", "null"], "pattern": "^/[A-Za-z0-9/_-]*$" }
+      }
+    },
     "assistants": {
       "description": "The assistants the AI check asks.",
       "type": "array",

@@ -54,6 +54,14 @@ describe('the pure half', () => {
     ]);
   });
 
+  test('a page not reviewed in a year is offered for a refresh', () => {
+    const brief = { written: '2025-12-01', refreshed: null, claims: [], unique: [] };
+    const ctx = { factSections: {}, today: '2026-12-20', reviewMaxDays: 365 };
+    expect(staleLines(brief, ctx)).toEqual(['It was last reviewed on 2025-12-01, over 365 days ago: its author reads it again and its facts and sources are checked.']);
+    expect(staleLines({ ...brief, refreshed: '2026-06-01' }, ctx)).toEqual([]);
+    expect(staleLines(brief, { factSections: {} })).toEqual([]);
+  });
+
   test('a quiet page: long in the sitemap, never shown, no answer naming the product', () => {
     const ws = Array.from({ length: 8 }, (_, i) => `2026-W${43 + i}`);
     const base = { liveSince: '2026-W40', week: '2026-W51', searchWeeks: ws, impressions: 0 };

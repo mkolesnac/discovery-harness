@@ -136,6 +136,10 @@ export const DEFAULTS = {
    */
   maxNewPages: 2,
   newPagesWeeks: 4,
+  /** A page written from a brief and not reviewed (written or refreshed) in this many days is suggested for a refresh. */
+  pageReviewMaxDays: 365,
+  /** The author's own note on a page ("From the author") takes at most this many characters. */
+  authorNoteMaxChars: 1200,
   /** Pages the report suggests adding at most in a week; none where none passes the bar. */
   pageCandidates: 3,
   /** Claims a page's answer holds at least, and of them, at least this many rest on an outside source. */

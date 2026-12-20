@@ -33,6 +33,21 @@
  *   ## Words for the title and description
  *   - Title: …
  *   - Description: …
+ *   ## Author and dates
+ *   - Author: <the author setting's name>
+ *   - Role: …
+ *   - Bio: …
+ *   - Author page: /about (or: none yet, and what whoever builds the site makes)
+ *   - Profiles: https://… (or: none)
+ *   - Published: … · Last reviewed: … · Structured data: …
+ *   ## From the author
+ *   <the author's own words, as they gave them; only where they gave a note>
+ *
+ * The author is a real person the owner names (the `author` setting), never made up:
+ * the brief hands the byline, the dates and the search engines' tags to whoever builds
+ * the site. Merging the page's branch is the author's review, so „Last reviewed" is the
+ * day the page, or its latest refresh, goes live. The note is the author's first-hand
+ * word, kept as given: the page carries it word for word, and no draft rewrites it.
  *
  * Every claim carries its basis: a section of the product record, or an outside source
  * with the date it was read. The rules (`checkBrief`, `checkPage`) are the plugin's
@@ -135,7 +150,7 @@ function parseResearch(body) {
 }
 
 /** The brief's text from its JSON (`brief write`'s stdin). */
-export function formatBrief(b, { product, written, refreshed = null }) {
+export function formatBrief(b, { product, written, refreshed = null, author = null }) {
   const list = (items) => items.map((c) => `- ${c.text.trim()} ${basisText(c)}`);
   return [
     `# ${b.question.trim()}`,
@@ -180,7 +195,29 @@ export function formatBrief(b, { product, written, refreshed = null }) {
     `- Title: ${b.title ?? ''}`,
     `- Description: ${b.description ?? ''}`,
     '',
+    ...(author ? formatAuthor(author) : []),
+    ...(b.authorNote?.trim() ? ['## From the author', '', b.authorNote.trim(), ''] : []),
   ].join('\n');
+}
+
+/** A brief's „Author and dates": the byline, the author page, the dates and the search engines' tags, for whoever builds the site. */
+function formatAuthor(a) {
+  return [
+    '## Author and dates',
+    '',
+    `- Author: ${oneLine(a.name)}`,
+    `- Role: ${oneLine(a.role)}`,
+    `- Bio: ${oneLine(a.bio)}`,
+    a.page
+      ? `- Author page: ${a.page}`
+      : '- Author page: none yet. Whoever builds the site makes one from the author, role, bio and profiles above, listing the pages this author wrote, and links the byline to it.',
+    `- Profiles: ${a.links?.length ? a.links.join(', ') : 'none'}`,
+    '- Byline: the page shows the author\'s name and role, linked to the author page.',
+    '- Published: the day this page goes live.',
+    '- Last reviewed: the day this page, or its latest refresh, goes live (merging its branch is the author\'s review).',
+    '- Structured data: an Article (schema.org) with the title above as its headline, datePublished and dateModified the two days above, and as its author a Person with the name, the role as jobTitle, the author page as url and the profiles as sameAs.',
+    '',
+  ];
 }
 
 const oneLine = (t) => String(t ?? '').replace(/\s+/g, ' ').trim();
@@ -299,8 +336,27 @@ export function parseBrief(text) {
       to: [...get('Links').matchAll(/^- To:\s*(\S+)/gm)].map((m) => m[1]),
       from: [...get('Links').matchAll(/^- From:\s*(\S+)/gm)].map((m) => m[1]),
     },
+    author: parseAuthor(sec['Author and dates'] ? sec['Author and dates'].join('\n') : null),
+    authorNote: sec['From the author'] ? sec['From the author'].join('\n').trim() || null : null,
   };
 }
+
+function parseAuthor(body) {
+  if (body === null) return null;
+  const field = (name) => new RegExp(`^- ${name}:\\s*(.+)$`, 'm').exec(body)?.[1]?.trim() ?? null;
+  const page = field('Author page');
+  const links = field('Profiles');
+  return {
+    name: field('Author'),
+    role: field('Role'),
+    bio: field('Bio'),
+    page: page && page.startsWith('/') ? page.split(/\s/)[0] : null,
+    links: !links || links === 'none' ? [] : links.split(/,\s*/).filter(Boolean),
+  };
+}
+
+/** A note's words as the page must carry them: blockquote marks, emphasis and spacing aside. */
+const noteWords = (t) => String(t || '').replace(/^\s*>\s?/gm, '').replace(/[*_]/g, '').replace(/\s+/g, ' ').trim();
 
 /** The numbers a text states (digits, with their decimal part), each once. */
 export function numbersIn(text) {
@@ -469,8 +525,19 @@ export function checkBrief(b, {
   maxScreenshots = Infinity,
   questionIds = null,
   runSteps = null,
+  author,
+  maxNoteChars = Infinity,
 }) {
   const errors = [];
+  // `author` undefined: not checked here; null: the settings name nobody.
+  if (author === null) errors.push('nobody is named as the page\'s author (the author setting): the owner gives a real person\'s name, role and bio once, and the plugin never makes one up');
+  if (b.authorNote !== undefined && b.authorNote !== null) {
+    const note = String(b.authorNote).trim();
+    if (!note) errors.push('the author\'s note is empty: leave it out where the author gave none');
+    if (note.length > maxNoteChars) errors.push(`the author's note is ${note.length} characters, more than a note takes (${maxNoteChars})`);
+    if (/^#/m.test(note)) errors.push('the author\'s note holds a heading: it is a few sentences of their own, not a section');
+    if (/\[(fact|source|change|run):/.test(note)) errors.push('the author\'s note rests on nothing but their own word: it carries no [fact: …] or [source: …]');
+  }
   if (!b.question?.trim()) errors.push('the brief has no question');
   if (!b.route || !ROUTE.test(b.route)) errors.push(`the route "${b.route ?? ''}" is not a path such as /blog/how-to-invoice-per-word`);
   if (!b.buyer) errors.push('the brief names no buyer');
@@ -561,7 +628,8 @@ export function says(pageText, claimText) {
 export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {}) {
   const errors = [];
   const rows = (b.compare?.rows || []).flatMap((r) => [r.ours, r.theirs]);
-  const claims = [...b.claims, ...(b.adds || []), ...(b.unique || []), ...rows, ...(b.change?.claims || []), ...(b.research?.claims || [])].map((c) => c.text).join('\n');
+  // The author's note is their own first-hand word: what it states, the page may state.
+  const claims = [...b.claims, ...(b.adds || []), ...(b.unique || []), ...rows, ...(b.change?.claims || []), ...(b.research?.claims || []), ...(b.authorNote ? [{ text: b.authorNote }] : [])].map((c) => c.text).join('\n');
   const allowed = new Set(numbersIn(claims));
   // List numbers and heading levels are not claims; nor are the dates a comparison's lines were read.
   let text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
@@ -571,6 +639,7 @@ export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {})
     const name = m[1].split('/').pop();
     if (!shots.has(name)) errors.push(`${what} shows the image ${m[1]}, which is none of the ${of}'s screenshots: every image is a screenshot of the real app the ${of} names`);
   }
+  if (b.authorNote && !noteWords(pageText).includes(noteWords(b.authorNote))) errors.push(`${what} does not carry the author's note word for word: it is their own, and no draft rewrites it ("${noteWords(b.authorNote).slice(0, 60)}")`);
   if (b.research?.disclaimer && !says(pageText, b.research.disclaimer)) errors.push(`${what} does not say that it is not legal advice: "${b.research.disclaimer.slice(0, 60)}"`);
   if (b.research?.sampleLine && !says(pageText, b.research.sampleLine)) errors.push(`${what} does not say what its sample is: "${b.research.sampleLine.slice(0, 60)}"`);
   text = text.replace(/(!\[[^\]]*\])\([^)]*\)/g, '$1');

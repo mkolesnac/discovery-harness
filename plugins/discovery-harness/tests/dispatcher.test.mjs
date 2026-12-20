@@ -192,6 +192,23 @@ describe('setup', () => {
     expect(parseSets(['articlesRoute=']).articlesRoute).toBe('/');
   });
 
+  test("the author: the owner's own words through --set, never detected, kept, removed on request", () => {
+    const base = { current: null, recordText: '# What Wordbill does\n', keys: {}, sets: {} };
+    expect(decide(base).settings).not.toHaveProperty('author');
+    expect(decide(base).ask.map((a) => a.key)).not.toContain('author');
+    const sets = parseSets(['author.name=Mara Lind', 'author.role=founder of Wordbill', 'author.bio=Mara  translated from German for twelve years.', 'author.links=https://mara-lind.example', 'author.page=about/']);
+    const author = { name: 'Mara Lind', role: 'founder of Wordbill', bio: 'Mara translated from German for twelve years.', links: ['https://mara-lind.example'], page: '/about' };
+    expect(decide({ ...base, sets }).settings.author).toEqual(author);
+    expect(decide({ ...base, current: { author } }).settings.author).toEqual(author);
+    expect(decide({ ...base, current: { author }, sets: parseSets(['author.role=translator and founder']) }).settings.author).toEqual({ ...author, role: 'translator and founder' });
+    expect(decide({ ...base, current: { author }, sets: parseSets(['author.page=']) }).settings.author.page).toBeNull();
+    expect(decide({ ...base, current: { author }, sets: parseSets(['author=']) }).settings).not.toHaveProperty('author');
+    expect(decide({ ...base, sets: parseSets(['author.name=Mara Lind']) }).ask).toContainEqual({ key: 'author', why: 'the author has no role, bio yet: the owner gives them in their own words (--set author.role=…)', options: [] });
+    expect(() => parseSets(['author.photo=x'])).toThrow('the author has name, role, bio, links, page');
+    expect(() => parseSets(['author.links=mara-lind.example'])).toThrow('is not an https address');
+    expect(() => parseSets(['author=Mara'])).toThrow('takes no value');
+  });
+
   test('the social profiles: read from the site, kept once answered, none on request, never asked', () => {
     const base = { current: null, recordText: '# What Wordbill does\n', keys: {}, sets: {} };
     const found = [{ network: 'linkedin', profile: 'https://www.linkedin.com/company/wordbill' }];

@@ -68,7 +68,9 @@ buyers' `language`, and in it from the first word. Three things hold for each:
      reader, and why.
    - Where the read says the reader is not calibrated, or too strict, in the language,
      say so in a line with the draft: its FAILs are then advice.
-   The reader decides the wording alone: what a line may claim is still the brief's, the
+   The author's own note on a page („From the author") is read too, but never rewritten:
+   a FAIL or an edit there goes to the author in a line, and they change their words or
+   keep them. The reader decides the wording alone: what a line may claim is still the brief's, the
    record's and its sources'. A rewrite goes back through its command's checks like any
    change, and one that would change a claim is not made.
 
@@ -469,6 +471,18 @@ item, „an update"): run `discovery-harness tune` where it has not run this wee
 pick with `discovery-harness tune save --add` (`[{"route": <the page>, "kind":
 "update"}]`), and write the edits from the candidate's evidence and the product record.
 
+**The author.** Every brief names a real person as the page's author („Author and
+dates", from the `author` setting), and `brief write` refuses one while the settings
+name nobody. Where `config show --json` has no `author`, a run the owner typed asks
+once, before the first brief: who reads each page before its branch is merged, and
+whose name it should carry (AskUserQuestion: "Me", "Someone else on the team"); then,
+in a follow-up, their name, their role in a few words, a sentence or two about them,
+the addresses of their own profiles elsewhere, and the site's page about them if it
+has one. Write down what they give, in their words; never make up a name, a photo, a
+credential or a line of the bio, and never polish it. Set it with step 4's `--set
+author.name=… --set author.role=… --set author.bio=… --set author.links=… --set
+author.page=…`. A scheduled run asks nothing and writes no brief until it is set.
+
 For each **new page** the owner chose:
 
 1. **Draft the brief** in the buyers' language, from the product record, its buyers and
@@ -486,6 +500,11 @@ For each **new page** the owner chose:
    - „What only <product> can say" holds the candidate's `unique` line at least.
    - „Why not a page the site has" (`considered`): the pages of the site closest to the
      question, read in step 10a, and in a line each why it cannot hold the answer.
+   - „From the author" (`authorNote`), in a run the owner typed: ask the author once
+     for a few sentences of their own on the question (what they saw with customers,
+     why the product works the way it does, a mistake they made), with "Skip" as an
+     option. Put in exactly what they wrote, in their words: never draft, extend or
+     polish it, and leave it out where they skip. A scheduled run leaves it out.
    - „What the page must not say" holds the record's "never does" lines that touch the
      question. Links: the site's pages that answer the next question a reader has, and
      the pages that should point here.
@@ -506,7 +525,8 @@ For each **new page** the owner chose:
    it, and tell the owner why.
 3. **Draft the page's text** in Markdown, in the buyers' language, from the brief alone:
    its claims, nothing more, with what only the product can say and what the page adds
-   at its heart. It is the text of the page, not its design: no layout, no
+   at its heart, and the author's note, where there is one, word for word under its
+   own heading. It is the text of the page, not its design: no layout, no
    markup, no structured data. Save it outside the repository (the session's scratch
    folder), have it read blind (above, „Writing in the buyers' language", `--kind
    page`), then run `discovery-harness brief draft-branch <slug> --draft <that file>`.
@@ -516,8 +536,10 @@ For each **new page** the owner chose:
    page showed them on 17 December 2026"), next to what it says of them, and gives
    each row both sides as fairly as the brief does.
 4. **Tell the owner** where each page is waiting: the branch's name, that whoever builds
-   the site turns the draft into the page, and that nothing reaches the site until they
-   merge it. Once the page is live at its route, the report tracks it. Where the built
+   the site turns the draft into the page (with its byline, its two dates and the
+   tags the brief's „Author and dates" asks for), and that nothing reaches the site
+   until they merge it. Merging is the author's review: the page goes out under their
+   name, so they read it first. Once the page is live at its route, the report tracks it. Where the built
    page's text differs from the draft, `discovery-harness brief-check <slug> --page
    <its text>` says whether it still keeps to the brief.
 
