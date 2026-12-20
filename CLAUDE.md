@@ -29,6 +29,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/comparison.mjs                a comparison page's rules against the competitor's record (checkComparison)
   lib/tuning.mjs                    a tuning brief's form and rules (checkTuning): one fix to a page already on the site
   lib/change.mjs                    the app's changes (part 6): which commits a buyer could notice, the releases with no entry yet, a changelog entry's form and rules (checkEntry)
+  lib/research.mjs                  original research (part 7): a research protocol's form and rules (checkProtocol), its fingerprint and the owner's approval
   lib/app.mjs                       the app: finding its source, refusing a production address for screenshots, finding a browser
   lib/browser.mjs                   screenshots: a headless Chrome-family browser in a fresh profile, driven over its debugging protocol with Node's own WebSocket
   lib/sources.mjs                   reading the outside pages claims rest on, and whether they still hold their numbers

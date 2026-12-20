@@ -1,0 +1,24 @@
+{
+  "kind": "study",
+  "title": "How do AI models lay out a translator's invoice?",
+  "questionId": "q04",
+  "route": "/blog/ai-invoice-layouts",
+  "evidence": "2 of 4 assistants answer without naming Wordbill; the pages cited show no invoice at all.",
+  "ranksNow": [
+    { "url": "https://translatorsforum.example/t/minimum-fees", "read": "2026-12-17", "lacks": "No example invoice, so a reader cannot see where the word count goes." }
+  ],
+  "firstHand": "Two models' real invoices for the same job, side by side, each measured the same way.",
+  "method": "Send the same prompt to two models, save each answer as a page, screenshot it, and measure its size and the basic accessibility checks.",
+  "variants": [
+    { "id": "claude", "label": "Claude, its default model" },
+    { "id": "gemini", "label": "Gemini, its default model" }
+  ],
+  "steps": [
+    { "id": "ask-claude", "variant": "claude", "does": "Ask Claude for the invoice", "ask": "claude", "prompt": "Write one HTML page: an invoice for a 300-word translation at $0.10 a word with a $40 minimum fee. Show the word count.", "save": "index.html" },
+    { "id": "ask-gemini", "variant": "gemini", "does": "Ask Gemini for the invoice", "ask": "gemini", "prompt": "Write one HTML page: an invoice for a 300-word translation at $0.10 a word with a $40 minimum fee. Show the word count.", "save": "index.html" },
+    { "id": "shot-claude", "variant": "claude", "does": "Show Claude's invoice", "shoot": { "name": "claude.png", "step": "ask-claude", "file": "index.html" } },
+    { "id": "shot-gemini", "variant": "gemini", "does": "Show Gemini's invoice", "shoot": { "name": "gemini.png", "step": "ask-gemini", "file": "index.html" } }
+  ],
+  "measures": ["the page's size in bytes", "images without alt text, form fields without a label, whether the page declares its language"],
+  "limits": { "usd": 1 }
+}

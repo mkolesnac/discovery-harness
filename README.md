@@ -417,6 +417,11 @@ The parts come in the order they are expected to move the measurements most:
    real code change, with real screenshots. Built: the releases read from the app's
    commits, the checked changelog entries, the articles with screenshots of a demo
    copy of the app, each on a branch, and their tracking.
+7. **Original research**: a tutorial whose every step was run, a case study of your
+   product on one sample before and after, or a study that answers a question near your
+   product's subject by an experiment, each shipped with what it ran. Being built: the
+   research protocol you approve before anything runs is built; the runs and the page
+   come next.
 
 ## Upgrading from 1.x
 
@@ -483,6 +488,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
+| `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
@@ -491,7 +497,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
 (comparison pages and articles about an app change included), a mention draft's, a
-competitor record's, a tuning brief's and a changelog entry's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+competitor record's, a tuning brief's, a changelog entry's and a research protocol's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 
