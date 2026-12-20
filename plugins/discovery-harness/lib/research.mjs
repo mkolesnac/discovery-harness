@@ -2,7 +2,8 @@
  * Original research (part 7): a tutorial whose every step was run, a case study of the
  * product on one sample, before and after, a study that answers a question near the
  * product's subject by an experiment or a survey of public pages, or an analysis of
- * real past cases from public records. Each piece starts as a research protocol, kept in
+ * real past cases from public records, or a regulatory explainer of one law, rule or
+ * guidance built from its official text. Each piece starts as a research protocol, kept in
  * the site's repository (`discovery/research/<slug>.md`), written by `discovery-harness
  * research protocol` alone and approved by the owner before anything runs. Its form:
  *
@@ -23,6 +24,9 @@
  *   ## Steps                     what each step does, and what it runs
  *   ## What is measured          a study's measures, named before the run
  *   ## Whom it is about          an analysis's organisations, and how it treats people
+ *   ## The law it explains       an explainer's instrument (its reference, adoption,
+ *                                entry into force, region), who it affects, each
+ *                                obligation with its article, each deadline
  *   ## Limits                    steps, minutes a step, money for model calls
  *   ## The protocol as the run reads it   the same, as JSON
  *
@@ -33,7 +37,8 @@
 import { createHash } from 'node:crypto';
 
 import { ASSISTANTS, RECORD_KINDS, RESEARCH_KINDS, SAMPLE_KINDS } from './defaults.mjs';
-import { formatStep, parseStep } from './brief.mjs';
+import { dateForms, formatStep, parseStep } from './brief.mjs';
+import { datesIn } from './watch.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const SHOT_NAME = /^[a-z0-9][a-z0-9-]*\.png$/;
@@ -84,6 +89,23 @@ export function stepLine(s) {
   return `${s.id}${s.variant ? ` [${s.variant}]` : ''}: ${oneLine(s.does)}. It ${what}.`;
 }
 
+/** An explainer's section: the law, who it affects, its obligations and its deadlines. */
+function explainerLines(p) {
+  const i = p.instrument || {};
+  return [
+    '## The law it explains',
+    '',
+    `- ${oneLine(i.name)} (${oneLine(i.reference)}), ${i.region}: adopted ${i.adopted}, in force from ${i.inForce}. Its official text is read in step ${i.text}.`,
+    `- Who it affects: ${oneLine(p.affected)}`,
+    '',
+    ...(p.obligations || []).map((o) => `- Obligation (${oneLine(o.article)}, step ${o.step}): ${oneLine(o.text)}`),
+    ...(p.deadlines || []).map((d) => `- Deadline ${d.date} (step ${d.step}): ${oneLine(d.what)}`),
+    '',
+    'The page says it is not legal advice.',
+    '',
+  ];
+}
+
 /** The protocol's text from its JSON. */
 export function formatProtocol(p, { product }) {
   const lim = p.limits || {};
@@ -125,6 +147,7 @@ export function formatProtocol(p, { product }) {
     ...(p.steps || []).flatMap((s, i) => [`${i + 1}. ${stepLine(s)}`, ...(s.ask && s.prompt ? ['', '   ```text', ...String(s.prompt).split('\n').map((l) => `   ${l}`), '   ```', ''] : [])]),
     '',
     ...(p.measures?.length ? ['## What is measured', '', ...p.measures.map((m) => `- ${oneLine(m)}`), ''] : []),
+    ...(p.kind === 'explainer' ? explainerLines(p) : []),
     ...(p.kind === 'analysis' ? ['## Whom it is about', '', ...(p.subjects || []).map((x) => `- ${oneLine(x.name)}, as the record read in step ${x.step} names it`), '', `People: ${oneLine(p.people)}`, ''] : []),
     '## Limits',
     '',
@@ -196,6 +219,9 @@ export function checkProtocol(p, {
   appFiles = null,
   researchInWindow = 0,
   maxResearch = Infinity,
+  explainersInWindow = 0,
+  maxExplainers = Infinity,
+  regions = null,
   pagesInWindow = 0,
   maxNewPages = Infinity,
   windowWeeks = 1,
@@ -262,6 +288,7 @@ export function checkProtocol(p, {
       if (!/^https?:\/\//.test(s.read.url || '')) errors.push(`${label}: read names a public page's address, with its scheme`);
       if (s.read.find !== undefined && (!Array.isArray(s.read.find) || s.read.find.some((f) => !oneLine(f)))) errors.push(`${label}: find is a list of words to look for on the page`);
       if (s.read.record !== undefined && !RECORD_KINDS.includes(s.read.record)) errors.push(`${label}: the record "${s.read.record}" is none of ${RECORD_KINDS.join(', ')}`);
+      if (p.kind === 'explainer' && !s.read.record) errors.push(`${label}: an explainer reads official texts and public guidance alone: say which kind this one is (${RECORD_KINDS.join(', ')})`);
       if (p.kind === 'analysis' && !s.read.record) errors.push(`${label}: an analysis reads public records alone: say which kind this one is (${RECORD_KINDS.join(', ')})`);
     }
     if (k === 'shoot') {
@@ -313,6 +340,36 @@ export function checkProtocol(p, {
     if (p.sample) errors.push('an analysis has no sample: its cases are public records');
   }
 
+  if (p.kind === 'explainer') {
+    const i = p.instrument || {};
+    const readIds = new Set(reads.map((r) => r.id));
+    for (const s of steps.filter((x) => !['read', 'shoot'].includes(stepKind(x)))) errors.push(`step ${s.id}: an explainer reads the official text and runs nothing`);
+    if (!oneLine(i.name)) errors.push('an explainer names the law, rule or guidance it explains (instrument.name)');
+    if (!oneLine(i.reference)) errors.push('an explainer gives the instrument\'s official reference (instrument.reference: its number, as the journal publishes it)');
+    if (!DATE.test(i.adopted || '')) errors.push('instrument.adopted: the day it was adopted, YYYY-MM-DD, from the official text');
+    if (!DATE.test(i.inForce || '')) errors.push('instrument.inForce: the day it takes effect, YYYY-MM-DD, from the official text');
+    else if (DATE.test(i.adopted || '') && i.inForce < i.adopted) errors.push('instrument.inForce is before instrument.adopted');
+    if (!/^([A-Z]{2}|global)$/.test(i.region || '')) errors.push('instrument.region: the country code (CZ) or EU whose law it is');
+    else if (regions && !regions.includes('global') && !regions.includes(i.region)) errors.push(`the instrument is ${i.region} law, and the product is sold in ${regions.join(', ')}: an explainer is of a law that applies to its buyers`);
+    const textStep = reads.find((r) => r.id === i.text);
+    if (!textStep) errors.push('instrument.text: name the read step of the official text');
+    else if (textStep.read.record !== 'official') errors.push(`instrument.text: step ${i.text} reads a ${textStep.read.record ?? 'page'}, and the law is explained from its official text (record "official")`);
+    if (!oneLine(p.affected)) errors.push('an explainer says who the law affects (affected), as its text says');
+    if (!p.obligations?.length) errors.push('an explainer names each obligation the law sets (obligations), each with its article');
+    for (const o of p.obligations || []) {
+      const at = `the obligation "${oneLine(o.text).slice(0, 40)}"`;
+      if (!oneLine(o.text)) errors.push('an obligation has no text');
+      if (!oneLine(o.article)) errors.push(`${at}: name its article (Article 8, § 9)`);
+      if (!readIds.has(o.step)) errors.push(`${at}: name the read step of the text that sets it (step)`);
+    }
+    for (const d of p.deadlines || []) {
+      if (!DATE.test(d.date || '')) errors.push(`the deadline "${oneLine(d.what).slice(0, 40)}": its date is YYYY-MM-DD, as the text sets it`);
+      if (!oneLine(d.what)) errors.push(`the deadline ${d.date}: say what is due`);
+      if (!readIds.has(d.step)) errors.push(`the deadline ${d.date}: name the read step of the text that sets it (step)`);
+    }
+    if (p.sample) errors.push('an explainer has no sample: it rests on the official text');
+  }
+
   // Limits: the protocol's own, never past the plugin's.
   const lim = p.limits || {};
   for (const [k, what] of [['steps', 'steps'], ['minutes', 'minutes a step'], ['usd', 'dollars of model calls']]) {
@@ -328,7 +385,9 @@ export function checkProtocol(p, {
   if (p.dependsOn?.length && p.kind !== 'tutorial') errors.push('dependsOn is for a tutorial: the files of the app its steps depend on');
 
   for (const h of held) errors.push(`${h.route} has moved nothing: ${h.why} Rework or retire it before the site takes another new page`);
-  if (researchInWindow >= maxResearch) errors.push(`${researchInWindow} research piece(s) were begun in the last ${windowWeeks} week(s), the ceiling (${maxResearch}); the ceiling is the most, never a target`);
+  if (p.kind === 'explainer') {
+    if (explainersInWindow >= maxExplainers) errors.push(`${explainersInWindow} explainer(s) were begun in the last ${windowWeeks} week(s), the ceiling (${maxExplainers}); the ceiling is the most, never a target`);
+  } else if (researchInWindow >= maxResearch) errors.push(`${researchInWindow} research piece(s) were begun in the last ${windowWeeks} week(s), the ceiling (${maxResearch}); the ceiling is the most, never a target`);
   if (pagesInWindow >= maxNewPages) errors.push(`${pagesInWindow} new page(s) were briefed in the last ${windowWeeks} week(s), the ceiling (${maxNewPages})`);
   return errors;
 }
@@ -343,7 +402,7 @@ export function checkProtocol(p, {
  * after; a study every variant's result, the poor ones included; an analysis each
  * subject's record, and nothing but records.
  */
-export function researchProblems(b, { protocol, attempt }) {
+export function researchProblems(b, { protocol, attempt, runSteps = null }) {
   const r = b.research;
   const errors = [];
   if (!r) return errors;
@@ -387,5 +446,30 @@ export function researchProblems(b, { protocol, attempt }) {
     }
     for (const c of claims) if (c.run && steps.get(c.run.step) && !steps.get(c.run.step).ok) errors.push(`"${c.text.slice(0, 50)}" rests on step ${c.run.step}, whose record was not read`);
   }
+  if (protocol.kind === 'explainer') errors.push(...explainerProblems(r, protocol, steps, claims, runSteps));
+  return errors;
+}
+
+/**
+ * An explainer's brief against its protocol: the official text was read; a claim names
+ * the instrument's reference and the day it takes effect; each obligation is on the page
+ * with its article, and each deadline with its date, every one resting on the step that
+ * read it, whose text holds that date; and the page says it is not legal advice.
+ */
+function explainerProblems(r, protocol, steps, claims, runSteps) {
+  const errors = [];
+  const i = protocol.instrument || {};
+  const lang = protocol.language || 'en';
+  const names = (c, iso) => dateForms(iso, lang).some((f) => c.text.includes(f));
+  if (!steps.get(i.text)?.ok) errors.push(`the official text (step ${i.text}) was not read: ${steps.get(i.text)?.why ?? 'not run'}`);
+  for (const c of claims) if (c.run && steps.get(c.run.step) && steps.get(c.run.step).kind !== 'read') errors.push(`"${c.text.slice(0, 50)}" rests on step ${c.run.step}, which reads no text`);
+  if (!claims.some((c) => c.text.includes(i.reference))) errors.push(`no claim names the instrument's reference (${i.reference}): a reader finds the text by it`);
+  if (!claims.some((c) => c.run?.step === i.text && names(c, i.inForce))) errors.push(`no claim on the official text (step ${i.text}) says the day it takes effect (${i.inForce})`);
+  for (const o of protocol.obligations || []) if (!claims.some((c) => c.run?.step === o.step && c.text.includes(o.article))) errors.push(`the obligation of ${o.article} ("${oneLine(o.text).slice(0, 40)}") has no claim on step ${o.step} naming its article`);
+  for (const d of protocol.deadlines || []) {
+    if (!claims.some((c) => c.run?.step === d.step && names(c, d.date))) errors.push(`the deadline ${d.date} has no claim on step ${d.step} giving its date`);
+    if (runSteps && !datesIn(runSteps.get(d.step)?.text || '', lang).includes(d.date)) errors.push(`the deadline ${d.date} is not in the text step ${d.step} read: a date comes from the text, never from memory`);
+  }
+  if (!oneLine(r.disclaimer)) errors.push('an explainer says, in the buyers\' language, that it is not legal advice (research.disclaimer)');
   return errors;
 }

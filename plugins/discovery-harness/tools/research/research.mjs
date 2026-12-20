@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * research — original research (part 7): a tutorial whose every step was run, a case
- * study of the product on one sample before and after, or a study that answers a
- * question near the product's subject by an experiment. Each piece begins as a
- * protocol the owner approves before anything runs. Rare: at most `maxResearch` over
- * `newPagesWeeks` weeks, within `maxNewPages`; a ceiling, never a target.
+ * study of the product on one sample before and after, a study that answers a
+ * question near the product's subject by an experiment or a survey, an analysis of
+ * real past cases, or a regulatory explainer from the official text. Each piece begins
+ * as a protocol the owner approves before anything runs. Rare: at most `maxResearch`
+ * over `newPagesWeeks` weeks, and `maxExplainers` explainers, all within
+ * `maxNewPages`; a ceiling, never a target.
  *
  *   discovery-harness research
  *       what a run judges a topic from, as JSON: the question set with this week's AI
@@ -20,7 +22,11 @@
  *       "sample" with "input", "ask" with "prompt" and "save", "read": {"url",
  *       "find", "record"}, "shoot": {"name", and
  *       one of "step" with "file", "path", "url"; "steps"}}], "measures",
- *       "dependsOn", an analysis's "subjects": [{"name", "step"}] and "people", "limits": {"steps", "minutes", "usd", "estimate"}}; refuses one
+ *       "dependsOn", an analysis's "subjects": [{"name", "step"}] and "people", an
+ *       explainer's "instrument": {"name", "reference", "region", "adopted",
+ *       "inForce", "text" (the read step of the official text)}, "affected",
+ *       "obligations": [{"text", "article", "step"}] and "deadlines": [{"date",
+ *       "what", "step"}], "limits": {"steps", "minutes", "usd", "estimate"}}; refuses one
  *       that breaks a rule, naming each (lib/research.mjs). Written again, it is no
  *       longer approved
  *   discovery-harness research approve <slug> [--date <YYYY-MM-DD>]
@@ -112,10 +118,13 @@ function pagesTaken(briefs, protocols, today, except = null) {
   return writtenInWindow(briefs, today) + protocolsInWindow(protocols, today).filter((p) => p.slug !== except && !routes.has(p.route)).length;
 }
 
-/** How many research pieces the window still takes. */
-function researchLeft(briefs, protocols, today, except = null) {
-  const begun = protocolsInWindow(protocols, today).filter((p) => p.slug !== except).length;
-  return Math.max(0, Math.min(DEFAULTS.maxResearch - begun, DEFAULTS.maxNewPages - pagesTaken(briefs, protocols, today, except)));
+/** The pieces begun in the window: research of the four kinds, or explainers (each kind has its own ceiling). */
+const begunIn = (protocols, today, explainers, except = null) => protocolsInWindow(protocols, today).filter((p) => p.slug !== except && (p.kind === 'explainer') === explainers).length;
+
+/** How many research pieces (or, with `explainers`, explainers) the window still takes. */
+function researchLeft(briefs, protocols, today, except = null, explainers = false) {
+  const max = explainers ? DEFAULTS.maxExplainers : DEFAULTS.maxResearch;
+  return Math.max(0, Math.min(max - begunIn(protocols, today, explainers, except), DEFAULTS.maxNewPages - pagesTaken(briefs, protocols, today, except)));
 }
 
 const summary = (p) => ({ slug: p.slug, kind: p.kind ?? null, title: p.title ?? null, questionId: p.questionId ?? null, route: p.route ?? null, written: p.written, approved: isApproved(p), approvedOn: p.approved?.date ?? null, changedSinceApproved: !!p.approved && !isApproved(p) });
@@ -153,7 +162,7 @@ function rerunDue(cfg, protocols, briefs) {
 /** A brief's problems against its run, as `brief write` would find them now: the run still bears out every claim. */
 function briefAgainstRun(b, p, attempt) {
   const { text, path, ...fields } = p;
-  const errors = researchProblems(b, { protocol: fields, attempt });
+  const errors = researchProblems(b, { protocol: fields, attempt, runSteps: attempt ? stepTexts(attempt) : null });
   if (attempt) {
     const steps = stepTexts(attempt);
     for (const c of b.research.claims) errors.push(...claimProblems('research', c, {}, null, [], steps));
@@ -181,8 +190,11 @@ async function main() {
         maxResearch: DEFAULTS.maxResearch,
         maxNewPages: DEFAULTS.maxNewPages,
         weeks: DEFAULTS.newPagesWeeks,
-        begun: protocolsInWindow(protocols, today).length,
+        begun: begunIn(protocols, today, false),
         left: researchLeft(briefs, protocols, today),
+        maxExplainers: DEFAULTS.maxExplainers,
+        explainersBegun: begunIn(protocols, today, true),
+        explainersLeft: researchLeft(briefs, protocols, today, null, true),
       },
       bar: { assistantsNotNaming: DEFAULTS.candidateMinAssistants, searchImpressions: DEFAULTS.candidateMinImpressions, articlesRoute: cfg.articlesRoute ?? null },
       held: heldPages(cfg, briefs, today),
@@ -217,8 +229,11 @@ async function main() {
       maxSteps: DEFAULTS.researchMaxSteps,
       maxReads: DEFAULTS.researchMaxReads,
       appFiles: files,
-      researchInWindow: before ? 0 : protocolsInWindow(protocols, today).length,
+      researchInWindow: before ? 0 : begunIn(protocols, today, false),
       maxResearch: DEFAULTS.maxResearch,
+      explainersInWindow: before ? 0 : begunIn(protocols, today, true),
+      maxExplainers: DEFAULTS.maxExplainers,
+      regions: cfg.regions ?? null,
       pagesInWindow: before ? 0 : pagesTaken(briefs, protocols, today),
       maxNewPages: DEFAULTS.maxNewPages,
       windowWeeks: DEFAULTS.newPagesWeeks,

@@ -19,7 +19,9 @@
  *       <history>/<this week>/watch.json what each published since the last check (the
  *       first check of a source only notes what is there); reads the page of each new
  *       item from a regulator or a journal (`watchItemReads` a week) for the dates it
- *       sets, and marks one setting a date within `watchUrgentDays` days urgent
+ *       sets, and marks one setting a date within `watchUrgentDays` days urgent; reads
+ *       again the official text each published explainer rests on, and records whether
+ *       it changed since its run read it
  *   discovery-harness watch save < verdicts.json
  *       the run's verdict on each new item: [{"item", "verdict" (explainer, tutorial,
  *       update, question, none), "note", "question" (a tutorial's question id, or a
@@ -46,7 +48,10 @@ import { readSource } from '../../lib/sources.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
 import { checkWatch, datesIn, feedItems, formatWatch, inRegions, nextWatch, parseWatch, regionProblem, setsDates, upcoming } from '../../lib/watch.mjs';
-import { checkVerdicts, mergeWeek, newItems } from './watchLib.mjs';
+import { listBriefs } from '../brief/briefStore.mjs';
+import { listAttempts } from '../research/researchRun.mjs';
+import { listProtocols } from '../research/researchStore.mjs';
+import { checkVerdicts, explainerTexts, mergeWeek, newItems } from './watchLib.mjs';
 
 const readStdin = async () => {
   let s = '';
@@ -196,7 +201,13 @@ async function main() {
         items.push(item);
       }
     }
-    const merged = mergeWeek(readWeek(cfg.historyDir, week, 'watch'), { week, checkedAt: today, listVersion: current.version, regions, sources, dropped, items, verdicts: {} });
+    // The official text each published explainer rests on, read again: a change proposes an update to its page.
+    const texts = [];
+    for (const t of explainerTexts(listProtocols(cfg.projectRoot), listBriefs(cfg.projectRoot), (slug) => listAttempts(cfg.stateDir, slug))) {
+      const page = await readSource(t.url);
+      texts.push({ ...t, status: page.status, error: page.error, changed: page.status === 200 ? page.hash !== t.hash : null });
+    }
+    const merged = mergeWeek(readWeek(cfg.historyDir, week, 'watch'), { week, checkedAt: today, listVersion: current.version, regions, sources, dropped, items, texts, verdicts: {} });
     writeWeek(cfg.historyDir, week, 'watch', merged);
     mkdirSync(dirname(seenPath(cfg)), { recursive: true });
     writeJson(seenPath(cfg), seen);
@@ -207,6 +218,7 @@ async function main() {
         `checked ${sources.length} source(s): ${items.length} new item(s), ${items.filter((i) => i.urgent).length} urgent`,
         ...(base ? [`${base} source(s) read for the first time: what they show now is noted, nothing counts as new`] : []),
         ...(failed ? [`${failed} source(s) did not answer: ${sources.filter((s) => s.status !== 200).map((s) => `${s.id} (${s.error})`).join(', ')}`] : []),
+        ...(texts.length ? [`read again the official text of ${texts.length} explainer(s): ${texts.filter((t) => t.changed).length} changed${texts.some((t) => t.status !== 200) ? `, ${texts.filter((t) => t.status !== 200).length} did not answer` : ''}`] : []),
         ...(dropped.length ? [`left out, outside the regions: ${dropped.map((d) => d.id).join(', ')}`] : []),
       ].join('\n'),
     );

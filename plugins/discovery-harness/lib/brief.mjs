@@ -112,6 +112,7 @@ function formatResearch(r) {
     `- Protocol: ${r.protocol}`,
     `- Attempt: ${r.attempt}`,
     ...(r.sampleLine ? [`- Sample: ${oneLine(r.sampleLine)}`] : []),
+    ...(r.disclaimer ? [`- Disclaimer: ${oneLine(r.disclaimer)}`] : []),
     `- Screenshots: ${r.screenshots?.length ? r.screenshots.join(', ') : 'none'}`,
     '',
     ...(r.claims || []).map((x, i) => `${i + 1}. ${x.text.trim()} ${basisText(x)}`),
@@ -127,6 +128,7 @@ function parseResearch(body) {
     protocol: field('Protocol'),
     attempt: field('Attempt') ? Number(field('Attempt')) : null,
     ...(field('Sample') ? { sampleLine: field('Sample') } : {}),
+    ...(field('Disclaimer') ? { disclaimer: field('Disclaimer') } : {}),
     screenshots: !shots || shots === 'none' ? [] : shots.split(/,\s*/).filter(Boolean),
     claims: claimsUnder(body),
   };
@@ -569,6 +571,7 @@ export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {})
     const name = m[1].split('/').pop();
     if (!shots.has(name)) errors.push(`${what} shows the image ${m[1]}, which is none of the ${of}'s screenshots: every image is a screenshot of the real app the ${of} names`);
   }
+  if (b.research?.disclaimer && !says(pageText, b.research.disclaimer)) errors.push(`${what} does not say that it is not legal advice: "${b.research.disclaimer.slice(0, 60)}"`);
   if (b.research?.sampleLine && !says(pageText, b.research.sampleLine)) errors.push(`${what} does not say what its sample is: "${b.research.sampleLine.slice(0, 60)}"`);
   text = text.replace(/(!\[[^\]]*\])\([^)]*\)/g, '$1');
   if (b.compare) {

@@ -54,5 +54,13 @@
     },
     "status": 404,
     "body": "Not found"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://notices.example/2026/131/text"
+    },
+    "status": 200,
+    "body": "<html><body><h1>Rule 2026-131 on reporting payments to independent contractors</h1><p>Adopted 18 December 2026. This rule takes effect on February 1, 2027.</p><p>Section 2. It applies to every business that pays an independent contractor more than $600 in a calendar year.</p><p>Section 4. The business reports each payment within 30 days of making it.</p><p>Section 7. The first reports are due by 2027-03-02.</p></body></html>"
   }
 ]

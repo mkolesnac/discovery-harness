@@ -620,7 +620,7 @@ protocol (`[run: <step>]`), the attempt named, and the screenshots the page show
 ```
 
 `brief write` takes it as `"research"`: `{"protocol", "attempt", "sampleLine",
-"screenshots": [names], "claims": [{"text", "run": {"step"}}]}`. Its rules, beside a
+"disclaimer", "screenshots": [names], "claims": [{"text", "run": {"step"}}]}`. Its rules, beside a
 brief's:
 
 - the protocol stands approved, the attempt ran it as it stands, and the brief answers
@@ -632,6 +632,12 @@ brief's:
   step worked, and it shows two screenshots at least; a study reports every variant it
   named, the poor and the failed ones included; an analysis rests only on its records,
   each subject's record was read and a claim rests on it;
+- an explainer rests only on what its steps read: the official text was read; a claim
+  names the instrument's reference, and a claim on the official text the day it takes
+  effect; each obligation has a claim on its step naming its article, and each
+  deadline a claim on its step giving its date, a date the text that step read holds;
+  and the page says, in the buyers' language, that it is not legal advice
+  (`disclaimer`, a line `brief-check --page` finds on the page);
 - a sample made for the piece, or a third party's, is said on the page
   (`sampleLine`);
 - every screenshot is one the attempt took; it is held to every rule of a new page
@@ -688,7 +694,7 @@ The rules `changes write` holds an entry to (`lib/change.mjs`):
 
 ## The research protocols
 
-A piece of original research (part 7) is one of four kinds, each shipped with the
+A piece of original research (part 7) is one of five kinds, each shipped with the
 first-hand material it gathered:
 
 - a **tutorial** (`tutorial`): one real task done with the product, every step run;
@@ -699,7 +705,11 @@ first-hand material it gathered:
   page a variant), every variant and measure named before it runs;
 - an **analysis of real cases** (`analysis`): what happened in past cases, from public
   records alone (a regulator's decision, a court's ruling, an official report, the
-  organisation's own statement), each read on a named date.
+  organisation's own statement), each read on a named date;
+- a **regulatory explainer** (`explainer`): one law, rule or guidance of the product's
+  `regions`, explained from its official text: its reference, the day it was adopted
+  and the day it takes effect, whom it affects, each obligation with its article, each
+  deadline as the text dates it, and a line that the page is not legal advice.
 
 Not every kind fits every product: a product that transforms nothing has no case
 study, and one with no public subject to survey no study. A kind is used only where a
@@ -728,6 +738,7 @@ Research protocol for Wordbill's site, written 2026-12-17. Kind: tutorial. Langu
 ## Steps
 ## What is measured
 ## Whom it is about
+## The law it explains
 ## Limits
 ## The protocol as the run reads it
 ```
@@ -737,7 +748,9 @@ above it say the same in words for the owner. `research protocol` takes it on st
 `{"kind", "title", "questionId", "route", "evidence", "ranksNow": [{"url", "read",
 "lacks"}], "firstHand", "method", "sample": {"kind", "what", "permission"},
 "variants": [{"id", "label"}], "steps": [...], "measures": [...], "dependsOn": [...],
-"subjects": [{"name", "step"}], "people", "limits": {"steps", "minutes", "usd",
+"subjects": [{"name", "step"}], "people", "instrument": {"name", "reference", "region",
+"adopted", "inForce", "text"}, "affected", "obligations": [{"text", "article", "step"}],
+"deadlines": [{"date", "what", "step"}], "limits": {"steps", "minutes", "usd",
 "estimate"}}`. A step has an `"id"`, what it
 `"does"` for the reader, a study's `"variant"`, and exactly one of:
 
@@ -773,6 +786,13 @@ approved and waits for a yes again. Its rules:
   that names it, and says how it treats people (`people`): it names no one a record
   does not name, and never a whistleblower, a victim or a witness who has not made
   themselves public; it has no sample;
+- an explainer reads and runs nothing else: every read names its kind of record, and
+  the instrument's `text` is the read step of its official text (`official`); it names
+  the instrument (`name`, `reference`, `adopted`, `inForce`, a `region` of the
+  settings' `regions`), whom it affects (`affected`), at least one obligation with its
+  article and the step that reads it, and each deadline (`date`, `what`, `step`); it has
+  no sample; at most `maxExplainers` explainers are begun over `newPagesWeeks` weeks,
+  within `maxNewPages`, and they do not count within `maxResearch`;
 - at most `researchMaxSteps` steps and `researchMaxReads` pages read; limits never past `researchLimits`; where a step
   runs the owner's own commands, which spend on the owner's own accounts the plugin
   cannot see, `limits.estimate` says what a run of them may cost;
@@ -965,10 +985,13 @@ reads the item's page (`watchItemReads` a week) and finds the dates it names; an
 that sets one within `watchUrgentDays` days is urgent and goes in the report's „What
 needs you". A source outside the regions is left out and named. What was seen is kept
 under `<state>/watch/` (`watchStatePath`), outside git. `watch save` records the run's
-verdict on each new item: `explainer` (a page explaining the rule from its official
-text), `tutorial` (with `question`, the buyer question it answers), `update` (with
+verdict on each new item: `explainer` (a regulatory explainer of the rule, a research
+piece of that kind), `tutorial` (with `question`, the buyer question it answers), `update` (with
 `route`, the page it changes), `question` (with `question`, a buyer question to propose
-to the owner) or `none`; each with a `note` saying why.
+to the owner) or `none`; each with a `note` saying why. `watch check` also reads again
+the official text each published explainer rests on, and records whether it changed
+since the run read it; a change goes in the report's „What needs you", and the run
+proposes an update to the page.
 
 ## The history
 
@@ -1033,7 +1056,9 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   (sources outside the regions, with `why`), `items` (each `id`, `source`, `kind`,
   `region`, `sourceName`, `title`, `url`, `published`, `summary`, `dates` it sets
   within `watchUrgentDays`, `due`, `urgent`, `read`), and `verdicts` by item id
-  (`verdict`, `note`, `question`, `route`). Written by `watch check`, its verdicts by
+  (`verdict`, `note`, `question`, `route`), and `texts`: each published explainer's
+  official text read again (`slug`, `route`, `name`, `reference`, `url`, `read`,
+  `hash`, `status`, `changed`). Written by `watch check`, its verdicts by
   `watch save`; the report reads it.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
@@ -1150,6 +1175,9 @@ In `lib/defaults.mjs`, the same for every project:
 - `researchPath` — where the research protocols go: `discovery/research/<slug>.md`.
 - `maxResearch` — `research protocol` refuses a second piece begun over `newPagesWeeks`
   weeks; it counts within `maxNewPages`. A ceiling, never a target.
+- `maxExplainers` — `research protocol` refuses a second explainer begun over
+  `newPagesWeeks` weeks; explainers count within `maxNewPages`, not within
+  `maxResearch`. A ceiling, never a target.
 - `researchMaxSteps` — a protocol holds 80 steps at most, pages read included.
 - `researchMaxReads` — a protocol reads 60 public pages at most.
 - `researchLimits` — a protocol runs 20 steps at most, each stopped after 30 minutes,

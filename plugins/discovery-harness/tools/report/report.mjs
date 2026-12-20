@@ -194,6 +194,7 @@ async function main() {
         baseline: (watchWeek?.sources || []).filter((x) => x.baseline).map((x) => x.name),
         failed: (watchWeek?.sources || []).filter((x) => x.status !== 200),
         dropped: watchWeek?.dropped || [],
+        texts: watchWeek?.texts || [],
       };
   const { markdown, summary } = buildReport({
     watch,

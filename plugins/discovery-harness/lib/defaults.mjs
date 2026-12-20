@@ -67,9 +67,10 @@ export const TUNING_KINDS = ['title', 'links', 'retire', 'refresh', 'update'];
  * The kinds of original research (part 7): a tutorial whose every step was run, a case
  * study of the product on one sample before and after, a study that answers a question
  * near the product's subject by an experiment or a survey of public pages, with its
- * variants named first, and an analysis of real past cases from public records.
+ * variants named first, an analysis of real past cases from public records, and a
+ * regulatory explainer of one law, rule or guidance from its official text.
  */
-export const RESEARCH_KINDS = ['tutorial', 'case', 'study', 'analysis'];
+export const RESEARCH_KINDS = ['tutorial', 'case', 'study', 'analysis', 'explainer'];
 
 /**
  * The public records an analysis of real cases rests on: a regulator's decision, a
@@ -216,6 +217,8 @@ export const DEFAULTS = {
   researchPath: 'discovery/research',
   /** Research pieces begun at most over `newPagesWeeks` weeks, counted within `maxNewPages`. A ceiling, never a target. */
   maxResearch: 1,
+  /** Regulatory explainers begun at most over `newPagesWeeks` weeks, counted within `maxNewPages` (not within `maxResearch`). A ceiling, never a target. */
+  maxExplainers: 1,
   /** Steps one protocol holds at most, of every kind, public pages read included. */
   researchMaxSteps: 80,
   /** Public pages one protocol reads at most (its read steps): a survey's pages, an analysis's records. */
