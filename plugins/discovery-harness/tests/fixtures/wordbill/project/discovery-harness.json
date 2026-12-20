@@ -30,6 +30,16 @@
   "regions": [
     "US"
   ],
+  "social": [
+    {
+      "network": "linkedin",
+      "profile": "https://www.linkedin.com/company/wordbill"
+    },
+    {
+      "network": "x",
+      "profile": "https://x.com/wordbill"
+    }
+  ],
   "assistants": [
     "chatgpt",
     "perplexity",

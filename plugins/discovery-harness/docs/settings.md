@@ -21,6 +21,9 @@ mentions on other sites stay outside git, for the owner to post: the plugin neve
 anything. The sources it reads each week for news of the product's field (regulators,
 official journals, the releases of the tools it rests on, the field's news), in the
 regions the product is sold in, are the **watch list**, kept in the site's repository.
+Drafts of posts for the product's own social profiles, about the pages the site
+published and, rarely, an item of the watch list, stay outside git for the owner to
+post, like the mention drafts.
 
 ## The settings file
 
@@ -37,6 +40,7 @@ regions the product is sold in, are the **watch list**, kept in the site's repos
   "product": { "name": "Wordbill", "aliases": ["WordBill"], "domains": ["wordbill.example"] },
   "language": "en",
   "market": "US",
+  "social": [{ "network": "linkedin", "profile": "https://www.linkedin.com/company/wordbill" }],
   "assistants": ["chatgpt", "perplexity", "claude", "gemini"],
   "questions": "discovery/questions.md",
   "competitors": [{ "name": "Ledgerly", "domain": "ledgerly.example" }]
@@ -196,6 +200,20 @@ with `EU` added where one is a member state; the weekly run confirms them with t
 on the first run. Asked where nothing names a country. `--set regions=CZ,EU` or
 `--set regions=global`. **Read by:** `watch`. **When unset** (a file written before the
 key existed): `watch write` refuses a list until setup sets it.
+
+### `social`
+
+The product's own profiles on social networks, which post drafts are written for: a
+list of `{ "network", "profile" }`, one per network, where `network` is `linkedin`, `x`,
+`bluesky`, `threads`, `mastodon` or `facebook` and `profile` the profile's address
+(`https://www.linkedin.com/company/wordbill`). An empty list says the owner posts on
+none. **Setup:** the profiles the site's source links to (its footer, say), one per
+network where it links to exactly one, never a Mastodon server's (any address could be
+one); the weekly run confirms them with the owner. Not asked by setup where the site
+links to none: the weekly run asks once, the first time a post would be due.
+`--set social=linkedin=https://www.linkedin.com/company/wordbill;x=https://x.com/wordbill`,
+or `--set social=` for none. **Read by:** `posts`. **When unset:** `posts due` says
+that nobody asked yet, and `posts write` refuses a draft.
 
 ### `assistants`
 
@@ -944,6 +962,73 @@ still up and still names the product. The report's "Mentions on other sites" sho
 week's picks, the drafts waiting, and for each post whether this week's answers that
 cite its place name the product.
 
+## The social post drafts
+
+A social post draft is text for the owner to post on the product's own profile on a
+social network (`social` in the settings), so the people who follow it read what the
+site published. `discovery-harness posts due` lists what a post could be about;
+`discovery-harness posts write` alone writes a draft, under
+`<main tree>/.discovery-harness/posts/` (git ignores it): the draft and where it stands
+as `<slug>.json`, and the copy the owner reads as `<slug>.md`. The plugin never signs
+in, posts or sends anything. Replies on forums and other people's threads are mention
+drafts (above), never posts.
+
+The kinds of draft:
+
+- `article` — about a page of the site that is live, written from a brief: it leads with
+  one thing the brief says (its finding) and links to the page. One per network for each
+  page, and one more after the page is refreshed.
+- `news` — about an item of the watch list that a weekly run weighed as worth acting on
+  (an explainer, an update, a tutorial or a question; never `none`), from a regulator, an
+  official journal or a release feed, never a news site. It rests on the item's own
+  page, read before drafting.
+
+The JSON `posts write` takes:
+
+```json
+{
+  "kind": "article",
+  "network": "linkedin",
+  "language": "en",
+  "article": "per-word-minimum-fee",
+  "claims": [
+    { "text": "Translators bill a minimum fee whenever words times rate comes to less." },
+    { "text": "Agencies expect the word count on the invoice." }
+  ],
+  "text": "A small job still earns your minimum fee: … \n\nhttps://wordbill.example/blog/per-word-minimum-fee",
+  "linkInComment": false
+}
+```
+
+An `article` post names its brief by its slug, and its claims by their text: each is one
+of the brief's own claims, which the draft keeps with its basis. A `news` post names the
+item by its id (`"item": "w01-1a2b3c4d"`, from `posts due` or `watch show`), and gives
+each claim with its basis, as in a page brief, and `mustNot` where the record's "never
+does" lines touch it. `"linkInComment": true` leaves the link out of the text, for the
+owner to put in the first comment.
+
+The rules `posts write` holds every draft to (`lib/post.mjs`):
+
+- the network is one the settings name a profile on;
+- the post leads with its first claim, the finding: its first paragraph says it;
+- every number, rating and quote of the text is in a claim; an `article` post's claims
+  are its brief's, so it says no more than its page;
+- an `article` post's page is live (an index take lists it), and the post links to it,
+  in the text or, with `linkInComment`, in the first comment;
+- a `news` post's item was weighed as worth acting on and is no news story; one claim
+  rests on the item's own page, and none on a news source of the watch list;
+- a post links only to its page, the item's own page or the site;
+- the text is at most the network's length (`SOCIAL_NETWORKS`, a link counted as the
+  network counts one), with `postMaxHashtags` hashtags at most;
+- one post per network for each page (each refresh is a page again) and each item; at
+  most `maxPostsPerWeek` drafts a week, and the news posts of a week are about
+  `maxNewsPostsPerWeek` item at most.
+
+When the owner says they posted a draft, `posts posted <slug> --url <address>` records
+where; `posts dropped <slug> --why <text>`, that they will not. The report's "Posts for
+your social profiles" shows the drafts waiting and those posted or dropped in the last
+four weeks; its "What needs you" counts the drafts waiting.
+
 ## The watch list
 
 The sources the weekly run reads for news of the product's field, at
@@ -1126,6 +1211,20 @@ In `lib/defaults.mjs`, the same for every project:
   Polish, the other Slavic languages, the Baltic ones, Finnish, Estonian, Hungarian,
   Turkish): in these, a product's or competitor's name followed by up to four more
   letters counts as the name.
+- `postsPath` — where the social post drafts go, under the state folder, outside git:
+  `posts`.
+- `maxPostsPerWeek` — `posts write` refuses a fourth draft in one ISO week, over every
+  network. A ceiling, never a target.
+- `maxNewsPostsPerWeek` — the news posts of one ISO week are about 1 watch-list item at
+  most (on as many networks as the settings name).
+- `postArticleWeeks` — `posts due` offers a page written or refreshed in the last 8
+  weeks; an older one gets a post only where the owner asks.
+- `postMaxHashtags` — a post holds 3 hashtags at most.
+- **The social networks** (`SOCIAL_NETWORKS` in the same file) and **the post kinds**
+  (`POST_KINDS`): above, „The social post drafts". The longest post each takes, as
+  Buffer's guide gave them on 2026-12-20: LinkedIn 3,000 characters (a link counts as
+  24), X 280 (the free tier; a link counts as 23), Bluesky 300, Threads 500, Mastodon
+  500 (the default; a link counts as 23), Facebook 5,000.
 - `competitorsPath` — where the competitor records go: `discovery/competitors/<slug>.md`.
 - `maxCompetitorRecords` — `competitors write` refuses a record for a fourth competitor.
 - `competitorLineMaxDays` — a comparison may rest on a competitor line read at most 90
@@ -1237,7 +1336,7 @@ prompts on a terminal, and none is meant for the owner to type.
 - `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
-  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
+  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `posts`,
   `competitors`, `tune`, `changes`, `research`, `watch`, `report`.
 
 ## What a project may rely on
@@ -1252,7 +1351,8 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `competitors`, `tune`, `changes`, `research`, `watch`, `report`.
+  `places`, `mention`, `posts`, `competitors`, `tune`, `changes`, `research`, `watch`,
+  `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
@@ -1261,6 +1361,7 @@ each old name and its new one. An addition joins the list in the same commit.
   pages, articles about an app change and research pieces included), a mention draft's (above, „The
   mention drafts"), a competitor record's (above, „The competitor records"), a tuning
   brief's (above, „The tuning briefs"), a changelog entry's (above, „The changelog
-  entries"), a research protocol's (above, „The research protocols") and the watch
-  list's (above, „The watch list").
+  entries"), a research protocol's (above, „The research protocols"), the watch
+  list's (above, „The watch list") and a social post draft's (above, „The social post
+  drafts").
 - **The history's files** and the fields named above (above, „The history").

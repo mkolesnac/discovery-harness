@@ -103,6 +103,24 @@ export const WATCH_KINDS = ['regulator', 'journal', 'releases', 'news'];
  */
 export const WATCH_VERDICTS = ['explainer', 'tutorial', 'update', 'question', 'none'];
 
+/** The kinds of social post draft: about an article of the site, or about an item of the watch list. */
+export const POST_KINDS = ['article', 'news'];
+
+/**
+ * The social networks a post can be drafted for, each with the longest post it takes
+ * (characters, as Buffer's guide gave them on 2026-12-20) and what a link counts as
+ * there (null: its own length). X's is the free tier's. Mastodon's is the default; a
+ * server may take more.
+ */
+export const SOCIAL_NETWORKS = {
+  linkedin: { name: 'LinkedIn', maxChars: 3000, linkChars: 24, profile: /^https:\/\/(www\.)?linkedin\.com\/(company|showcase)\/[A-Za-z0-9_.%-]+\/?$/ },
+  x: { name: 'X', maxChars: 280, linkChars: 23, profile: /^https:\/\/(www\.)?(x|twitter)\.com\/[A-Za-z0-9_]{1,15}\/?$/ },
+  bluesky: { name: 'Bluesky', maxChars: 300, linkChars: null, profile: /^https:\/\/bsky\.app\/profile\/[A-Za-z0-9.:-]+\/?$/ },
+  threads: { name: 'Threads', maxChars: 500, linkChars: null, profile: /^https:\/\/(www\.)?threads\.(net|com)\/@[A-Za-z0-9_.]+\/?$/ },
+  mastodon: { name: 'Mastodon', maxChars: 500, linkChars: 23, profile: /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}\/@[A-Za-z0-9_]+\/?$/ },
+  facebook: { name: 'Facebook', maxChars: 5000, linkChars: null, profile: /^https:\/\/(www\.)?facebook\.com\/[A-Za-z0-9.-]{5,}\/?$/ },
+};
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -160,6 +178,16 @@ export const DEFAULTS = {
   placesListed: 20,
   /** The longest a draft's text may be, in characters, per kind (a listing's fields are the site's to limit). */
   mentionMaxChars: { reply: 1500, pitch: 1200, 'review-request': 900 },
+  /** Where social post drafts go, under the state folder (never in git). */
+  postsPath: 'posts',
+  /** Social post drafts written in one ISO week at most, over every network: a ceiling, never a target. */
+  maxPostsPerWeek: 3,
+  /** Watch-list items the news posts of one ISO week are about, at most. */
+  maxNewsPostsPerWeek: 1,
+  /** Weeks after a page was written or refreshed in which `posts due` offers a post about it. */
+  postArticleWeeks: 8,
+  /** Hashtags a post holds at most. */
+  postMaxHashtags: 3,
   /** Where the competitor records go, relative to the project root (part 4; tracked). */
   competitorsPath: 'discovery/competitors',
   /** Competitors with a record at most. */

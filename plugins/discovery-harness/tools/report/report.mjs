@@ -36,12 +36,13 @@ import { readAnswers } from '../ai-check/answers.mjs';
 import { listBriefs, liveUrl } from '../brief/briefStore.mjs';
 import { placeKey } from '../../lib/mention.mjs';
 import { listMentions } from '../mention/mentionStore.mjs';
+import { listPosts } from '../posts/postsStore.mjs';
 import { comparisonState, competitorSlug, daysBetween } from '../../lib/competitor.mjs';
 import { scoringContext } from '../ai-check/aiCheckLib.mjs';
 import { namedNotWatched } from '../competitors/competitorsLib.mjs';
 import { urgentItems } from '../watch/watchLib.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
-import { buildReport, competitorRows, headline, mentionRows } from './reportLib.mjs';
+import { buildReport, competitorRows, headline, mentionRows, postRows } from './reportLib.mjs';
 import { beforeAfter, urlOf } from '../tune/tuneLib.mjs';
 import { listTunings, liveWeeks, newestTuned } from '../tune/tuneStore.mjs';
 import { listEntries } from '../changes/changesStore.mjs';
@@ -203,6 +204,7 @@ async function main() {
     competitors,
     places: readWeek(h, week, 'places')?.places ?? null,
     mentions: mentions.length ? mentionRows(mentions, ai, ai ? readAnswers(h, week) : [], placeKey) : null,
+    posts: postRows(listPosts(cfg.stateDir), today),
     candidates: readWeek(h, week, 'candidates')?.candidates ?? null,
     pagesAdded,
     week,

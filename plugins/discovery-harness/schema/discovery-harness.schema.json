@@ -159,6 +159,19 @@
         "pattern": "^([A-Z]{2}|global)$"
       }
     },
+    "social": {
+      "description": "The product's own profiles on social networks, which post drafts are written for: one per network. Empty where the owner posts on none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["network", "profile"],
+        "properties": {
+          "network": { "enum": ["linkedin", "x", "bluesky", "threads", "mastodon", "facebook"] },
+          "profile": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
     "assistants": {
       "description": "The assistants the AI check asks.",
       "type": "array",

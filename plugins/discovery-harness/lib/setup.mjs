@@ -17,12 +17,14 @@
  * (ISO 639-1), market (a country code, empty for none), competitors (`Name=domain` items,
  * `;`-separated; a name alone where the product has no site of its own; empty for none),
  * assistants (comma-separated), regions (comma-separated country codes, EU, or global
- * alone), and sample.<name> (a command that runs the product on a
+ * alone), social (`network=profile` items, `;`-separated, for the product's own
+ * profiles that post drafts are written for; empty for none), and sample.<name> (a command that runs the product on a
  * sample for original research, with {input} and {out}; empty to remove it). A value given wins over one detected, and one detected
  * over the file as it stands.
  *
  * What it reads: the product record (lib/product.mjs) for the product's name and its
- * buyers' market and the regions it is sold in (the EU added for a member state); the repository for a folder holding a site (a web framework's config
+ * buyers' market and the regions it is sold in (the EU added for a member state); the
+ * site's source for the product's social profiles it links to; the repository for a folder holding a site (a web framework's config
  * file), the language its pages declare (`<html lang>`), or the live homepage's, and
  * its folder for articles (the pages' routes, from the source or the sitemap); the
  * properties the service account sees in Search Console (where its key file is in
@@ -43,10 +45,11 @@ import { searchConsoleKeyStatus } from './keys.mjs';
 import { request } from './net.mjs';
 import { livePages, sourcePages } from './sitePages.mjs';
 import { excludeStateDir, projectContext } from './projectRoot.mjs';
+import { profilesIn, socialProblems } from './post.mjs';
 import { buyersIn, productName } from './records.mjs';
 import { parseFlags } from './tool.mjs';
 
-const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions'];
+const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions', 'social'];
 
 /** `--set` values parsed into setting values. */
 export function parseSets(list = []) {
@@ -71,6 +74,16 @@ export function parseSets(list = []) {
       const bad = list.find((r) => r !== 'global' && !/^[A-Z]{2}$/.test(r));
       if (bad) throw new UsageError(`--set regions: "${bad}" is neither a country code (CZ), EU nor global`);
       out.regions = [...new Set(list)];
+    } else if (key === 'social') {
+      const list = value
+        ? value.split(';').map((item) => {
+            const at = item.indexOf('=');
+            return { network: item.slice(0, at).trim().toLowerCase(), profile: item.slice(at + 1).trim() };
+          })
+        : [];
+      const bad = socialProblems(list);
+      if (bad.length) throw new UsageError(`--set social: ${bad[0]}`);
+      out.social = list;
     } else if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
     else if (key === 'domains') out.domains = value ? value.split(',').map((s) => s.trim().toLowerCase().replace(/^www\./, '')).filter(Boolean) : [];
     else if (key === 'competitors') {
@@ -134,7 +147,7 @@ const domainOfUrl = (url) => {
  * the arguments carry what the reads returned. A site with no public address yet, or not
  * in Search Console yet, is settled as null: the AI check runs without it.
  */
-export function decide({ current, recordText, siteRoots = [], appRoots = [], pageRoutes = [], detectedLanguage = null, properties, keys, sets }) {
+export function decide({ current, recordText, siteRoots = [], appRoots = [], pageRoutes = [], detectedLanguage = null, profiles = [], properties, keys, sets }) {
   const ask = [];
   const has = (k) => Object.prototype.hasOwnProperty.call(sets, k);
   const productRecord = current?.productRecord ?? DEFAULTS.productPath;
@@ -203,6 +216,14 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
     if (s.command) samples.splice(at >= 0 ? at : samples.length, 0, s);
   }
 
+  // The product's own social profiles, for post drafts: those the site links to, confirmed by the owner; unset until then, never asked here.
+  let social = has('social') ? sets.social : current && 'social' in current ? current.social : null;
+  let socialDetected = false;
+  if (social === null && profiles.length) {
+    social = profiles;
+    socialDetected = true;
+  }
+
   const assistants = sets.assistants ?? Object.keys(ASSISTANTS).filter((a) => keys[a]);
   return {
     settings: {
@@ -219,12 +240,14 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
       language,
       market,
       ...(regions ? { regions } : {}),
+      ...(social ? { social } : {}),
       assistants,
       questions: current?.questions ?? DEFAULTS.questionsPath,
       competitors: sets.competitors ?? current?.competitors ?? [],
     },
     ask,
     regionsDetected,
+    socialDetected,
   };
 }
 
@@ -298,6 +321,29 @@ export function sourceLanguage(root, depth = 4) {
   return walk(root, 0);
 }
 
+/** The text of the site's source files, for the links it holds (its footer's profiles). */
+export function sourceText(root, depth = 4) {
+  const out = [];
+  const walk = (dir, level) => {
+    let names;
+    try {
+      names = readdirSync(dir).sort();
+    } catch {
+      return;
+    }
+    for (const n of names) {
+      if (SKIP.has(n) || n.startsWith('.')) continue;
+      const full = join(dir, n);
+      const st = statSync(full);
+      if (st.isDirectory()) {
+        if (level < depth) walk(full, level + 1);
+      } else if (/\.(astro|html|svelte|vue|njk|hbs|tsx|jsx|ts|js|mdx?|json|ya?ml|toml)$/.test(n) && st.size < 500_000) out.push(readFileSync(full, 'utf8'));
+    }
+  };
+  walk(root, 0);
+  return out.join('\n');
+}
+
 /** Runs `setup` with the dispatcher's io; returns the exit code. */
 export async function runSetup(args, io) {
   const { flags } = parseFlags(args, { 'dry-run': 'bool', yes: 'bool', json: 'bool', set: 'list' });
@@ -337,9 +383,11 @@ export async function runSetup(args, io) {
   }
 
   const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, io.env)).map((p) => p.route) : [];
-  const { settings, ask, regionsDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  const profiles = root ? profilesIn(sourceText(resolve(ctx.projectRoot, root))) : [];
+  const { settings, ask, regionsDetected, socialDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, profiles, properties, keys: keysSet(io.env), sets });
   if (!sets.articlesRoute && !current?.articlesRoute && !articlesFolderOf(pageRoutes)) notes.push(`the site has no folder for articles yet: new pages go under ${settings.articlesRoute} (--set articlesRoute=<path> to choose another)`);
   if (regionsDetected) notes.push(`the regions were read from the buyers' markets: ${settings.regions.join(', ')}; the weekly run confirms them with the owner (--set regions=… to change them)`);
+  if (socialDetected) notes.push(`the social profiles were read from the site's links: ${settings.social.map((x) => x.profile).join(', ')}; the weekly run confirms them with the owner (--set social=… to change them)`);
   const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
 
   if (flags['dry-run']) {

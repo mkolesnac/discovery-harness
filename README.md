@@ -6,8 +6,8 @@ from you as it can manage.
 
 This version measures, adds the pages buyers are looking for, drafts mentions of your
 product for the other sites AI assistants cite, watches your competitors, suggests
-fixes to the pages you already have, and writes about what changed in your app. Once a
-week it tells you:
+fixes to the pages you already have, writes about what changed in your app, and
+drafts posts for your product's own social profiles. Once a week it tells you:
 
 - **how Google sees the site**: which searches it shows up for, how often people click,
   and which pages Google has left out of its results, with Google's reason in plain words;
@@ -30,7 +30,10 @@ week it tells you:
   people rarely click, pages no other page links to, pages that say what no longer
   holds or that nobody finds, and pages your product has outgrown;
 - **what changed in your app**: each release with nothing written about it yet, and
-  which of its changes a buyer would notice, read from the app's real code changes.
+  which of its changes a buyer would notice, read from the app's real code changes;
+- **what to post on your social profiles**: for each page the site published or
+  refreshed, a post for each network you use, and rarely one about a new rule worth
+  telling your followers about.
 
 You pick which pages to write. For each, it writes a brief (what the page must answer
 and what it may say, every claim resting on a product fact or a dated source) and a
@@ -315,6 +318,27 @@ explaining a rule is a regulatory explainer (above), from the rule's own text. N
 sites are a signal only: no page ever cites them. Most weeks nothing comes of it, and
 that is fine.
 
+### Posts for your social profiles
+
+A page only helps the people who find it. When a page the plugin wrote is live, or a
+page it refreshed is live again, the run drafts a post about it for each social network
+your product has a profile on: LinkedIn, X, Bluesky, Threads, Mastodon or Facebook.
+Setup reads your profiles from the links on your site, and the first run asks you to
+confirm them; a network you don't use gets nothing. Posts on a company profile rarely
+move search rankings by themselves, but they bring readers to the page, and readers
+are what earn it links and mentions over time.
+
+Each post leads with one thing the page actually says, its finding, and links to the
+page. It may say only what the page's brief says, so it can't claim more than the page
+does, and it keeps to the network's length. Rarely, when the watch list turns up a new
+rule or a decision worth acting on, the run drafts a post about it too. That post rests
+on the official page and never on a news story, and there is at most one such item a
+week.
+
+There are three drafts a week at most, and that is a ceiling, not a target. You post
+each draft yourself from your own profile, and tell the next run where you posted it
+or that you dropped it. The plugin never signs in or posts anything.
+
 ### What you do once
 
 - **Once your site is live, a Google Cloud service account** with the Search Console API
@@ -360,6 +384,8 @@ Then:
 - **Mentions on other sites**: the places worth a mention this week, the drafts waiting
   for you to post, and each post you made: still up or not, and how many of this
   week's answers that cite it name your product.
+- **Posts for your social profiles**: the drafts waiting for you to post, and those you
+  posted or dropped in the last four weeks.
 - **Competitors**: how often each is named this week, last week and at the baseline;
   the lines of their records their pages no longer hold; the products named that you
   don't watch; and each comparison page, with whether it needs a refresh.
@@ -449,7 +475,8 @@ competitor or another spelling of your product's name.
   history of your repository. The plugin writes them; you never edit them by hand.
 - **In your project folder, never committed**: the measurement history, in
   `.discovery-harness/history/`, one folder per week, and the mention drafts with where
-  you posted each, in `.discovery-harness/mentions/`, and the screenshots waiting for
+  you posted each, in `.discovery-harness/mentions/`, the drafts of posts for your
+  social profiles, in `.discovery-harness/posts/`, and the screenshots waiting for
   their branch, in `.discovery-harness/screenshots/`. They stay private, because search
   data and your outreach are your business's and many site repositories are public. It lives on this
   machine only: search data can be fetched again for 16 months, but past AI answers
@@ -496,6 +523,10 @@ The parts come in the order they are expected to move the measurements most:
    journals, the tools your product rests on and the field's news, read weekly. Built:
    the setting `regions`, the watch list Claude drafts and you confirm, the weekly
    read of what is new, and the urgent items in the report.
+9. **Posts for your social profiles**: a post about each page the site published or
+   refreshed, for each network you have a profile on, and rarely one about a watch-list
+   item. Built: the setting `social`, the checked drafts and the tracking of what you
+   posted. You post them; the plugin never does.
 
 ## Upgrading from 1.x
 
@@ -559,6 +590,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness brief-check` | Checks a brief against the rules, or a page's text against its brief |
 | `discovery-harness places` | Ranks the pages on other sites cited where the product is not named; saves the week's picks; sets a place aside |
 | `discovery-harness mention` | Writes a checked draft for another site, lists and shows the drafts, records where one was posted, checks posts are still up |
+| `discovery-harness posts` | Lists what a post for your social profiles could be about; writes a checked draft; lists and shows the drafts; records where one was posted |
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
@@ -572,7 +604,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 [`plugins/discovery-harness/docs/settings.md`](plugins/discovery-harness/docs/settings.md)
 describes every key of the settings file, the question set's form, a page brief's
 (comparison pages and articles about an app change included), a mention draft's, a
-competitor record's, a tuning brief's, a changelog entry's, a research protocol's and the watch list's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
+competitor record's, a tuning brief's, a changelog entry's, a research protocol's, the watch list's and a social post draft's forms and rules, every file of the history, the secrets, the plugin's defaults (the models asked, the caps, the report's
 lists), and what a project's own files may rely on. The weekly run's steps are in
 [`plugins/discovery-harness/docs/weekly.md`](plugins/discovery-harness/docs/weekly.md).
 

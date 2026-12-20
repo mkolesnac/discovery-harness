@@ -192,6 +192,22 @@ describe('setup', () => {
     expect(parseSets(['articlesRoute=']).articlesRoute).toBe('/');
   });
 
+  test('the social profiles: read from the site, kept once answered, none on request, never asked', () => {
+    const base = { current: null, recordText: '# What Wordbill does\n', keys: {}, sets: {} };
+    const found = [{ network: 'linkedin', profile: 'https://www.linkedin.com/company/wordbill' }];
+    expect(decide({ ...base, profiles: found })).toMatchObject({ settings: { social: found }, socialDetected: true });
+    expect(decide({ ...base, profiles: [] }).settings).not.toHaveProperty('social');
+    expect(decide({ ...base, profiles: [] }).ask.map((a) => a.key)).not.toContain('social');
+    expect(decide({ ...base, current: { social: [] }, profiles: found }).settings.social).toEqual([]);
+    expect(parseSets(['social=linkedin=https://www.linkedin.com/company/wordbill;bluesky=https://bsky.app/profile/wordbill.example']).social).toEqual([
+      { network: 'linkedin', profile: 'https://www.linkedin.com/company/wordbill' },
+      { network: 'bluesky', profile: 'https://bsky.app/profile/wordbill.example' },
+    ]);
+    expect(parseSets(['social=']).social).toEqual([]);
+    expect(() => parseSets(['social=myspace=https://myspace.example/wordbill'])).toThrow('"myspace" is none of');
+    expect(() => parseSets(['social=linkedin=https://www.linkedin.com/in/someone'])).toThrow('is not the address of a profile on LinkedIn');
+  });
+
   test('a first setup in the fixture writes the settings from what it reads', () => {
     const { dir, env } = makeProject({ settings: false });
     delete env.PERPLEXITY_API_KEY;
@@ -212,10 +228,15 @@ describe('setup', () => {
       language: 'en',
       market: 'US',
       regions: ['US'],
+      social: [
+        { network: 'linkedin', profile: 'https://www.linkedin.com/company/wordbill' },
+        { network: 'x', profile: 'https://x.com/wordbill' },
+      ],
       assistants: ['chatgpt', 'claude', 'gemini'],
       questions: 'discovery/questions.md',
       competitors: [],
     });
+    expect(dry.notes).toContain("the social profiles were read from the site's links: https://www.linkedin.com/company/wordbill, https://x.com/wordbill; the weekly run confirms them with the owner (--set social=… to change them)");
     const r = run(['setup', '--yes', '--set', 'competitors=Ledgerly=ledgerly.example'], { cwd: dir, env });
     expect(r.status).toBe(0);
     expect(JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8')).competitors).toEqual([{ name: 'Ledgerly', domain: 'ledgerly.example' }]);

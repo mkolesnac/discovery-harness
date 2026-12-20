@@ -86,6 +86,12 @@ export const TOOLS = [
     summary: 'write a checked draft of a mention for another site, list and show the drafts, record where the owner posted one, check that posts are still up',
   },
   {
+    name: 'posts',
+    run: 'node',
+    path: 'tools/posts/posts.mjs',
+    summary: "drafts of posts for the product's own social profiles, about each page the site published and, rarely, a watch-list item: what is due, a checked draft, list and show the drafts, record where the owner posted one",
+  },
+  {
     name: 'competitors',
     run: 'node',
     path: 'tools/competitors/competitors.mjs',

@@ -3,8 +3,9 @@
  * history. Every number in it is read from the history; a number the history lacks is
  * shown as missing, with the reason, never estimated.
  */
-import { ASSISTANTS, DEFAULTS } from '../../lib/defaults.mjs';
-import { weekRange } from '../../lib/weeks.mjs';
+import { ASSISTANTS, DEFAULTS, SOCIAL_NETWORKS } from '../../lib/defaults.mjs';
+import { statusLine as postStatus } from '../../lib/post.mjs';
+import { addDays, weekRange } from '../../lib/weeks.mjs';
 import { daysUntil } from '../../lib/watch.mjs';
 import { isIndexed } from '../index-status/indexStatusLib.mjs';
 
@@ -125,6 +126,17 @@ export function citedInstead(ai, n) {
 }
 
 /**
+ * The social post drafts as the report shows them: every one still waiting, and those
+ * posted or dropped in the last four weeks, oldest first.
+ */
+export function postRows(posts, today) {
+  const since = addDays(today, -28);
+  return (posts || [])
+    .filter((x) => x.status === 'drafted' || (x.posted?.on ?? x.dropped?.on ?? '') >= since)
+    .map((x) => ({ ...x, networkName: SOCIAL_NETWORKS[x.network]?.name ?? x.network, where: postStatus(x) }));
+}
+
+/**
  * The mentions as the report shows them: { waiting, posted }. For each posted mention,
  * whether it was up when last checked, and this week's answers that cite its place or
  * the post itself (`citing`), with how many of those name the product (`naming`).
@@ -156,7 +168,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning, appChanges, watch, today }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, posts, competitors, tuning, appChanges, watch, today }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -166,6 +178,8 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
   if (failed.length) out.push(`${failed.length} AI answer${failed.length === 1 ? '' : 's'} failed (${[...new Set(failed.map((r) => label(r.assistant)))].join(', ')}); the next run asks again.`);
   if (missedAiWeeks?.length) out.push(`No AI check was taken in ${missedAiWeeks.join(', ')}; those weeks stay empty.`);
   if (mentions?.waiting.length) out.push(`${mentions.waiting.length} draft${mentions.waiting.length === 1 ? '' : 's'} for other sites wait${mentions.waiting.length === 1 ? 's' : ''} for you to post, or to tell the weekly run to drop: ${mentions.waiting.map((m) => m.place.url).join(', ')}.`);
+  const waitingPosts = (posts || []).filter((x) => x.status === 'drafted').length;
+  if (waitingPosts) out.push(`${waitingPosts} post${waitingPosts === 1 ? '' : 's'} for your social profiles wait${waitingPosts === 1 ? 's' : ''} for you to post, or to tell the weekly run to drop.`);
   for (const m of mentions?.posted || []) {
     if (m.up === false) out.push(`Your post at ${m.url} is gone; the site may have removed it.`);
     else if (m.up && m.namesProduct === false) out.push(`Your post at ${m.url} no longer names ${product}.`);
@@ -220,7 +234,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, today: data.today });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, posts: data.posts, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, today: data.today });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -359,6 +373,14 @@ export function buildReport(data, d = DEFAULTS.report) {
       for (const m of ms.posted) L.push(`| ${cell(m.url)} | ${m.on} | ${m.up === null ? 'not checked yet' : m.up ? (m.namesProduct ? `yes (${m.checked})` : `yes, without the product (${m.checked})`) : `no (${m.checked})`} | ${num(m.citing)} | ${num(m.naming)} |`);
       L.push('');
     }
+  }
+
+  if (data.posts?.length) {
+    L.push('## Posts for your social profiles', '');
+    L.push(`Drafts for ${cell(product)}'s own profiles, about the pages the site published and the news worth acting on. You post each one yourself; nothing is posted for you.`, '');
+    L.push('| Network | About | Written | Where it stands |', '| --- | --- | --- | --- |');
+    for (const x of data.posts) L.push(`| ${cell(x.networkName)} | ${cell(x.kind === 'article' ? `the page ${x.route}` : `"${x.itemTitle}"`)} | ${x.written} | ${cell(x.where)} |`);
+    L.push('');
   }
 
   L.push('## Pages', '');
