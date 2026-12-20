@@ -30,6 +30,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/tuning.mjs                    a tuning brief's form and rules (checkTuning): one fix to a page already on the site
   lib/change.mjs                    the app's changes (part 6): which commits a buyer could notice, the releases with no entry yet, a changelog entry's form and rules (checkEntry)
   lib/research.mjs                  original research (part 7): a research protocol's form and rules (checkProtocol), its fingerprint and the owner's approval
+  lib/watch.mjs                     the watch list (news of the field, in the product's regions): its form and rules (checkWatch), feeds and news pages read into items, the dates an item sets
   lib/run.mjs                       a research run's pure half: sample commands filled in, costs counted, a model's page, the page checks a screenshot measures
   lib/app.mjs                       the app: finding its source, refusing a production address for screenshots, finding a browser
   lib/browser.mjs                   screenshots: a headless Chrome-family browser in a fresh profile, driven over its debugging protocol with Node's own WebSocket
@@ -116,7 +117,8 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   `~/.cache/discovery-harness/<project-slug>/`, never in the repository. The settings
   file and the question set are the exception: they are the owner's decisions, kept in
   the site's repository, and so are the product record, the page briefs, the
-  competitor records, the tuning briefs and the changelog entries, and the research protocols.
+  competitor records, the tuning briefs, the changelog entries, the research protocols
+  and the watch list.
   Screenshots and research runs wait in the state folder until their branch.
 
 ## Writing docs for people

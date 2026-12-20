@@ -16,12 +16,13 @@
  * the site has no public address), aliases and domains (comma-separated), language
  * (ISO 639-1), market (a country code, empty for none), competitors (`Name=domain` items,
  * `;`-separated; a name alone where the product has no site of its own; empty for none),
- * assistants (comma-separated), and sample.<name> (a command that runs the product on a
+ * assistants (comma-separated), regions (comma-separated country codes, EU, or global
+ * alone), and sample.<name> (a command that runs the product on a
  * sample for original research, with {input} and {out}; empty to remove it). A value given wins over one detected, and one detected
  * over the file as it stands.
  *
  * What it reads: the product record (lib/product.mjs) for the product's name and its
- * buyers' market; the repository for a folder holding a site (a web framework's config
+ * buyers' market and the regions it is sold in (the EU added for a member state); the repository for a folder holding a site (a web framework's config
  * file), the language its pages declare (`<html lang>`), or the live homepage's, and
  * its folder for articles (the pages' routes, from the source or the sitemap); the
  * properties the service account sees in Search Console (where its key file is in
@@ -36,7 +37,7 @@ import { join, relative, resolve } from 'node:path';
 import { client, propertyUrl } from './apis/searchConsole.mjs';
 import { appUrlProblem, findAppRoots } from './app.mjs';
 import { checkSettingsValue, keysSet, loadSchema, readSettings } from './config.mjs';
-import { ASSISTANTS, DEFAULTS } from './defaults.mjs';
+import { ASSISTANTS, DEFAULTS, EU_MEMBERS } from './defaults.mjs';
 import { HarnessError, UsageError } from './errors.mjs';
 import { searchConsoleKeyStatus } from './keys.mjs';
 import { request } from './net.mjs';
@@ -45,7 +46,7 @@ import { excludeStateDir, projectContext } from './projectRoot.mjs';
 import { buyersIn, productName } from './records.mjs';
 import { parseFlags } from './tool.mjs';
 
-const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants'];
+const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions'];
 
 /** `--set` values parsed into setting values. */
 export function parseSets(list = []) {
@@ -63,7 +64,14 @@ export function parseSets(list = []) {
       continue;
     }
     if (!SET_KEYS.includes(key)) throw new UsageError(`--set: unknown key "${key}" (${SET_KEYS.join(', ')})`);
-    if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
+    if (key === 'regions') {
+      const list = value.split(',').map((r) => (r.trim().toLowerCase() === 'global' ? 'global' : countryOf(r.trim()))).filter(Boolean);
+      if (!list.length) throw new UsageError('--set regions: one or more country codes, EU, or global');
+      if (list.includes('global') && list.length > 1) throw new UsageError('--set regions: global stands alone (it means every region)');
+      const bad = list.find((r) => r !== 'global' && !/^[A-Z]{2}$/.test(r));
+      if (bad) throw new UsageError(`--set regions: "${bad}" is neither a country code (CZ), EU nor global`);
+      out.regions = [...new Set(list)];
+    } else if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
     else if (key === 'domains') out.domains = value ? value.split(',').map((s) => s.trim().toLowerCase().replace(/^www\./, '')).filter(Boolean) : [];
     else if (key === 'competitors') {
       out.competitors = value
@@ -85,6 +93,15 @@ export function countryOf(market) {
   if (!market) return null;
   const m = market.toUpperCase();
   return m === 'UK' ? 'GB' : m;
+}
+
+/**
+ * The regions the product is sold in, from its buyers' countries: each country, and the
+ * EU after them where one is a member state. Empty where no country is known.
+ */
+export function regionsOf(countries) {
+  const list = [...new Set(countries.filter(Boolean).map(countryOf))];
+  return list.some((c) => EU_MEMBERS.includes(c)) && !list.includes('EU') ? [...list, 'EU'] : list;
 }
 
 /** Folder names sites give their articles and guides, most usual first. */
@@ -157,6 +174,17 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
     else if (markets.length > 1) ask.push({ key: 'market', why: 'the product record names buyers in several markets; which country do the buyers asked about live in?', options: markets.map(countryOf) });
   }
 
+  // The regions whose laws and regulators the watch list follows: the buyers' countries, with the EU for a member state.
+  let regions = sets.regions ?? current?.regions ?? null;
+  let regionsDetected = false;
+  if (!regions) {
+    const found = regionsOf([...buyersIn(recordText).map((c) => c.market), market]);
+    if (found.length) {
+      regions = found;
+      regionsDetected = true;
+    } else if (name) ask.push({ key: 'regions', why: "nothing says where the product is sold (a buyer's Market: line); which countries' laws apply to it, or is it global?", options: ['global'] });
+  }
+
   // Part 6: the app's source, found by its build files outside the site's folder, and where a demo copy of it runs.
   let appRoot = has('appRoot') ? sets.appRoot || null : current && 'appRoot' in current ? current.appRoot : null;
   if (!has('appRoot') && !(current && 'appRoot' in current)) {
@@ -190,11 +218,13 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
       product: { name, aliases: sets.aliases ?? current?.product?.aliases ?? [], domains },
       language,
       market,
+      ...(regions ? { regions } : {}),
       assistants,
       questions: current?.questions ?? DEFAULTS.questionsPath,
       competitors: sets.competitors ?? current?.competitors ?? [],
     },
     ask,
+    regionsDetected,
   };
 }
 
@@ -307,8 +337,9 @@ export async function runSetup(args, io) {
   }
 
   const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, io.env)).map((p) => p.route) : [];
-  const { settings, ask } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, properties, keys: keysSet(io.env), sets });
+  const { settings, ask, regionsDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, properties, keys: keysSet(io.env), sets });
   if (!sets.articlesRoute && !current?.articlesRoute && !articlesFolderOf(pageRoutes)) notes.push(`the site has no folder for articles yet: new pages go under ${settings.articlesRoute} (--set articlesRoute=<path> to choose another)`);
+  if (regionsDetected) notes.push(`the regions were read from the buyers' markets: ${settings.regions.join(', ')}; the weekly run confirms them with the owner (--set regions=… to change them)`);
   const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
 
   if (flags['dry-run']) {

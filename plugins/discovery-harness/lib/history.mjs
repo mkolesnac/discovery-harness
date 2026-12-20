@@ -68,6 +68,7 @@ export function inventory(historyDir) {
       competitors: existsSync(filePath(historyDir, week, 'competitors')),
       tuning: existsSync(filePath(historyDir, week, 'tuning')),
       changes: existsSync(filePath(historyDir, week, 'changes')),
+      watch: existsSync(filePath(historyDir, week, 'watch')),
     };
   });
 }

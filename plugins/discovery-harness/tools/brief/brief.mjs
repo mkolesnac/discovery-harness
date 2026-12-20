@@ -50,9 +50,10 @@
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 import { checkBrief, checkPage, formatBrief, parseBrief, slugOf } from '../../lib/brief.mjs';
+import { newsSourceProblems, parseWatch } from '../../lib/watch.mjs';
 import { resolveSite } from '../../lib/config.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
@@ -137,6 +138,8 @@ async function main() {
       const { text, path: _, ...fields } = protocol ?? {};
       errors.push(...researchProblems(b, { protocol: protocol ? fields : null, attempt }));
     }
+    const watchFile = resolve(cfg.projectRoot, DEFAULTS.watchPath);
+    if (existsSync(watchFile)) errors.push(...newsSourceProblems([...(b.claims || []), ...(b.adds || []), ...(b.unique || [])], parseWatch(readFileSync(watchFile, 'utf8'))));
     errors.push(...checkComparison(b.compare, comparisonContext(cfg, { factSections, today, comparisonsInWindow: newPage ? writtenInWindow(briefs, today, (x) => !!x.compare) : 0 })));
     if (errors.length) throw new HarnessError('the brief was not written:', { details: errors });
     const dir = briefsDir(cfg.projectRoot);

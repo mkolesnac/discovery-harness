@@ -124,7 +124,7 @@ describe('the replay', () => {
     const all = loadRecordings(join(FIXTURE, 'recordings'));
     expect(all.length).toBeGreaterThan(50);
     const hosts = new Set(JSON.stringify(all).match(/https?:\/\/[a-z0-9.-]+/g).map((u) => new URL(u).hostname));
-    const apis = ['oauth2.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com', 'search.google.com', 'api.openai.com', 'api.perplexity.ai', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'vertexaisearch.cloud.google.com', 'www.sitemaps.org'];
+    const apis = ['oauth2.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com', 'search.google.com', 'api.openai.com', 'api.perplexity.ai', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'vertexaisearch.cloud.google.com', 'www.sitemaps.org', 'www.w3.org'];
     for (const h of hosts) expect(apis.includes(h) || h.endsWith('.example')).toBe(true);
   });
 });

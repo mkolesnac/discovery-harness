@@ -18,7 +18,9 @@ builds the site. When the product's app changes in a way a buyer would notice, a
 **changelog entry** is written from its real commits, and an article about the change
 is a page brief with screenshots of the real app; both leave on a branch. Drafts of
 mentions on other sites stay outside git, for the owner to post: the plugin never posts
-anything.
+anything. The sources it reads each week for news of the product's field (regulators,
+official journals, the releases of the tools it rests on, the field's news), in the
+regions the product is sold in, are the **watch list**, kept in the site's repository.
 
 ## The settings file
 
@@ -181,6 +183,19 @@ it to each assistant's web search where the API takes one (ChatGPT, Perplexity, 
 Gemini's does not), so the answers draw on that country's sites. **Setup:** the product
 record's buyers' `Market:` lines, where they all name one (`uk` reads as `GB`); asked
 where they name several; `null` where none does.
+
+### `regions`
+
+The jurisdictions the product is sold in, whose laws, regulators and official journals
+the watch list follows: country codes (ISO 3166-1, `CZ`, `US`), `EU` for the European
+Union, or `global` alone where no region limits it. A regulator or a journal on the watch
+list belongs to one of them, and a source from elsewhere is left out of the weekly read:
+a whistleblowing service sold only in Czechia follows Czech and EU law, never Germany's.
+**Setup:** the countries of the product record's buyers' `Market:` lines and `market`,
+with `EU` added where one is a member state; the weekly run confirms them with the owner
+on the first run. Asked where nothing names a country. `--set regions=CZ,EU` or
+`--set regions=global`. **Read by:** `watch`. **When unset** (a file written before the
+key existed): `watch write` refuses a list until setup sets it.
 
 ### `assistants`
 
@@ -909,6 +924,52 @@ still up and still names the product. The report's "Mentions on other sites" sho
 week's picks, the drafts waiting, and for each post whether this week's answers that
 cite its place name the product.
 
+## The watch list
+
+The sources the weekly run reads for news of the product's field, at
+`discovery/watch.md` (`watchPath`) in the site's repository, written by
+`discovery-harness watch write` alone. Claude drafts it from the product record, the
+regions and the app's dependencies (`watch evidence`); the owner confirms it.
+
+```markdown
+# Watch list for Wordbill
+
+Version 1, confirmed 2026-12-17.
+
+| Id | Kind | Region | Name | Address | Why |
+| --- | --- | --- | --- | --- | --- |
+| w01 | regulator | US | Revenue Office | https://revenue.example/news/rss | Sets what a business reports about the freelancers it pays. |
+| w02 | journal | US | Federal Notices | https://notices.example/feed.atom | Where a new rule on payments to contractors is published. |
+| w03 | releases | global | XLIFF standard | https://xliff.example/news | Wordbill counts the words of .xliff files. |
+| w04 | news | US | Translators' Weekly | https://translators-weekly.example/feed | What freelance translators talk about this week. |
+```
+
+- **Kinds:** `regulator` (a regulator's own news, guidance or decisions), `journal` (the
+  official journal laws and rules are published in), `releases` (a tool or a standard
+  the product rests on), `news` (the field's news: a signal of what buyers may ask,
+  never a source a page cites; `brief write` refuses a claim resting on a news source
+  of the list).
+- **Regions:** a regulator and a journal name one of the settings' `regions`; releases
+  and news may be `global`. With `regions` set to `global`, any region is taken.
+- **Addresses:** a feed (RSS or Atom) where the source has one, else the page that
+  lists its news; `watch write --fetch` refuses an address that does not answer or
+  shows no items. At most `watchMaxSources` sources, each once.
+- **Ids** stay with their address; one removed is listed as retired and never given to
+  another source. A change raises the version and the confirmed date.
+
+`watch write` takes `{"sources": [{"kind", "region", "name", "address", "why"}]}` on
+stdin. `watch check` reads each source in the regions once a week. The first read of a
+source only notes what it shows; from the next, each item it had not shown is new (at
+most `watchItemsPerSource` a week). For a new item from a regulator or a journal it
+reads the item's page (`watchItemReads` a week) and finds the dates it names; an item
+that sets one within `watchUrgentDays` days is urgent and goes in the report's „What
+needs you". A source outside the regions is left out and named. What was seen is kept
+under `<state>/watch/` (`watchStatePath`), outside git. `watch save` records the run's
+verdict on each new item: `explainer` (a page explaining the rule from its official
+text), `tutorial` (with `question`, the buyer question it answers), `update` (with
+`route`, the page it changes), `question` (with `question`, a buyer question to propose
+to the owner) or `none`; each with a `note` saying why.
+
 ## The history
 
 Under `<main tree>/.discovery-harness/history/`, one folder per ISO week (`2026-W51`,
@@ -966,6 +1027,14 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   `date`, `more`, and its `commits`: `sha`, `short`, `date`, `subject`, `internal`,
   `strings`, `files`), and the run's `picks` (`release`, `notable`, `article`,
   `question`). Written by `changes`, its picks by `changes save`; the report reads it.
+- `<week>/watch.json` — what the watch list's sources published since the last check:
+  `checkedAt`, `listVersion`, `regions`, `sources` (each `id`, `name`, `status`,
+  `error`, `baseline` where it was read for the first time, `new`, `more`), `dropped`
+  (sources outside the regions, with `why`), `items` (each `id`, `source`, `kind`,
+  `region`, `sourceName`, `title`, `url`, `published`, `summary`, `dates` it sets
+  within `watchUrgentDays`, `due`, `urgent`, `read`), and `verdicts` by item id
+  (`verdict`, `note`, `question`, `route`). Written by `watch check`, its verdicts by
+  `watch save`; the report reads it.
 - `<week>/report.md` — the week's report. Written by `report`.
 - `baseline.json` — `{ week, searchWeek, takenAt }`: the first week with an AI check,
   set by the first `report` and never moved.
@@ -1109,6 +1178,13 @@ In `lib/defaults.mjs`, the same for every project:
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
   at a click rate of 1% or less, 10 sites cited instead, and 2 answers as the noise
   between two weeks.
+- `watchPath` — where the watch list goes: `discovery/watch.md`.
+- `watchMaxSources` — a watch list holds 25 sources at most.
+- `watchStatePath` — what the sources showed before, under the state folder: `watch/seen.json`.
+- `watchSeenKeep` — 500 addresses kept as seen per source.
+- `watchItemsPerSource` — 20 new items a source gives a week at most.
+- `watchItemReads` — `watch check` reads the pages of 10 new items a week at most.
+- `watchUrgentDays` — an item setting a date 60 days ahead or fewer is urgent.
 - **The models** (`ASSISTANTS` in the same file): `gpt-5.5` for ChatGPT, `sonar` for
   Perplexity, `claude-sonnet-5-5` for Claude, `gemini-3.5-flash` for Gemini, each with web
   search on. `DISCOVERY_HARNESS_MODEL_<ASSISTANT>` in the environment
@@ -1134,7 +1210,7 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`,
-  `competitors`, `tune`, `changes`, `research`, `report`.
+  `competitors`, `tune`, `changes`, `research`, `watch`, `report`.
 
 ## What a project may rely on
 
@@ -1148,7 +1224,7 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `competitors`, `tune`, `changes`, `research`, `report`.
+  `places`, `mention`, `competitors`, `tune`, `changes`, `research`, `watch`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
   `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
@@ -1157,5 +1233,6 @@ each old name and its new one. An addition joins the list in the same commit.
   pages, articles about an app change and research pieces included), a mention draft's (above, „The
   mention drafts"), a competitor record's (above, „The competitor records"), a tuning
   brief's (above, „The tuning briefs"), a changelog entry's (above, „The changelog
-  entries") and a research protocol's (above, „The research protocols").
+  entries"), a research protocol's (above, „The research protocols") and the watch
+  list's (above, „The watch list").
 - **The history's files** and the fields named above (above, „The history").

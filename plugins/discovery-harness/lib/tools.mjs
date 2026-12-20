@@ -110,6 +110,12 @@ export const TOOLS = [
     summary: 'original research (a tutorial whose steps were run, a case study before and after, a study with variants named first): the evidence, a checked protocol, and the owner\'s approval before anything runs',
   },
   {
+    name: 'watch',
+    run: 'node',
+    path: 'tools/watch/watch.mjs',
+    summary: "the watch list (the regulators, official journals, release feeds and news of the product's field, in its regions): what a draft is made from, a checked list, what each source published since the last run and which items set a date soon",
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

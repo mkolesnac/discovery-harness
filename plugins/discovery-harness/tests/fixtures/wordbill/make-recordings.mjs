@@ -289,8 +289,6 @@ const LEDGERLY = [
 ];
 write('competitor-pages.json', LEDGERLY);
 
-console.log(`wrote ${out}`);
-
 // ── Original research (part 7) ──────────────────────────────────────────────────
 // A study's two model calls, with what each API reports it used, and the public
 // records an analysis of real cases reads. Every organisation and record is invented.
@@ -318,3 +316,52 @@ write('research.json', [
   },
   { match: { method: 'GET', url: 'https://consumer-office.example/decisions/gone' }, status: 404, body: 'Not found' },
 ]);
+
+// ── The watch list ─────────────────────────────────────────────────────────────
+// The sources a Wordbill watch list follows, as they read on the first check, and in
+// later/ as they read a week on: the revenue office announces a rule with a date six
+// weeks ahead, the notices journal publishes it, and a news site and the XLIFF
+// standard's page each show one item more. Every office, journal and site is invented.
+const rss = (title, items) =>
+  `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${title}</title>${items
+    .map((i) => `<item><title>${i.title}</title><link>${i.link}</link><guid>${i.link}</guid><pubDate>${i.date}</pubDate><description><![CDATA[${i.text}]]></description></item>`)
+    .join('')}</channel></rss>`;
+const atom = (title, entries) =>
+  `<?xml version="1.0" encoding="utf-8"?><feed xmlns="http://www.w3.org/2005/Atom"><title>${title}</title>${entries
+    .map((e) => `<entry><title>${e.title}</title><link rel="alternate" href="${e.link}"/><id>${e.link}</id><updated>${e.date}</updated><summary>${e.text}</summary></entry>`)
+    .join('')}</feed>`;
+const newsPage = (links) => `<!doctype html><html lang="en"><body><nav><a href="/">Home of the XLIFF standard</a></nav><main><h1>News</h1><ul>${links.map((l) => `<li><a href="${l.href}">${l.text}</a></li>`).join('')}</ul></main></body></html>`;
+const REVENUE_OLD = [{ title: 'Office hours over the holidays', link: 'https://revenue.example/news/holiday-hours', date: 'Mon, 07 Dec 2026 09:00:00 GMT', text: 'Our offices close from 24 December to 1 January.' }];
+const REVENUE_NEW = { title: 'New reporting rule for payments to freelancers', link: 'https://revenue.example/news/freelancer-reporting', date: 'Wed, 23 Dec 2026 09:00:00 GMT', text: 'Businesses that pay freelancers report each payment.' };
+const NOTICES_OLD = [{ title: 'Notice 2026-118: fees for copies of records', link: 'https://notices.example/2026/118', date: '2026-12-01T00:00:00Z', text: 'Fees change from 2027-03-01.' }];
+const NOTICES_NEW = { title: 'Notice 2026-131: reporting payments to independent contractors', link: 'https://notices.example/2026/131', date: '2026-12-22T00:00:00Z', text: 'The rule takes effect on February 1, 2027.' };
+const NEWS_OLD = [{ title: 'Agencies raise per-word rates', link: 'https://translators-weekly.example/2026/rates', date: 'Fri, 11 Dec 2026 08:00:00 GMT', text: 'A survey of agencies.' }];
+const NEWS_NEW = { title: 'An AI agent that sends invoices goes viral', link: 'https://translators-weekly.example/2026/agent', date: 'Tue, 22 Dec 2026 08:00:00 GMT', text: 'Freelancers share an agent that drafts invoices.' };
+const XLIFF_OLD = [{ href: '/news/2-2-draft', text: 'XLIFF 2.2 draft open for comment' }];
+const XLIFF_NEW = { href: '/news/2-2-final', text: 'XLIFF 2.2 approved as a standard' };
+const get = (url, body, status = 200) => ({ match: { method: 'GET', url }, status, body });
+write('watch.json', [
+  get('https://revenue.example/news/rss', rss('Revenue Office news', REVENUE_OLD)),
+  get('https://notices.example/feed.atom', atom('Federal Notices', NOTICES_OLD)),
+  get('https://xliff.example/news', newsPage(XLIFF_OLD)),
+  get('https://translators-weekly.example/feed', rss("Translators' Weekly", NEWS_OLD)),
+  get('https://revenue.example/news/freelancer-reporting', '<html><body><h1>New reporting rule for payments to freelancers</h1><p>From 31 January 2027, every business that pays a freelancer more than $600 in a year reports each payment within 30 days.</p></body></html>'),
+  get('https://notices.example/2026/131', '<html><body><h1>Notice 2026-131</h1><p>Published 22.12.2026. The rule takes effect on February 1, 2027.</p></body></html>'),
+  get('https://gone.example/feed', 'Not found', 404),
+]);
+mkdirSync(join(out, 'later'), { recursive: true });
+writeFileSync(
+  join(out, 'later', 'watch-later.json'),
+  `${JSON.stringify(
+    [
+      get('https://revenue.example/news/rss', rss('Revenue Office news', [REVENUE_NEW, ...REVENUE_OLD])),
+      get('https://notices.example/feed.atom', atom('Federal Notices', [NOTICES_NEW, ...NOTICES_OLD])),
+      get('https://xliff.example/news', newsPage([XLIFF_NEW, ...XLIFF_OLD])),
+      get('https://translators-weekly.example/feed', rss("Translators' Weekly", [NEWS_NEW, ...NEWS_OLD])),
+    ],
+    null,
+    2,
+  )}\n`,
+);
+
+console.log(`wrote ${out}`);

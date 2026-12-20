@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { route, toolHeader } from '../lib/cli.mjs';
 import { findAppRoots } from '../lib/app.mjs';
-import { articlesFolderOf, decide, findSiteRoots, htmlLang, parseSets, sourceLanguage } from '../lib/setup.mjs';
+import { articlesFolderOf, decide, findSiteRoots, htmlLang, parseSets, regionsOf, sourceLanguage } from '../lib/setup.mjs';
 import { TOOLS } from '../lib/tools.mjs';
 import { PLUGIN_ROOT, cleanup, git, makeProject, run, tempDir } from './helpers.mjs';
 
@@ -131,7 +131,7 @@ describe('setup', () => {
   test('a site not live yet: no address, no property, nothing asked about them', () => {
     const { settings, ask } = decide({ current: null, recordText: '# What Wordbill does\n## Who buys it\n### A\n- Market: cz.\n', siteRoots: ['web'], detectedLanguage: 'cs', properties: null, keys: { claude: true }, sets: {} });
     expect(ask).toEqual([]);
-    expect(settings).toMatchObject({ siteRoot: 'web', siteUrl: null, searchConsole: { property: null }, language: 'cs', market: 'CZ', assistants: ['claude'], product: { name: 'Wordbill', domains: [] } });
+    expect(settings).toMatchObject({ siteRoot: 'web', siteUrl: null, searchConsole: { property: null }, language: 'cs', market: 'CZ', regions: ['CZ', 'EU'], assistants: ['claude'], product: { name: 'Wordbill', domains: [] } });
   });
 
   test('the site folder and its language are found in the repository', () => {
@@ -167,6 +167,19 @@ describe('setup', () => {
     expect(() => parseSets(['sample.A b=x {out}'])).toThrow(/small letters/);
   });
 
+  test('the regions: the buyers\' countries with the EU for a member state, kept once answered, asked where nothing says', () => {
+    const base = { current: null, detectedLanguage: 'en', properties: null, keys: {}, sets: {} };
+    expect(decide({ ...base, recordText: '# What Wordbill does\n### A\nMarket: cz.\n### B\nMarket: uk.\n' }).settings.regions).toEqual(['CZ', 'GB', 'EU']);
+    expect(regionsOf(['us', 'ca'])).toEqual(['US', 'CA']);
+    const none = decide({ ...base, recordText: '# What Wordbill does\n' });
+    expect(none.settings.regions).toBeUndefined();
+    expect(none.ask.find((a) => a.key === 'regions').options).toEqual(['global']);
+    expect(decide({ ...base, recordText: '# What Wordbill does\n', current: { regions: ['global'] } }).settings.regions).toEqual(['global']);
+    expect(decide({ ...base, recordText: '# What Wordbill does\n### A\nMarket: cz.\n', sets: parseSets(['regions=sk, eu']) }).settings.regions).toEqual(['SK', 'EU']);
+    expect(() => parseSets(['regions=global,CZ'])).toThrow(/global stands alone/);
+    expect(() => parseSets(['regions=Czechia'])).toThrow(/neither a country code/);
+  });
+
   test("the site's folder for articles: the one its pages use, else /blog, or the owner's", () => {
     expect(articlesFolderOf(['/', '/pricing', '/features/word-counts', '/blog/a', '/blog/b', '/guides/c'])).toBe('/blog');
     expect(articlesFolderOf(['/guides/a', '/guides/b', '/blog/c'])).toBe('/guides');
@@ -198,6 +211,7 @@ describe('setup', () => {
       product: { name: 'Wordbill', aliases: [], domains: ['wordbill.example'] },
       language: 'en',
       market: 'US',
+      regions: ['US'],
       assistants: ['chatgpt', 'claude', 'gemini'],
       questions: 'discovery/questions.md',
       competitors: [],

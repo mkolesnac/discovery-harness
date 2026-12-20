@@ -84,6 +84,24 @@ export const RECORD_KINDS = ['regulator', 'court', 'official', 'organisation'];
  */
 export const SAMPLE_KINDS = ['own', 'made', 'permission'];
 
+/** The member states of the European Union (ISO 3166-1; Greece is GR): a product sold in one is under EU law too. */
+export const EU_MEMBERS = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
+
+/**
+ * The kinds of source the watch list holds: a regulator's own news or decisions, an
+ * official journal (where laws and rules are published), the releases of a tool or a
+ * standard the product rests on, and news of the product's field (a signal, never a
+ * source a page cites).
+ */
+export const WATCH_KINDS = ['regulator', 'journal', 'releases', 'news'];
+
+/**
+ * What the weekly run made of a new item on the watch list: a regulatory explainer, a
+ * tutorial (a buyer question it answers), an update to a page the site has, a buyer
+ * question to propose to the owner, or nothing.
+ */
+export const WATCH_VERDICTS = ['explainer', 'tutorial', 'update', 'question', 'none'];
+
 export const DEFAULTS = {
   /** Where setup puts the question set, relative to the project root. */
   questionsPath: 'discovery/questions.md',
@@ -224,6 +242,20 @@ export const DEFAULTS = {
     claude: { model: 'claude-sonnet-5-5', input: 2, output: 10, read: '2026-12-20' },
     gemini: { model: 'gemini-3.5-flash', input: 1.5, output: 9, read: '2026-12-20' },
   },
+  /** Where the watch list goes, relative to the project root (tracked): the sources the weekly run reads for news of the field. */
+  watchPath: 'discovery/watch.md',
+  /** Sources the watch list holds at most. */
+  watchMaxSources: 25,
+  /** Where what the watch list's sources showed before is kept, under the state folder (never in git). */
+  watchStatePath: 'watch',
+  /** Addresses kept per source as seen, newest first. */
+  watchSeenKeep: 500,
+  /** New items one source gives a week at most; past it, the oldest wait for no one and the report says how many. */
+  watchItemsPerSource: 20,
+  /** Pages of new items from a regulator or an official journal `watch check` reads a week at most, for the dates they set. */
+  watchItemReads: 10,
+  /** An item from a regulator or an official journal that sets a date this many days ahead or fewer is urgent. */
+  watchUrgentDays: 60,
   /** Seconds one API call may take. */
   requestTimeoutSeconds: 120,
   /** The report's lists. */

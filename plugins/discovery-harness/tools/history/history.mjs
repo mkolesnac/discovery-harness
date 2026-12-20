@@ -7,7 +7,8 @@
  * Says which weeks of search data are due (fetched by `search-data`), whether this
  * week's index status (`index-status`), AI check (`ai-check`) and report (`report`) are
  * still to take, whether the competitor records' pages are due a re-read
- * (`competitors check`, only where a record exists), which week is the baseline, and which weeks since the baseline have no
+ * (`competitors check`, only where a record exists), whether the watch list's sources
+ * are due a read (`watch check`) or the list is still to draft, which week is the baseline, and which weeks since the baseline have no
  * AI check (those cannot be taken any more). Search and index status are due only
  * where the settings name a Search Console property and its key file is in place. The weekly skill runs it first.
  *
@@ -16,7 +17,7 @@
  * Tested by `history.test.mjs`.
  */
 import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { UsageError } from '../../lib/errors.mjs';
@@ -41,6 +42,7 @@ async function main() {
     searchConnected: cfg.searchConnected,
     hasCompetitorRecords: listRecords(cfg.projectRoot).length > 0,
     hasApp: !!cfg.appRoot,
+    hasWatchList: existsSync(resolve(cfg.projectRoot, DEFAULTS.watchPath)),
   });
   if (flags.json) {
     console.log(JSON.stringify(status, null, 2));
@@ -58,6 +60,7 @@ async function main() {
       `pages worth a fix: ${yes(status.tuningDue)}`,
       `competitors' pages: ${status.competitorsDue ? 'due' : 'done, or no record yet'}`,
       `app changes: ${status.changesDue ? 'due' : cfg.appRoot ? 'done' : 'no app source set'}`,
+      `news on the watch list: ${status.watchDue ? 'due' : status.watchListDue ? 'no watch list yet: the run drafts one' : 'done'}`,
       `report: ${yes(status.reportDue)}`,
       `baseline: ${status.baseline ? status.baseline.week : 'not taken yet'}`,
       ...(status.missedAiWeeks.length ? [`weeks with no AI check: ${status.missedAiWeeks.join(', ')}`] : []),

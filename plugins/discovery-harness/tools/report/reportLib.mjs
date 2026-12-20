@@ -5,6 +5,7 @@
  */
 import { ASSISTANTS, DEFAULTS } from '../../lib/defaults.mjs';
 import { weekRange } from '../../lib/weeks.mjs';
+import { daysUntil } from '../../lib/watch.mjs';
 import { isIndexed } from '../index-status/indexStatusLib.mjs';
 
 const nf = new Intl.NumberFormat('en-US');
@@ -155,7 +156,7 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning, appChanges }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, competitors, tuning, appChanges, watch, today }) {
   const out = [];
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
@@ -182,9 +183,17 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
     if (r.notable === 0) continue;
     out.push(`The app's ${r.tag ? `release ${r.name}` : `changes up to ${r.date}`} has no changelog entry yet (${r.notable} change${r.notable === 1 ? '' : 's'} a buyer may notice). The weekly run you type writes it.`);
   }
+  for (const i of watch?.urgent || []) {
+    const n = daysUntil(today, i.due);
+    out.push(`${i.sourceName} published "${i.title}"${i.url ? ` (${i.url})` : ''}, which sets ${i.due}, ${n} day${n === 1 ? '' : 's'} from now. Read what it asks of you${i.verdict?.verdict === 'explainer' ? '; the weekly run you type proposes an explainer of it' : ''}.`);
+  }
+  for (const i of watch?.proposed || []) out.push(`From "${i.title}", the run proposes a new buyer question: "${i.verdict.question}". Tell the weekly run you type whether to add it to the set; nothing is written for it before you do.`);
+  if (watch?.missing) out.push('There is no watch list yet, so nothing in your field (a new law, a regulator\'s decision, a tool\'s release) is followed. The weekly run you type drafts one for you to confirm.');
   if (ai && ai.competitors.length === 0) out.push(`No competitors are set, so the report cannot say who is named instead of ${product}. Tell the weekly run which ones to watch.`);
   return out;
 }
+
+const VERDICT_WORDS = { explainer: 'an explainer', tutorial: 'a tutorial', update: 'an update to a page', question: 'a new buyer question proposed', none: 'nothing' };
 
 /**
  * The report. `data` = { week, today, product, questions (the set), search, prevSearch,
@@ -210,7 +219,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, today: data.today });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -314,6 +323,20 @@ export function buildReport(data, d = DEFAULTS.report) {
       for (const a of ac.articles) L.push(`| ${cell(a.route)} | ${cell(a.release)} | ${a.written} | ${a.live ? 'yes' : 'not yet'} |`);
       L.push('');
     }
+  }
+
+  const wt = data.watch;
+  if (wt && !wt.missing && (wt.items.length || wt.failed.length || wt.dropped.length || wt.baseline.length)) {
+    L.push('## News in your field', '');
+    L.push(`What the sources on the watch list published since the last run, in ${cell(product)}'s regions (${(wt.regions || []).join(', ')}). A new law or a regulator's decision may get an explainer built from the official text, a new tool or topic a tutorial where it answers a buyer question, and a change a page the site has describes gets an update. News is a signal, never a source a page cites; most weeks nothing here needs a page, and that is fine.`, '');
+    if (wt.items.length) {
+      L.push('| Source | Item | Sets a date | What the run made of it |', '| --- | --- | --- | --- |');
+      for (const i of wt.items) L.push(`| ${cell(i.sourceName)} | ${cell(i.url ? `[${i.title}](${i.url})` : i.title)} | ${i.due ?? '–'} | ${i.verdict ? cell(`${VERDICT_WORDS[i.verdict.verdict]}: ${i.verdict.note}`) : 'not weighed yet'} |`);
+      L.push('');
+    } else L.push('Nothing new this week.', '');
+    if (wt.baseline.length) L.push(`Read for the first time: ${wt.baseline.map(cell).join(', ')}. What they show now is noted; from the next run, only what is new counts.`, '');
+    if (wt.failed.length) L.push(`Did not answer: ${wt.failed.map((f) => `${cell(f.name)} (${f.error})`).join(', ')}. The next run tries again.`, '');
+    if (wt.dropped.length) L.push(`Left out, outside your regions: ${wt.dropped.map((d) => cell(d.name)).join(', ')}. The weekly run you type proposes a list without them.`, '');
   }
 
   const ms = data.mentions;
