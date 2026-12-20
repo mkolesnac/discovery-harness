@@ -1484,7 +1484,14 @@ prompts on a terminal, and none is meant for the owner to type.
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
   `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `posts`,
-  `competitors`, `tune`, `changes`, `research`, `watch`, `native-check`, `report`.
+  `competitors`, `tune`, `changes`, `research`, `watch`, `native-check`, `preview`,
+  `report`.
+- `discovery-harness preview [--json]` — a dry run of the choice of pages, writing
+  nothing and asking no assistant: what `/discovery-harness:preview` judges the topics
+  from (the settings, or what setup would work out where there are none; the product
+  record; the questions with their newest AI evidence; the searches; the site's pages;
+  the briefs, research protocols, competitors and watch list; the ceiling and the bar)
+  and what a real run's new page waits on now.
 
 ## What a project may rely on
 
@@ -1494,14 +1501,15 @@ tag's first number moves, with a section of the README, „Upgrading from <N>.x"
 each old name and its new one. An addition joins the list in the same commit.
 `tests/interface.test.mjs` fails when this list and the plugin disagree.
 
-- **The skill:** `/discovery-harness:weekly`, which takes no arguments.
+- **The skills:** `/discovery-harness:weekly` and `/discovery-harness:preview`, neither
+  of which takes arguments.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
   `places`, `mention`, `posts`, `competitors`, `tune`, `changes`, `research`, `watch`,
-  `native-check`, `report`.
-- **The docs**, by the names `discovery-harness docs path <name>` takes: `settings`,
-  `weekly`.
+  `native-check`, `preview`, `report`.
+- **The docs**, by the names `discovery-harness docs path <name>` takes: `preview`,
+  `settings`, `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
   (above, „The product record"), a page brief's (above, „The page briefs", comparison

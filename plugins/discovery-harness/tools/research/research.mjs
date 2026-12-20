@@ -82,9 +82,9 @@ import { parseQuestions } from '../../lib/questions.mjs';
 import { approveText, checkProtocol, fingerprint, formatProtocol, isApproved, limitsOf, parseProtocol, researchProblems } from '../../lib/research.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
-import { briefsDir, commitToNewBranch, heldPages, knownPages, listBriefs, writtenInWindow } from '../brief/briefStore.mjs';
+import { briefsDir, commitToNewBranch, heldPages, knownPages, listBriefs } from '../brief/briefStore.mjs';
 import { questionEvidence } from '../gaps/gapsLib.mjs';
-import { listProtocols, protocolPath, protocolsInWindow, researchDir } from './researchStore.mjs';
+import { listProtocols, pagesTaken, protocolPath, protocolsInWindow, researchDir } from './researchStore.mjs';
 import { filesUnder, listAttempts, runAttempt, stepTexts } from './researchRun.mjs';
 
 const readStdin = async () => {
@@ -110,12 +110,6 @@ function appFiles(cfg) {
   } catch {
     return null;
   }
-}
-
-/** The new pages the window has taken: briefs written in it, and protocols begun in it whose page has no brief yet. */
-function pagesTaken(briefs, protocols, today, except = null) {
-  const routes = new Set(briefs.map((b) => b.route));
-  return writtenInWindow(briefs, today) + protocolsInWindow(protocols, today).filter((p) => p.slug !== except && !routes.has(p.route)).length;
 }
 
 /** The pieces begun in the window: research of the four kinds, or explainers (each kind has its own ceiling). */

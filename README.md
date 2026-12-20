@@ -98,6 +98,25 @@ For each page you choose:
 - once the page is live, the report tracks it: whether Google indexed it, the searches
   it was written for, and whether the assistants now name your product and cite it.
 
+### Seeing the topics first
+
+To see which pages and articles the plugin would consider for your site before it
+drafts anything, type:
+
+```
+/discovery-harness:preview
+```
+
+It writes nothing, makes no branch, asks no AI assistant and needs no key, and it works
+before the plugin is set up: where there is no product record or question set yet, it
+drafts them in the conversation only. It lists each topic with the buyer question
+behind it, whether it would be a new section of a page you have or a new page, the
+research pieces that fit your product (a tutorial, a case study, a study, an analysis of
+public cases, an explainer of a rule in your regions), what each would rest on, and
+whether it would pass the bar below today. Before your site is live and the AI answers
+are measured, every new page waits for that evidence, and the preview says so. It is a
+map of possible topics, not a schedule.
+
 ### Few pages, each worth reading
 
 Search engines and AI assistants pass over pages that say nothing new, and a site that
