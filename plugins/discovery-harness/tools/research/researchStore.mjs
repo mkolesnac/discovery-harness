@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { parseProtocol } from '../../lib/research.mjs';
-import { windowOf } from '../brief/briefStore.mjs';
+import { windowOf, writtenInWindow } from '../brief/briefStore.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
 
 export function researchDir(projectRoot) {
@@ -35,4 +35,10 @@ export function listProtocols(projectRoot) {
 export function protocolsInWindow(protocols, today) {
   const { from, to } = windowOf(today);
   return protocols.filter((p) => p.written && weekOf(p.written) >= from && weekOf(p.written) <= to);
+}
+
+/** The new pages the window has taken: briefs written in it, and protocols begun in it whose page has no brief yet. */
+export function pagesTaken(briefs, protocols, today, except = null) {
+  const routes = new Set(briefs.map((b) => b.route));
+  return writtenInWindow(briefs, today) + protocolsInWindow(protocols, today).filter((p) => p.slug !== except && !routes.has(p.route)).length;
 }

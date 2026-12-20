@@ -42,7 +42,7 @@ test('the docs listed are the docs there are', () => {
 
 test('the skills listed are the skills there are', () => {
   const skills = readdirSync(join(PLUGIN_ROOT, 'skills')).filter((d) => existsSync(join(PLUGIN_ROOT, 'skills', d, 'SKILL.md')));
-  const listed = [...bullet(rely, 'The skill:').matchAll(/\/discovery-harness:([a-z-]+)/g)].map((m) => m[1]);
+  const listed = [...bullet(rely, 'The skills:').matchAll(/\/discovery-harness:([a-z-]+)/g)].map((m) => m[1]);
   expect(listed.sort()).toEqual(skills.sort());
   for (const s of skills) {
     const text = readFileSync(join(PLUGIN_ROOT, 'skills', s, 'SKILL.md'), 'utf8');
@@ -68,7 +68,7 @@ test("the plugin's manifest has no version: the commit is the version", () => {
 });
 
 test('no doc or skill names a path into the plugin for a project to call', () => {
-  for (const f of ['skills/weekly/SKILL.md', 'docs/weekly.md']) {
+  for (const f of ['skills/weekly/SKILL.md', 'docs/weekly.md', 'skills/preview/SKILL.md', 'docs/preview.md']) {
     const text = readFileSync(join(PLUGIN_ROOT, f), 'utf8');
     expect(text, f).not.toMatch(/CLAUDE_PLUGIN_ROOT|node \S+\.mjs|tools\/\S+\.mjs/);
   }

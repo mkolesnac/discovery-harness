@@ -128,6 +128,12 @@ export const TOOLS = [
     summary: "a blind native reader for a draft: each line read alone, by a fresh model call, for whether it was carried over from another language or reads as written by a model; the native examples of the buyers' language, and the reader's calibration on them",
   },
   {
+    name: 'preview',
+    run: 'node',
+    path: 'tools/preview/preview.mjs',
+    summary: 'a dry run, writing nothing: what the choice of pages is judged from (the product record, the questions and their evidence, the site\'s pages, the ceiling) and what a new page waits on now',
+  },
+  {
     name: 'report',
     run: 'node',
     path: 'tools/report/report.mjs',

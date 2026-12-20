@@ -382,13 +382,14 @@ export function sourceText(root, depth = 4) {
   return out.join('\n');
 }
 
-/** Runs `setup` with the dispatcher's io; returns the exit code. */
-export async function runSetup(args, io) {
-  const { flags } = parseFlags(args, { 'dry-run': 'bool', yes: 'bool', json: 'bool', set: 'list' });
-  if (!!flags['dry-run'] === !!flags.yes) throw new UsageError('setup takes --dry-run or --yes');
-  const sets = parseSets(flags.set);
-  const ctx = projectContext(io.cwd, io.env);
-  const existing = readSettings(ctx.settingsPath, io.pluginRoot);
+/**
+ * What setup works out, writing nothing: the settings it would write, what it must ask,
+ * its notes, the site and app folders it found and the Search Console properties the
+ * key sees. `setup --dry-run` prints it; `preview` works from it where the project has
+ * no settings file yet.
+ */
+export async function detectSettings({ ctx, env, pluginRoot, sets = {} }) {
+  const existing = readSettings(ctx.settingsPath, pluginRoot);
   const current = existing.settings ?? null;
 
   const notes = [];
@@ -400,10 +401,10 @@ export async function runSetup(args, io) {
   let detectedLanguage = root ? sourceLanguage(resolve(ctx.projectRoot, root)) : null;
 
   let properties = null;
-  const sc = searchConsoleKeyStatus(ctx.userStateDir, io.env);
+  const sc = searchConsoleKeyStatus(ctx.userStateDir, env);
   if (sc.state === 'ok') {
     try {
-      properties = await client({ keyPath: sc.path, env: io.env }).sites();
+      properties = await client({ keyPath: sc.path, env }).sites();
     } catch (err) {
       if (!(err instanceof HarnessError)) throw err;
       notes.push(`Search Console: ${err.message}`);
@@ -413,20 +414,30 @@ export async function runSetup(args, io) {
   const liveUrl = sets.siteUrl || (properties?.length === 1 ? propertyUrl(properties[0].property) : current?.siteUrl);
   if (!detectedLanguage && liveUrl) {
     try {
-      const res = await request({ url: liveUrl.replace(/\/*$/, '/') }, io.env);
+      const res = await request({ url: liveUrl.replace(/\/*$/, '/') }, env);
       if (res.status === 200) detectedLanguage = htmlLang(res.text);
     } catch (err) {
       if (!(err instanceof HarnessError)) throw err;
     }
   }
 
-  const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, io.env)).map((p) => p.route) : [];
+  const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, env)).map((p) => p.route) : [];
   const profiles = root ? profilesIn(sourceText(resolve(ctx.projectRoot, root))) : [];
-  const { settings, ask, regionsDetected, socialDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, profiles, properties, keys: keysSet(io.env), sets });
+  const { settings, ask, regionsDetected, socialDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, profiles, properties, keys: keysSet(env), sets });
   if (!sets.articlesRoute && !current?.articlesRoute && !articlesFolderOf(pageRoutes)) notes.push(`the site has no folder for articles yet: new pages go under ${settings.articlesRoute} (--set articlesRoute=<path> to choose another)`);
   if (regionsDetected) notes.push(`the regions were read from the buyers' markets: ${settings.regions.join(', ')}; the weekly run confirms them with the owner (--set regions=… to change them)`);
   if (socialDetected) notes.push(`the social profiles were read from the site's links: ${settings.social.map((x) => x.profile).join(', ')}; the weekly run confirms them with the owner (--set social=… to change them)`);
-  const report = { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
+  return { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
+}
+
+/** Runs `setup` with the dispatcher's io; returns the exit code. */
+export async function runSetup(args, io) {
+  const { flags } = parseFlags(args, { 'dry-run': 'bool', yes: 'bool', json: 'bool', set: 'list' });
+  if (!!flags['dry-run'] === !!flags.yes) throw new UsageError('setup takes --dry-run or --yes');
+  const sets = parseSets(flags.set);
+  const ctx = projectContext(io.cwd, io.env);
+  const report = await detectSettings({ ctx, env: io.env, pluginRoot: io.pluginRoot, sets });
+  const { settings, ask, notes } = report;
 
   if (flags['dry-run']) {
     if (flags.json) io.out(JSON.stringify(report, null, 2));
