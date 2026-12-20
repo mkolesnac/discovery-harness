@@ -247,7 +247,42 @@ branch, `discovery/change-<release or page>-<date>`, for you to merge.
 You can also tell it what you want in the same command's conversation: "change the
 buyer questions", "watch Ledgerly too", "write the first suggested page", "compare us
 with Ledgerly", "I posted the forum reply at …", "write the title fix", "write the changelog for 1.4",
-or "the site is live now".
+"plan a tutorial on rush fees", or "the site is live now".
+
+### Original research
+
+The pages assistants and search engines cite most are the ones nobody else has:
+first-hand material. Rarely, at most one piece in four weeks and within the two new
+pages, the plugin makes one, in one of four kinds:
+
+- a **tutorial**: one real task done with your product, step by step, every command
+  run and its real output shown;
+- a **case study**: your product applied to one sample, before and after, side by side;
+- a **study**: a question near your product's subject answered by measuring, either an
+  experiment (the same input through several AI models, settings or tools) or a survey
+  of public pages (the same checks on each of several pages);
+- an **analysis of real cases**: what happened in past cases, from public records alone
+  (a regulator's decision, a court's ruling, an official report).
+
+Not every kind fits every product: an app that transforms nothing has no case study.
+A kind is used only where a question clears its bar.
+
+Each piece starts as a **research protocol**: the question, the method, the sample and
+whose it is, every step, what is measured, and the limits (steps, minutes, and money
+for the model calls the plugin makes). You approve it before anything runs, and a
+change after your yes voids it. The run then does exactly that and keeps what each step
+did: the command and its output, the files it made, each public page as it was that
+day, each screenshot. A failed step is recorded, never retried quietly, and a study
+reports every variant, the poor results too. The page may say nothing the run did not
+record, and its branch, `discovery/research-<slug>`, carries what the run made so a
+reader can reproduce it.
+
+Running your product on a sample is a command you set once (the setting `samples`),
+whatever your product is: a command-line tool, a script against a staging copy, or an
+AI agent started without a screen. An analysis names organisations as their records do,
+and never a whistleblower, a victim or a witness who has not made themselves public.
+When your app changes the files a published tutorial depends on, the run does the
+tutorial again and suggests an update to the page where a step no longer works.
 
 ### What you do once
 
@@ -420,9 +455,9 @@ The parts come in the order they are expected to move the measurements most:
 7. **Original research**: a tutorial whose every step was run, a case study of your
    product on one sample before and after, a study that answers a question near your
    product's subject by an experiment or a survey of public pages, or an analysis of
-   real past cases from public records, each shipped with what it ran or read. Being
-   built: the research protocol you approve before anything runs and the runs are
-   built; the page comes next.
+   real past cases from public records, each shipped with what it ran or read. Built:
+   the research protocol you approve before anything runs, the runs, the page and its
+   branch, and the reruns of a tutorial after the app changes.
 
 ## Upgrading from 1.x
 
@@ -489,7 +524,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness competitors` | Shows and writes the competitor records, re-reads the pages they rest on, lists the products named that nobody watches |
 | `discovery-harness tune` | Finds the pages worth a fix and why; saves the week's picks; writes a checked tuning brief and puts it on a branch; checks whether each fix is live |
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
-| `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did |
+| `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did; puts a piece on a branch; runs a published tutorial again |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 

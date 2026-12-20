@@ -301,3 +301,20 @@ export async function runAttempt(cfg, p, { slug, n, today, env = process.env, br
   writeJson(join(dir, 'run.json'), record);
   return { ...record, dir };
 }
+
+/**
+ * What each step of an attempt recorded, as the text a claim's numbers and quotes are
+ * checked against: Map(step id → { kind, ok, text }). The text is the step's record,
+ * and the page a read step kept or the file a model's answer was saved as.
+ */
+export function stepTexts(attempt) {
+  const out = new Map();
+  for (const s of attempt.steps) {
+    const parts = [JSON.stringify(s), s.stdout ?? '', s.stderr ?? ''];
+    const dir = join(attempt.dir, 'out', s.id);
+    if (s.kind === 'read' && existsSync(join(dir, 'page.txt'))) parts.push(readFileSync(join(dir, 'page.txt'), 'utf8'));
+    if (s.kind === 'ask') for (const f of s.files || []) parts.push(readFileSync(join(dir, f.path), 'utf8'));
+    out.set(s.id, { kind: s.kind, ok: s.ok, text: parts.join('\n') });
+  }
+  return out;
+}

@@ -44,7 +44,7 @@
  * volume, never a target.
  */
 
-const CLAIM = /^(?:\d+\.|-)\s+(.+?)\s+\[(fact|source|change):\s*(.+?)\]\s*$/;
+const CLAIM = /^(?:\d+\.|-)\s+(.+?)\s+\[(fact|source|change|run):\s*(.+?)\]\s*$/;
 
 /** A URL-safe slug from a route's last part, or from the question. */
 export function slugOf(route, question = '') {
@@ -58,8 +58,8 @@ export function slugOf(route, question = '') {
     .slice(0, 60) || 'page';
 }
 
-/** A claim's basis as a brief writes it: `[fact: …]`, `[change: <commit>, <date>]` or `[source: <address>, read <date>]`. */
-export const basisText = (c) => (c.fact ? `[fact: ${c.fact}]` : c.change ? `[change: ${c.change.commit}, ${c.change.date}]` : `[source: ${c.source.url}, read ${c.source.read}]`);
+/** A claim's basis as a brief writes it: `[fact: …]`, `[change: <commit>, <date>]`, `[run: <step>]` or `[source: <address>, read <date>]`. */
+export const basisText = (c) => (c.fact ? `[fact: ${c.fact}]` : c.change ? `[change: ${c.change.commit}, ${c.change.date}]` : c.run ? `[run: ${c.run.step}]` : `[source: ${c.source.url}, read ${c.source.read}]`);
 
 /** A screenshot's step in a brief's words: click <selector>, type <selector> = <text>, wait <ms>, wait for <selector>. */
 export function formatStep(s) {
@@ -104,6 +104,34 @@ function parseScreenshots(body) {
     .map((m) => ({ name: m[1], shows: m[2], path: m[3], commit: m[4], steps: m[5] ? m[5].split(/;\s*/).filter(Boolean).map(parseStep) : [] }));
 }
 
+/** A research piece's section of a brief (part 7): the protocol and attempt it rests on, and what the research found, each claim on a step of that attempt. */
+function formatResearch(r) {
+  return [
+    '## What the research found',
+    '',
+    `- Protocol: ${r.protocol}`,
+    `- Attempt: ${r.attempt}`,
+    ...(r.sampleLine ? [`- Sample: ${oneLine(r.sampleLine)}`] : []),
+    `- Screenshots: ${r.screenshots?.length ? r.screenshots.join(', ') : 'none'}`,
+    '',
+    ...(r.claims || []).map((x, i) => `${i + 1}. ${x.text.trim()} ${basisText(x)}`),
+    '',
+  ];
+}
+
+function parseResearch(body) {
+  if (body === null) return null;
+  const field = (name) => new RegExp(`^- ${name}:\\s*(.+)$`, 'm').exec(body)?.[1]?.trim() ?? null;
+  const shots = field('Screenshots');
+  return {
+    protocol: field('Protocol'),
+    attempt: field('Attempt') ? Number(field('Attempt')) : null,
+    ...(field('Sample') ? { sampleLine: field('Sample') } : {}),
+    screenshots: !shots || shots === 'none' ? [] : shots.split(/,\s*/).filter(Boolean),
+    claims: claimsUnder(body),
+  };
+}
+
 /** The brief's text from its JSON (`brief write`'s stdin). */
 export function formatBrief(b, { product, written, refreshed = null }) {
   const list = (items) => items.map((c) => `- ${c.text.trim()} ${basisText(c)}`);
@@ -133,6 +161,7 @@ export function formatBrief(b, { product, written, refreshed = null }) {
     '',
     ...(b.considered?.length ? ['## Why not a page the site has', '', ...b.considered.map((c) => `- ${c.route}: ${oneLine(c.why)}`), ''] : []),
     ...(b.change ? formatChange(b.change) : []),
+    ...(b.research ? formatResearch(b.research) : []),
     ...(b.compare ? formatCompare(b.compare, product) : []),
     '## What the page must not say',
     '',
@@ -197,7 +226,7 @@ function parseCompare(heading, body, product) {
 }
 
 /** A claim from its text and its basis as a brief writes it (`fact`, `change` or `source`, and what follows the colon). */
-export const claimOf = (text, kind, value) => (kind === 'fact' ? { text, fact: value.trim() } : kind === 'change' ? { text, change: parseChange(value) } : { text, source: parseSource(value) });
+export const claimOf = (text, kind, value) => (kind === 'fact' ? { text, fact: value.trim() } : kind === 'change' ? { text, change: parseChange(value) } : kind === 'run' ? { text, run: { step: value.trim() } } : { text, source: parseSource(value) });
 
 function claimsUnder(section) {
   return (section || '')
@@ -262,6 +291,7 @@ export function parseBrief(text) {
     unique: claimsUnder(get('What only')),
     mustNot: claimsUnder(get('What the page must not say')),
     change: changeHeading ? { release: changeHeading.replace(/^What changed in\s+/, '').trim(), claims: claimsUnder(sec[changeHeading].join('\n')), screenshots: parseScreenshots(get('Screenshots')) } : null,
+    research: parseResearch(sec['What the research found'] ? sec['What the research found'].join('\n') : null),
     compare: parseCompare(compareHeading, compareHeading ? sec[compareHeading].join('\n') : '', /^## What only (.+) can say$/m.exec(text)?.[1] ?? null),
     links: {
       to: [...get('Links').matchAll(/^- To:\s*(\S+)/gm)].map((m) => m[1]),
@@ -314,7 +344,7 @@ export function factSection(name, factSections) {
  * facts; a rating or a quote never rests on a fact; a source has its address and the
  * date it was read. Shared by page briefs and mention drafts.
  */
-export function claimProblems(where, c, factSections, commits = null, alsoAllowed = []) {
+export function claimProblems(where, c, factSections, commits = null, alsoAllowed = [], runSteps = null) {
   const errors = [];
   const label = `${where} "${c.text.slice(0, 50)}${c.text.length > 50 ? '…' : ''}"`;
   if (c.fact) {
@@ -341,6 +371,17 @@ export function claimProblems(where, c, factSections, commits = null, alsoAllowe
       for (const n of numbersIn(c.text)) if (!inCommit.has(n)) errors.push(`${label}: ${n} is not in ${k.short}`);
     }
     if (RATING.test(c.text) || QUOTE.test(c.text)) errors.push(`${label}: a rating or a quote needs an outside source, not a commit`);
+    QUOTE.lastIndex = 0;
+  } else if (c.run) {
+    if (where === 'only') errors.push(`${label}: what only this product can say rests on its facts, not on a research run`);
+    const step = runSteps?.get(c.run.step);
+    if (!runSteps) errors.push(`${label}: it rests on a research run, and the brief rests on none`);
+    else if (!step) errors.push(`${label}: the run has no step ${c.run.step}`);
+    else {
+      const inStep = new Set([...alsoAllowed, ...numbersIn(step.text)]);
+      for (const n of numbersIn(c.text)) if (!inStep.has(n)) errors.push(`${label}: ${n} is not in what step ${c.run.step} recorded`);
+    }
+    if (QUOTE.test(c.text) && !(step && step.text.includes(new RegExp(QUOTE.source).exec(c.text)?.[1] ?? '\u0000'))) errors.push(`${label}: it quotes words step ${c.run.step} did not record`);
     QUOTE.lastIndex = 0;
   } else errors.push(`${label}: it rests on neither a fact nor a source`);
   return errors;
@@ -425,6 +466,7 @@ export function checkBrief(b, {
   maxArticles = Infinity,
   maxScreenshots = Infinity,
   questionIds = null,
+  runSteps = null,
 }) {
   const errors = [];
   if (!b.question?.trim()) errors.push('the brief has no question');
@@ -438,15 +480,17 @@ export function checkBrief(b, {
     ...(b.unique || []).map((c) => ['only', c]),
     ...(b.mustNot || []).map((c) => ['must not', c]),
   ];
-  for (const [where, c] of all) errors.push(...claimProblems(where === 'adds' ? 'claim' : where, c, factSections, commits).map((e) => (where === 'adds' ? e.replace(/^claim /, 'what it adds ') : e)));
+  for (const [where, c] of all) errors.push(...claimProblems(where === 'adds' ? 'claim' : where, c, factSections, commits, [], runSteps).map((e) => (where === 'adds' ? e.replace(/^claim /, 'what it adds ') : e)));
   if (questionIds) for (const q of [b.questionId, ...(b.alsoAnswers || [])].filter(Boolean)) if (!questionIds.includes(q)) errors.push(`${q} is not a question of the set`);
 
   // Substance: enough to stand as a page, more than the pages that answer it now.
   const rows = (b.compare?.rows || []).map((r) => r.theirs).filter(Boolean);
   // A comparison's rows and an article's changes are part of what the page says.
-  const said = (b.claims?.length ?? 0) + (b.change?.claims?.length ?? 0) + (b.compare?.rows?.length ?? 0);
+  const said = (b.claims?.length ?? 0) + (b.change?.claims?.length ?? 0) + (b.compare?.rows?.length ?? 0) + (b.research?.claims?.length ?? 0);
   if (said < minClaims) errors.push(`the page says ${said} thing(s); a page of its own says ${minClaims} at least, or it is a paragraph for a page the site has`);
-  const sourced = [...(b.claims || []), ...rows].filter((c) => c.source).length;
+  // A claim on a public page the research read, kept as it was that day, is sourced too.
+  const readOnRun = (c) => c.run && runSteps?.get(c.run.step)?.kind === 'read';
+  const sourced = [...(b.claims || []), ...rows, ...(b.research?.claims || [])].filter((c) => c.source || readOnRun(c)).length;
   if (sourced < minSourced) errors.push(`${sourced} claim(s) rest on an outside source; a page holds ${minSourced} at least, so it says more about the reader's problem than about ${product}`);
   if (!b.ranksNow?.length) errors.push('"What answers it now" is empty: read the pages the assistants cite and Google shows for the question, and say what each lacks');
   for (const r of b.ranksNow || []) {
@@ -471,6 +515,14 @@ export function checkBrief(b, {
     }
     for (const h of held) errors.push(`${h.route} has moved nothing: ${h.why} Rework or retire it before the site takes another new page`);
     if (pagesInWindow >= maxNewPages) errors.push(`${pagesInWindow} new page(s) were briefed in the last ${windowWeeks} week(s), the ceiling (${maxNewPages}); the ceiling is the most, never a target`);
+  }
+  if (b.research) {
+    if (!b.research.claims?.length) errors.push('"What the research found" holds no claim');
+    for (const c of b.research.claims || []) {
+      if (!c.run) errors.push(`"What the research found": "${c.text.slice(0, 50)}" rests on no step of the run`);
+      else errors.push(...claimProblems('research', c, factSections, null, [], runSteps));
+    }
+    if (!b.questionId) errors.push('a research piece answers a buyer question of the set (questionId)');
   }
   if (b.change) {
     // The release's own name ("v1.4.0") may be said of it.
@@ -507,16 +559,17 @@ export function says(pageText, claimText) {
 export function checkPage(pageText, b, { what = 'the page', of = 'brief' } = {}) {
   const errors = [];
   const rows = (b.compare?.rows || []).flatMap((r) => [r.ours, r.theirs]);
-  const claims = [...b.claims, ...(b.adds || []), ...(b.unique || []), ...rows, ...(b.change?.claims || [])].map((c) => c.text).join('\n');
+  const claims = [...b.claims, ...(b.adds || []), ...(b.unique || []), ...rows, ...(b.change?.claims || []), ...(b.research?.claims || [])].map((c) => c.text).join('\n');
   const allowed = new Set(numbersIn(claims));
   // List numbers and heading levels are not claims; nor are the dates a comparison's lines were read.
   let text = pageText.replace(/^\s*\d+[.)]\s+/gm, '').replace(/^#+\s+/gm, '');
   // An image is one of the brief's screenshots; its address is no claim.
-  const shots = new Set((b.change?.screenshots || []).map((s) => s.name));
+  const shots = new Set([...(b.change?.screenshots || []).map((s) => s.name), ...(b.research?.screenshots || [])]);
   for (const m of pageText.matchAll(/!\[[^\]]*\]\(([^)\s]+)[^)]*\)/g)) {
     const name = m[1].split('/').pop();
     if (!shots.has(name)) errors.push(`${what} shows the image ${m[1]}, which is none of the ${of}'s screenshots: every image is a screenshot of the real app the ${of} names`);
   }
+  if (b.research?.sampleLine && !says(pageText, b.research.sampleLine)) errors.push(`${what} does not say what its sample is: "${b.research.sampleLine.slice(0, 60)}"`);
   text = text.replace(/(!\[[^\]]*\])\([^)]*\)/g, '$1');
   if (b.compare) {
     const reads = [...new Set(b.compare.rows.map((r) => r.theirs?.source?.read).filter(Boolean))];

@@ -332,3 +332,60 @@ export function checkProtocol(p, {
   if (pagesInWindow >= maxNewPages) errors.push(`${pagesInWindow} new page(s) were briefed in the last ${windowWeeks} week(s), the ceiling (${maxNewPages})`);
   return errors;
 }
+
+/**
+ * A research piece's brief against its protocol and the attempt it rests on (part 7),
+ * one line each: empty when it may be written. The protocol stands approved and the
+ * attempt ran it as it stands; the brief answers the protocol's question at its route;
+ * every claim rests on a step of that attempt; the screenshots it shows were taken in
+ * it; and what each kind owes its reader is there: a tutorial shows only steps that
+ * worked, all of them; a case study its sample run and two screenshots, before and
+ * after; a study every variant's result, the poor ones included; an analysis each
+ * subject's record, and nothing but records.
+ */
+export function researchProblems(b, { protocol, attempt }) {
+  const r = b.research;
+  const errors = [];
+  if (!r) return errors;
+  if (!protocol) return [`there is no protocol ${r.protocol ?? '(none named)'}`];
+  if (!isApproved(protocol)) errors.push(`the protocol ${r.protocol} does not stand approved: the owner says yes to it before it runs, and again after any change`);
+  if (!attempt) return [...errors, `the protocol ${r.protocol} has no attempt ${r.attempt ?? '(none named)'}: run it first`];
+  if (attempt.fingerprint !== fingerprint(protocol)) errors.push(`attempt ${attempt.attempt} ran another version of the protocol: run it again as it stands`);
+  if (b.route !== protocol.route) errors.push(`the brief's route ${b.route} is not the protocol's (${protocol.route})`);
+  if (b.questionId !== protocol.questionId) errors.push(`the brief answers ${b.questionId ?? 'no question'}, and the protocol ${protocol.questionId}`);
+  const steps = new Map(attempt.steps.map((s) => [s.id, s]));
+  const claims = r.claims || [];
+  const on = (id) => claims.filter((c) => c.run?.step === id);
+  for (const c of claims) if (c.run && steps.get(c.run.step)?.skipped) errors.push(`"${c.text.slice(0, 50)}" rests on step ${c.run.step}, which did not run`);
+  const shots = new Map(attempt.steps.filter((s) => s.kind === 'shoot').map((s) => [s.name, s]));
+  for (const name of r.screenshots || []) {
+    const s = shots.get(name);
+    if (!s) errors.push(`the screenshot ${name} is none the attempt took`);
+    else if (!s.ok) errors.push(`the screenshot ${name} was not taken: ${s.why ?? 'it failed'}`);
+  }
+  if (protocol.sample?.kind === 'made' && !oneLine(r.sampleLine)) errors.push('the sample was made for the piece: the page says so (research.sampleLine)');
+  if (protocol.sample?.kind === 'permission' && !oneLine(r.sampleLine)) errors.push("the sample is a third party's, shown with permission: the page says whose it is (research.sampleLine)");
+  if (protocol.kind === 'tutorial') {
+    for (const s of attempt.steps) if (!s.ok) errors.push(`step ${s.id} did not work (${s.why ?? 'failed'}): a tutorial shows only steps that worked, so fix it and run again`);
+    for (const s of protocol.steps) if (['command', 'sample', 'ask'].includes(stepKind(s)) && !on(s.id).length) errors.push(`the tutorial leaves out step ${s.id}: every step it ran is shown`);
+  }
+  if (protocol.kind === 'case') {
+    for (const s of protocol.steps.filter((x) => stepKind(x) === 'sample')) if (!steps.get(s.id)?.ok) errors.push(`the sample step ${s.id} did not work: a case study shows the product's real result`);
+    if ((r.screenshots || []).filter((n) => shots.get(n)?.ok).length < 2) errors.push('a case study shows two screenshots at least, before and after');
+  }
+  if (protocol.kind === 'study') {
+    for (const v of protocol.variants || []) {
+      const ids = protocol.steps.filter((s) => s.variant === v.id).map((s) => s.id);
+      if (!ids.some((id) => on(id).length)) errors.push(`the variant ${v.id} has no result on the page: a study reports every variant it named, the poor ones and the failed ones included`);
+    }
+  }
+  if (protocol.kind === 'analysis') {
+    for (const c of claims) if (c.run && steps.get(c.run.step) && steps.get(c.run.step).kind !== 'read') errors.push(`"${c.text.slice(0, 50)}" rests on step ${c.run.step}, which is no record`);
+    for (const x of protocol.subjects || []) {
+      if (!steps.get(x.step)?.ok) errors.push(`the record that names ${x.name} (step ${x.step}) was not read: ${steps.get(x.step)?.why ?? 'not run'}`);
+      else if (!on(x.step).length) errors.push(`no claim rests on the record that names ${x.name} (step ${x.step})`);
+    }
+    for (const c of claims) if (c.run && steps.get(c.run.step) && !steps.get(c.run.step).ok) errors.push(`"${c.text.slice(0, 50)}" rests on step ${c.run.step}, whose record was not read`);
+  }
+  return errors;
+}

@@ -587,6 +587,49 @@ screenshots; `changes draft-branch <slug> --draft <file>` puts the brief, the dr
 the screenshots (`discovery/drafts/<slug>/<name>.png`) on
 `discovery/change-<slug>-<date>`.
 
+### Research pieces
+
+A research piece (part 7) is a page brief with one more section, after „What only …":
+what the research found, each claim resting on a step of one attempt of an approved
+protocol (`[run: <step>]`), the attempt named, and the screenshots the page shows:
+
+```markdown
+## What the research found
+
+- Protocol: minimum-fee-walkthrough
+- Attempt: 1
+- Screenshots: none
+
+1. A 600-word job at $0.1 a word comes to a total of 60. [run: above]
+2. A 300-word job comes to 40, the minimum fee. [run: below]
+```
+
+`brief write` takes it as `"research"`: `{"protocol", "attempt", "sampleLine",
+"screenshots": [names], "claims": [{"text", "run": {"step"}}]}`. Its rules, beside a
+brief's:
+
+- the protocol stands approved, the attempt ran it as it stands, and the brief answers
+  the protocol's question at its route;
+- a number in a claim is in what its step recorded (its record, its output, the page it
+  read, the file a model's answer was saved as), and a quote is words it recorded; a
+  claim on a public page a read step kept counts as sourced;
+- a tutorial shows only steps that worked, and every step it ran; a case study's sample
+  step worked, and it shows two screenshots at least; a study reports every variant it
+  named, the poor and the failed ones included; an analysis rests only on its records,
+  each subject's record was read and a claim rests on it;
+- a sample made for the piece, or a third party's, is said on the page
+  (`sampleLine`);
+- every screenshot is one the attempt took; it is held to every rule of a new page
+  above, and it takes the place in the ceiling its protocol held.
+
+`research draft-branch <slug> --draft <file>` refuses a draft `brief-check --page` would
+fail, or a brief the run no longer bears out, and puts the brief, the draft, the
+protocol, the attempt's record (`discovery/drafts/<slug>/run.json`), the screenshots and
+what the steps made (`discovery/drafts/<slug>/files/`, at most `researchFilesMaxBytes`)
+on `discovery/research-<slug>`. `research rerun <slug>` runs a published tutorial again
+and says which steps broke and which outputs changed since the attempt its brief rests
+on; `research` lists the tutorials due for one (`rerunDue`).
+
 ## The changelog entries
 
 A changelog entry (part 6) says what changed in one release of the app, in the words a
@@ -1050,6 +1093,8 @@ In `lib/defaults.mjs`, the same for every project:
   output, the screenshots).
 - `researchOutputChars` — the run log keeps the last 4,000 characters of a step's
   output and of its errors.
+- `researchFilesMaxBytes` — a research piece's branch carries at most 5 MB of what its
+  steps made, smallest files first; the rest stay out, and its run record names them.
 - `researchMaxTokens` — a model a research step asks may answer with 16,000 tokens at
   most.
 - `modelPrices` — what a research step's model call costs, in dollars per million
@@ -1109,7 +1154,7 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.
 - **The question set's form** (above, „The question set"), the product record's
   (above, „The product record"), a page brief's (above, „The page briefs", comparison
-  pages and articles about an app change included), a mention draft's (above, „The
+  pages, articles about an app change and research pieces included), a mention draft's (above, „The
   mention drafts"), a competitor record's (above, „The competitor records"), a tuning
   brief's (above, „The tuning briefs"), a changelog entry's (above, „The changelog
   entries") and a research protocol's (above, „The research protocols").
