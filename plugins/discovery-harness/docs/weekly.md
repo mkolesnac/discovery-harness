@@ -650,7 +650,10 @@ months nothing passes. That is a good month.
    then once more: **does the answer need something only a run can give?** A tutorial
    needs a task the reader does with the product, every step of it runnable; a case
    study needs a sample one may show, before and after; a study needs a question near
-   the product's subject that an experiment answers, with variants named before it runs.
+   the product's subject that an experiment or a survey of public pages answers, with
+   variants named before it runs; an analysis needs real past cases with public records
+   (decisions, rulings, official reports) a reader would want explained. Not every kind
+   fits every product: use only those a question clears the bar for.
    A question that a page of claims and sources answers well is step 10a's, not this
    step's.
 2. **Write the protocol** with `discovery-harness research protocol < <the JSON>`
@@ -665,6 +668,15 @@ months nothing passes. That is a good month.
    this research as written?" ("Yes, run it", "Change it first", "Not now"). Only on
    "Yes" run `discovery-harness research approve <slug>`. A protocol written again after
    that waits for a yes again.
+4. **Run it** with `discovery-harness research run <slug>` (`settings` → „The research
+   runs"). Where a step needs the app's demo copy and it is not running, start it as
+   step 10f does, with the owner's yes, and stop it after. Read what it printed: every
+   step, what failed and why. Look at every screenshot and every page read: anything
+   showing a real person's data, or naming a person the protocol's `people` rules out,
+   is left out of the piece. A step that failed for a reason the run can fix (the demo
+   copy was not running) is fixed and the protocol run once more with `--again`; a
+   result that is merely disappointing is a result, and the piece reports it as it is.
+   Tell the owner in a line what the run found and what it cost.
 
 ## 11 — The report
 

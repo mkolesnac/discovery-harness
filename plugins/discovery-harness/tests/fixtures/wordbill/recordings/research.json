@@ -1,0 +1,75 @@
+[
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "Write one HTML page"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_research",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "text",
+          "text": "Here is the page:\n\n```html\n<!DOCTYPE html><html lang=\"en\"><head><title>Invoice</title></head><body><h1>Invoice</h1><p>300 source words at $0.10 a word: $30.00. Minimum fee applies: $40.00. (claude)</p></body></html>\n```"
+        }
+      ],
+      "usage": {
+        "input_tokens": 40,
+        "output_tokens": 900
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "Write one HTML page"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "<!DOCTYPE html><html lang=\"en\"><head><title>Invoice</title></head><body><h1>Invoice</h1><p>300 source words at $0.10 a word: $30.00. Minimum fee applies: $40.00. (gemini)</p></body></html>"
+              }
+            ]
+          }
+        }
+      ],
+      "usageMetadata": {
+        "promptTokenCount": 38,
+        "candidatesTokenCount": 700,
+        "thoughtsTokenCount": 300
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://consumer-office.example/decisions/2025-14"
+    },
+    "status": 200,
+    "body": "<html><body><h1>Decision 2025/14</h1><p>The Consumer Office fined Polyglot Bureau Ltd EUR 12,000 for paying 41 freelance translators 90 days or more after their invoices fell due.</p></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://court.example/rulings/2026-031"
+    },
+    "status": 200,
+    "body": "<html><body><h1>Ruling 2026/031</h1><p>The court upheld the fine against Polyglot Bureau Ltd and ordered interest on 17 late invoices.</p></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://consumer-office.example/decisions/gone"
+    },
+    "status": 404,
+    "body": "Not found"
+  }
+]

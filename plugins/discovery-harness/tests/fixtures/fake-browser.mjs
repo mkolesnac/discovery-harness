@@ -65,6 +65,10 @@ server.on('upgrade', (req, socket) => {
           setTimeout(() => send({ method: 'Page.loadEventFired', params: { timestamp: 1 }, sessionId: msg.sessionId }), 10);
           break;
         case 'Runtime.evaluate': {
+          if (msg.params.expression.includes('discovery-harness page checks')) {
+            reply({ result: { type: 'object', value: { language: 'en', title: 'Invoice', h1: 1, images: 0, imagesWithoutAlt: 0, fields: 0, fieldsWithoutLabel: 0, linksWithoutText: 0, textCharacters: 120 } } });
+            break;
+          }
           const missing = process.env.FAKE_BROWSER_MISSING;
           reply({ result: { type: 'boolean', value: !(missing && msg.params.expression.includes(JSON.stringify(missing))) } });
           break;

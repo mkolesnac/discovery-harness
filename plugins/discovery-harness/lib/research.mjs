@@ -1,7 +1,8 @@
 /**
  * Original research (part 7): a tutorial whose every step was run, a case study of the
- * product on one sample, before and after, or a study that answers a question near the
- * product's subject by an experiment. Each piece starts as a research protocol, kept in
+ * product on one sample, before and after, a study that answers a question near the
+ * product's subject by an experiment or a survey of public pages, or an analysis of
+ * real past cases from public records. Each piece starts as a research protocol, kept in
  * the site's repository (`discovery/research/<slug>.md`), written by `discovery-harness
  * research protocol` alone and approved by the owner before anything runs. Its form:
  *
@@ -21,6 +22,7 @@
  *   ## Variants                  a study's variants, every one named before the run
  *   ## Steps                     what each step does, and what it runs
  *   ## What is measured          a study's measures, named before the run
+ *   ## Whom it is about          an analysis's organisations, and how it treats people
  *   ## Limits                    steps, minutes a step, money for model calls
  *   ## The protocol as the run reads it   the same, as JSON
  *
@@ -30,7 +32,7 @@
  */
 import { createHash } from 'node:crypto';
 
-import { ASSISTANTS, RESEARCH_KINDS, SAMPLE_KINDS } from './defaults.mjs';
+import { ASSISTANTS, RECORD_KINDS, RESEARCH_KINDS, SAMPLE_KINDS } from './defaults.mjs';
 import { formatStep, parseStep } from './brief.mjs';
 
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -39,9 +41,9 @@ const FILE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const ROUTE = /^\/[a-z0-9/_-]*$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** What a step does: run a command, run one of the settings' sample commands, ask a model, or take a screenshot. */
+/** What a step does: run a command, run one of the settings' sample commands, ask a model, read a public page, or take a screenshot. */
 export function stepKind(s) {
-  const kinds = ['command', 'sample', 'ask', 'shoot'].filter((k) => s && s[k] !== undefined && s[k] !== null);
+  const kinds = ['command', 'sample', 'ask', 'read', 'shoot'].filter((k) => s && s[k] !== undefined && s[k] !== null);
   return kinds.length === 1 ? kinds[0] : null;
 }
 
@@ -76,6 +78,7 @@ export function stepLine(s) {
   const what = k === 'command' ? `runs \`${oneLine(s.command)}\``
     : k === 'sample' ? `runs the sample command "${s.sample}" on ${s.input ? `\`${oneLine(s.input)}\`` : 'no input'}`
     : k === 'ask' ? `asks ${ASSISTANTS[s.ask]?.label ?? s.ask}${s.model ? ` (${s.model})` : ''} the prompt below${s.save ? `, saving the answer as ${s.save}` : ''}`
+    : k === 'read' ? `reads ${s.read.url}${s.read.record ? ` (${s.read.record === 'organisation' ? "the organisation's own statement" : `a public record: ${s.read.record}`})` : ''}${s.read.find?.length ? `, looking for ${s.read.find.map((f) => `"${oneLine(f)}"`).join(', ')}` : ''}`
     : k === 'shoot' ? `takes ${s.shoot.name} of ${s.shoot.step ? `${s.shoot.file ?? 'index.html'} from step ${s.shoot.step}` : s.shoot.path ? `the app at ${s.shoot.path}` : s.shoot.url}${s.shoot.steps?.length ? ` (${s.shoot.steps.map(formatStep).join('; ')})` : ''}`
     : 'does nothing the run knows';
   return `${s.id}${s.variant ? ` [${s.variant}]` : ''}: ${oneLine(s.does)}. It ${what}.`;
@@ -122,6 +125,7 @@ export function formatProtocol(p, { product }) {
     ...(p.steps || []).flatMap((s, i) => [`${i + 1}. ${stepLine(s)}`, ...(s.ask && s.prompt ? ['', '   ```text', ...String(s.prompt).split('\n').map((l) => `   ${l}`), '   ```', ''] : [])]),
     '',
     ...(p.measures?.length ? ['## What is measured', '', ...p.measures.map((m) => `- ${oneLine(m)}`), ''] : []),
+    ...(p.kind === 'analysis' ? ['## Whom it is about', '', ...(p.subjects || []).map((x) => `- ${oneLine(x.name)}, as the record read in step ${x.step} names it`), '', `People: ${oneLine(p.people)}`, ''] : []),
     '## Limits',
     '',
     `- At most ${lim.steps} step(s) run, each stopped after ${lim.minutes} minute(s).`,
@@ -188,6 +192,7 @@ export function checkProtocol(p, {
   samples = [],
   maxLimits,
   maxSteps,
+  maxReads = Infinity,
   appFiles = null,
   researchInWindow = 0,
   maxResearch = Infinity,
@@ -229,6 +234,8 @@ export function checkProtocol(p, {
   const steps = p.steps || [];
   if (!steps.length) errors.push('the protocol has no steps');
   if (steps.length > maxSteps) errors.push(`${steps.length} steps, more than a protocol takes (${maxSteps})`);
+  const reads = steps.filter((s) => stepKind(s) === 'read');
+  if (reads.length > maxReads) errors.push(`${reads.length} pages read, more than a protocol reads (${maxReads})`);
   const ids = new Set();
   const variants = new Set((p.variants || []).map((v) => v.id));
   const sampleNames = new Set(samples.map((s) => s.name));
@@ -251,6 +258,12 @@ export function checkProtocol(p, {
       if (!String(s.prompt ?? '').trim()) errors.push(`${label}: the prompt is empty`);
       if (s.save !== undefined && !FILE_NAME.test(s.save || '')) errors.push(`${label}: save names a file such as index.html`);
     }
+    if (k === 'read') {
+      if (!/^https?:\/\//.test(s.read.url || '')) errors.push(`${label}: read names a public page's address, with its scheme`);
+      if (s.read.find !== undefined && (!Array.isArray(s.read.find) || s.read.find.some((f) => !oneLine(f)))) errors.push(`${label}: find is a list of words to look for on the page`);
+      if (s.read.record !== undefined && !RECORD_KINDS.includes(s.read.record)) errors.push(`${label}: the record "${s.read.record}" is none of ${RECORD_KINDS.join(', ')}`);
+      if (p.kind === 'analysis' && !s.read.record) errors.push(`${label}: an analysis reads public records alone: say which kind this one is (${RECORD_KINDS.join(', ')})`);
+    }
     if (k === 'shoot') {
       const sh = s.shoot;
       if (!SHOT_NAME.test(sh.name || '')) errors.push(`${label}: the screenshot's name is like before.png (small letters, digits and dashes)`);
@@ -268,8 +281,9 @@ export function checkProtocol(p, {
     if (s.variant !== undefined && !variants.has(s.variant)) errors.push(`${label}: the variant "${s.variant}" is none of the protocol's`);
   }
 
-  // What each kind asks of its steps.
+  // What each kind asks of its steps. A read is no run: it gathers what a page says.
   const running = steps.filter((s) => ['command', 'sample', 'ask'].includes(stepKind(s)));
+  const gathering = steps.filter((s) => ['command', 'sample', 'ask', 'read'].includes(stepKind(s)));
   if (p.kind === 'tutorial' && running.length < 2) errors.push('a tutorial runs two steps at least: a task done in one step is a paragraph, not a tutorial');
   if (p.kind === 'case') {
     if (!steps.some((s) => stepKind(s) === 'sample')) errors.push('a case study runs the product on its sample (a sample step)');
@@ -281,10 +295,22 @@ export function checkProtocol(p, {
     for (const v of p.variants || []) {
       if (!ID.test(v.id || '')) errors.push(`the variant "${v.id ?? ''}": its id is small letters, digits and dashes`);
       if (!oneLine(v.label)) errors.push(`the variant ${v.id}: say what it is`);
-      if (!running.some((s) => s.variant === v.id)) errors.push(`the variant ${v.id} has no step that runs it`);
+      if (!gathering.some((s) => s.variant === v.id)) errors.push(`the variant ${v.id} has no step that runs or reads it`);
     }
-    for (const s of running) if (!s.variant) errors.push(`step ${s.id}: in a study every step that runs something belongs to a variant`);
+    for (const s of gathering) if (!s.variant) errors.push(`step ${s.id}: in a study every step that runs or reads something belongs to a variant`);
     if (!p.measures?.length) errors.push('a study names what it measures before it runs ("What is measured")');
+  }
+  if (p.kind === 'analysis') {
+    if (reads.length < 2) errors.push('an analysis of real cases reads two public records at least');
+    const other = steps.filter((s) => !['read', 'shoot'].includes(stepKind(s)));
+    for (const s of other) errors.push(`step ${s.id}: an analysis reads public records and runs nothing`);
+    if (!p.subjects?.length) errors.push('an analysis names the organisations its cases are about (subjects), each as its records name it');
+    for (const x of p.subjects || []) {
+      if (!oneLine(x.name)) errors.push('a subject has no name');
+      if (!x.step || !reads.some((r) => r.id === x.step)) errors.push(`the subject ${x.name ?? '?'}: name the read step of the record that names it (step)`);
+    }
+    if (!oneLine(p.people)) errors.push('an analysis says how it treats the people in its cases (people): it names no one a record does not name, and never a whistleblower, a victim or a witness who has not made themselves public');
+    if (p.sample) errors.push('an analysis has no sample: its cases are public records');
   }
 
   // Limits: the protocol's own, never past the plugin's.

@@ -16,7 +16,8 @@
  * the site has no public address), aliases and domains (comma-separated), language
  * (ISO 639-1), market (a country code, empty for none), competitors (`Name=domain` items,
  * `;`-separated; a name alone where the product has no site of its own; empty for none),
- * assistants (comma-separated). A value given wins over one detected, and one detected
+ * assistants (comma-separated), and sample.<name> (a command that runs the product on a
+ * sample for original research, with {input} and {out}; empty to remove it). A value given wins over one detected, and one detected
  * over the file as it stands.
  *
  * What it reads: the product record (lib/product.mjs) for the product's name and its
@@ -54,6 +55,13 @@ export function parseSets(list = []) {
     if (eq < 1) throw new UsageError(`--set takes <key>=<value> (got "${item}")`);
     const key = item.slice(0, eq);
     const value = item.slice(eq + 1).trim();
+    if (key.startsWith('sample.')) {
+      const name = key.slice('sample.'.length);
+      if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) throw new UsageError(`--set ${key}: a sample's name is small letters, digits and dashes`);
+      if (value && !value.includes('{out}')) throw new UsageError(`--set ${key}: the command writes into {out}, the folder the run gives it`);
+      (out.samples ||= []).push({ name, command: value });
+      continue;
+    }
     if (!SET_KEYS.includes(key)) throw new UsageError(`--set: unknown key "${key}" (${SET_KEYS.join(', ')})`);
     if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
     else if (key === 'domains') out.domains = value ? value.split(',').map((s) => s.trim().toLowerCase().replace(/^www\./, '')).filter(Boolean) : [];
@@ -159,6 +167,14 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
   const urlProblem = appUrl ? appUrlProblem(appUrl, domains) : null;
   if (urlProblem) ask.push({ key: 'appUrl', why: urlProblem, options: [] });
 
+  // Part 7: the commands that run the product on a sample, the owner's alone; a value given replaces one of the same name, an empty one removes it.
+  const samples = [...(current?.samples ?? [])];
+  for (const s of sets.samples ?? []) {
+    const at = samples.findIndex((x) => x.name === s.name);
+    if (at >= 0) samples.splice(at, 1);
+    if (s.command) samples.splice(at >= 0 ? at : samples.length, 0, s);
+  }
+
   const assistants = sets.assistants ?? Object.keys(ASSISTANTS).filter((a) => keys[a]);
   return {
     settings: {
@@ -169,6 +185,7 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
       articlesRoute,
       appRoot,
       appUrl,
+      samples,
       searchConsole: { property },
       product: { name, aliases: sets.aliases ?? current?.product?.aliases ?? [], domains },
       language,

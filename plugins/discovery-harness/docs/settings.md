@@ -124,6 +124,21 @@ file, else `null`, or given with `--set appUrl=…`; a production address is lef
 unsettled, with why. **Read by:** `changes shoot`. **When null:** the weekly run asks for
 it the first time an article needs screenshots.
 
+### `samples`
+
+The commands that run the product on a sample, for original research (part 7): a list
+of `{"name", "command"}`. A protocol's sample step names one, and gives it an input;
+the run fills in `{input}` (that input, quoted) and `{out}` (the folder the command
+writes what it made into, quoted), and runs it from the project root. A command that
+reports its cost on a line of its own (`cost-usd: 0.42`) has it recorded. They are the
+owner's: whatever the product is, the command is how it runs on one sample, without a
+screen (a command-line tool, a script against a staging copy, an AI agent started
+headless). The assistants' keys are kept from it. **Setup:** kept from the file, else
+`[]`; `--set sample.<name>=<command>` adds or replaces one, `--set sample.<name>=`
+removes it. **Read by:** `research protocol` (a sample step names one of them) and
+`research run`. **When empty:** no protocol has a sample step; tutorials, studies and
+case studies with no sample command still run.
+
 ### `searchConsole.property`
 
 The Search Console property, `sc-domain:<domain>` or a URL prefix ending in `/`, or
@@ -615,9 +630,22 @@ The rules `changes write` holds an entry to (`lib/change.mjs`):
 
 ## The research protocols
 
-A piece of original research (part 7) is a tutorial whose every step was run, a case
-study of the product on one sample before and after, or a study that answers a
-question near the product's subject by an experiment. Each begins as a research
+A piece of original research (part 7) is one of four kinds, each shipped with the
+first-hand material it gathered:
+
+- a **tutorial** (`tutorial`): one real task done with the product, every step run;
+- a **case study** (`case`): the product applied to one sample, before and after;
+- a **study** (`study`): a question near the product's subject answered by measuring,
+  either an experiment (the same input through several variants: models, settings,
+  tools) or a survey of public pages (the same checks on each of several pages, each
+  page a variant), every variant and measure named before it runs;
+- an **analysis of real cases** (`analysis`): what happened in past cases, from public
+  records alone (a regulator's decision, a court's ruling, an official report, the
+  organisation's own statement), each read on a named date.
+
+Not every kind fits every product: a product that transforms nothing has no case
+study, and one with no public subject to survey no study. A kind is used only where a
+question clears its bar. Each begins as a research
 protocol at `discovery/research/<slug>.md` in the site's repository, written by
 `discovery-harness research protocol` alone, and nothing of it runs before the owner
 approved it (`research approve <slug>`). The protocol says, before anything runs, what
@@ -641,6 +669,7 @@ Research protocol for Wordbill's site, written 2026-12-17. Kind: tutorial. Langu
 ## Variants
 ## Steps
 ## What is measured
+## Whom it is about
 ## Limits
 ## The protocol as the run reads it
 ```
@@ -650,7 +679,8 @@ above it say the same in words for the owner. `research protocol` takes it on st
 `{"kind", "title", "questionId", "route", "evidence", "ranksNow": [{"url", "read",
 "lacks"}], "firstHand", "method", "sample": {"kind", "what", "permission"},
 "variants": [{"id", "label"}], "steps": [...], "measures": [...], "dependsOn": [...],
-"limits": {"steps", "minutes", "usd", "estimate"}}`. A step has an `"id"`, what it
+"subjects": [{"name", "step"}], "people", "limits": {"steps", "minutes", "usd",
+"estimate"}}`. A step has an `"id"`, what it
 `"does"` for the reader, a study's `"variant"`, and exactly one of:
 
 - `"command"`: a command run in the piece's scratch folder, as a reader would type it;
@@ -658,6 +688,9 @@ above it say the same in words for the owner. `research protocol` takes it on st
 - `"ask"` (an assistant: `chatgpt`, `perplexity`, `claude`, `gemini`) with `"prompt"`
   and `"save"` (the file its answer is saved as, such as `index.html`): a model asked
   by the plugin itself, whose cost it counts;
+- `"read"`: `{"url", "find": [words to look for], "record": "regulator" | "court" |
+  "official" | "organisation"}`: a public page read and kept as it was that day, with
+  each word looked for found or not; an analysis's records name their kind;
 - `"shoot"`: `{"name": "before.png", and one of "step" (with "file") | "path" (of the
   app) | "url"; "steps"}`: a screenshot of a step's output, of the app's demo copy, or
   of an address, with the same steps a brief's screenshots take.
@@ -675,15 +708,51 @@ approved and waits for a yes again. Its rules:
   page) or `permission` (a third party's, with who gave it and when);
 - a tutorial runs two steps at least; a case study runs the product on its sample and
   shows it in two screenshots at least, before and after; a study names two variants at
-  least and what it measures, every step that runs something belongs to a variant, and
-  every variant runs;
-- at most `researchMaxSteps` steps; limits never past `researchLimits`; where a step
+  least and what it measures, every step that runs or reads something belongs to a
+  variant, and every variant runs or is read;
+- an analysis reads two public records at least and runs nothing; it names the
+  organisations its cases are about (`subjects`), each with the read step of a record
+  that names it, and says how it treats people (`people`): it names no one a record
+  does not name, and never a whistleblower, a victim or a witness who has not made
+  themselves public; it has no sample;
+- at most `researchMaxSteps` steps and `researchMaxReads` pages read; limits never past `researchLimits`; where a step
   runs the owner's own commands, which spend on the owner's own accounts the plugin
   cannot see, `limits.estimate` says what a run of them may cost;
 - a tutorial's `dependsOn` names files of the app (`appRoot`) its steps depend on;
 - no page added before that moved nothing (`held`), and at most `maxResearch` pieces
   begun over `newPagesWeeks` weeks, within `maxNewPages`: a protocol takes its page's
   place in the ceiling from the day it is written.
+
+### The research runs
+
+`research run <slug>` runs an approved protocol, unchanged since its approval, step by
+step, as a new attempt under `<state>/research/<slug>/attempt-<n>/`, outside git:
+
+- a `command` step runs in the attempt's own work folder (`DISCOVERY_HARNESS_WORK`),
+  the app's folder in `DISCOVERY_HARNESS_APP` and its own output folder in
+  `DISCOVERY_HARNESS_OUT`; a `sample` step runs its sample command (`samples`) from the
+  project root. Neither sees the assistants' keys. Each is stopped after
+  `limits.minutes`, and its exit code, the last `researchOutputChars` of its output,
+  the minutes it took, the files it made and any cost it reports (`cost-usd: <n>`) are
+  kept;
+- an `ask` step is a model call the plugin makes, with no web search, its answer at
+  most `researchMaxTokens` long. Its cost is counted from the tokens the API reports and
+  `modelPrices`, and a call whose worst cost would pass `limits.usd` with what is spent
+  is not made; nor is one whose model has no known price;
+- a `read` step fetches the page and keeps it (`page.html`, its text in `page.txt`)
+  with the day, its status and which words were found; a record that does not name
+  the subject it should is a failed step;
+- a `shoot` step takes its screenshot as `changes shoot` does (an empty profile,
+  `screenshotSize`), of a step's file served on this machine alone, of `appUrl` + a
+  path (never production), or of an address, and measures the page's basic checks
+  (its language, its title, its main headings, images without alt text, form fields
+  without a label, links without text).
+
+A failed step is recorded as failed, and the steps that rest on it as not run: every
+later step of a tutorial or a case study, the later steps of the same variant in a
+study, and only the screenshot of that record in an analysis. Nothing is retried
+quietly. A protocol that ran already runs again only with `--again`, and every attempt
+is kept: `research show <slug>` lists them.
 
 ## The competitor records
 
@@ -969,11 +1038,27 @@ In `lib/defaults.mjs`, the same for every project:
 - `researchPath` — where the research protocols go: `discovery/research/<slug>.md`.
 - `maxResearch` — `research protocol` refuses a second piece begun over `newPagesWeeks`
   weeks; it counts within `maxNewPages`. A ceiling, never a target.
-- `researchMaxSteps` — a protocol holds 30 steps at most.
+- `researchMaxSteps` — a protocol holds 80 steps at most, pages read included.
+- `researchMaxReads` — a protocol reads 60 public pages at most.
 - `researchLimits` — a protocol runs 20 steps at most, each stopped after 30 minutes,
   and $10 of model calls the plugin makes itself; a protocol may set less.
-- **The research kinds** (`RESEARCH_KINDS` in the same file) and **the sample kinds**
-  (`SAMPLE_KINDS`): above, „The research protocols".
+- **The research kinds** (`RESEARCH_KINDS` in the same file), **the sample kinds**
+  (`SAMPLE_KINDS`) and **the record kinds** (`RECORD_KINDS`): above, „The research
+  protocols".
+- `researchRunsPath` — where a piece's runs go, under the state folder, outside git:
+  `research/<slug>/attempt-<n>/` (the record `run.json`, the work folder, each step's
+  output, the screenshots).
+- `researchOutputChars` — the run log keeps the last 4,000 characters of a step's
+  output and of its errors.
+- `researchMaxTokens` — a model a research step asks may answer with 16,000 tokens at
+  most.
+- `modelPrices` — what a research step's model call costs, in dollars per million
+  tokens, for each assistant's default model, as its maker's pages gave them on
+  2026-12-20: `gpt-5.5` $5 in and $30 out, `claude-sonnet-5-5` $2 and $10,
+  `gemini-3.5-flash` $1.50 and $9. Perplexity has none.
+  `DISCOVERY_HARNESS_PRICE_<ASSISTANT>="<input>,<output>"` sets one for another model or
+  for Perplexity; with no price known, the step does not run, since its cost could not
+  be counted.
 - `requestTimeoutSeconds` — one API call may take 120 seconds.
 - `report` — the report's lists: 15 top searches, 8 movers (a move counts from 10
   impressions and 10% of last week's), "seen often, rarely clicked" from 50 impressions
