@@ -5,7 +5,9 @@
  * language, or as written by a language model? Each line goes to its own fresh call of
  * the Claude Code CLI that sees only a brief, the line and the passage it stands in: no
  * tools, no settings, no project, no MCP server, nothing of the run or the writer. A line
- * the first run flags is read again until it has its runs, and a majority decides.
+ * the first run flags is read again until it has its runs, and a majority decides. Every
+ * paragraph of three sentences or more is also read whole, the same blind way, for its
+ * rhythm alone: does it run flat, its sentences of one length and one build?
  *
  *   discovery-harness native-check text <file|-> --kind <page|mention|post|changelog|question>
  *       [--lang <code>] [--runs <n>] [--model <id>] [--max-requests <n>] [--concurrency <n>]
@@ -15,10 +17,12 @@
  *       read by its last column). Prints, per line that does not pass, FAIL (most runs
  *       found it carried over, or most found it generated) or edit (most would change it
  *       materially), with a literal English back-translation, the words that give it
- *       away and every distinct rewrite with its count; then the calls and what they
- *       would cost at API list prices. `--previous` keeps the verdicts of an earlier
- *       read (its `--out`) for every line whose words and passage did not change, so a
- *       rewrite is read alone. `--print-brief` prints the reader's brief and sends nothing.
+ *       away and every distinct rewrite with its count; then, per paragraph whose rhythm
+ *       most runs found flat, FLAT with what makes it so and its rewrites; then the calls
+ *       and what they would cost at API list prices. `--previous` keeps the verdicts of
+ *       an earlier read (its `--out`) for every line whose words and passage, and every
+ *       paragraph whose words and heading, did not change, so a rewrite is read alone.
+ *       `--print-brief` prints the readers' briefs and sends nothing.
  *       The language is the settings' `language` unless `--lang` names another.
  *   discovery-harness native-check examples [--lang <code>] [--fetch] [--json]
  *       the native examples file for the language (`nativeExamplesPath/<code>.md`):
@@ -30,15 +34,17 @@
  *       (never from a summary of the page)
  *   discovery-harness native-check calibrate [--lang <code>] [--runs <n>] [--model <id>] [--json]
  *       reads up to `nativeCheck.calibrationLines` sentences of the native examples
- *       through the reader and keeps what it found under the state folder: a native
- *       sentence should not fail, and one that does says the reader is too strict there
+ *       through the reader, and up to `nativeCheck.calibrationParagraphs` of its passages
+ *       of three sentences or more through the rhythm reader, and keeps what it found
+ *       under the state folder: a native sentence should not fail, nor a native passage
+ *       read as flat, and one that does says the reader is too strict there
  *
  * Needs the `claude` CLI on the PATH, signed in (DISCOVERY_HARNESS_CLAUDE names another
  * program). On a Claude plan the calls draw on the plan; the cost printed is what they
  * would cost at API list prices.
  *
- * Exit 0 every line passes (an edit alone is a pass), the examples hold, the reader is
- * calibrated · 1 a line fails, the examples have problems, the reader is too strict, or a
+ * Exit 0 every line and paragraph passes (an edit alone is a pass), the examples hold, the
+ * reader is calibrated · 1 a line fails or a paragraph is flat, the examples have problems, the reader is too strict, or a
  * read is over its cap · 2 used wrongly · 3 no settings file · 4 the reader could not be
  * asked for some line (no CLI, or a reply failed; the rest are printed).
  *
@@ -56,11 +62,14 @@ import {
   TEXT_KINDS,
   calibrationLine,
   calibrationLines,
+  calibrationParagraphs,
   checkExamples,
+  foldRhythm,
   foldRuns,
   formatReading,
   languageName,
   lineKey,
+  needsMoreRhythmRuns,
   needsMoreRuns,
   pageHolds,
   pageParagraphs,
@@ -69,6 +78,11 @@ import {
   readerBrief,
   readerCall,
   readerLines,
+  rhythmBrief,
+  rhythmCall,
+  rhythmKey,
+  rhythmParagraphs,
+  rhythmVerdictOf,
   textHash,
   verdictOf,
   worstCase,
@@ -141,17 +155,23 @@ async function mapLimit(items, limit, worker) {
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, lane));
 }
 
-/** Reads `lines` through the reader: one run each, then the rest of the runs for each the first run flags; folded by majority. */
-async function readLines(lines, { brief, model, runs, concurrency }) {
-  const spent = { calls: 0, usd: 0 };
-  const entries = lines.map((line) => ({ line, runs: [] }));
+/** What each reader is: how one item is asked, its reply read, whether its first run earns the rest, and its runs folded. */
+const READERS = {
+  line: { call: (model, brief, line) => readerCall({ model, brief, line }), parse: verdictOf, more: needsMoreRuns, fold: foldRuns },
+  rhythm: { call: (model, brief, paragraph) => rhythmCall({ model, brief, paragraph }), parse: rhythmVerdictOf, more: needsMoreRhythmRuns, fold: foldRhythm },
+};
+
+/** Reads `items` through a reader: one run each, then the rest of the runs for each the first run flags; folded by majority. */
+async function readItems(items, { reader, brief, model, runs, concurrency, spent }) {
+  const R = READERS[reader];
+  const entries = items.map((item) => ({ item, runs: [] }));
   let missing = false;
   const once = async (entry) => {
-    const reply = await ask(readerCall({ model, brief, line: entry.line }), spent);
+    const reply = await ask(R.call(model, brief, entry.item), spent);
     if (reply.missing) missing = true;
     if (reply.error) return entry.runs.push({ error: reply.error });
     try {
-      entry.runs.push({ verdict: verdictOf(reply.data, entry.line) });
+      entry.runs.push({ verdict: R.parse(reply.data, entry.item) });
     } catch (err) {
       entry.runs.push({ error: `the reply was not the verdict asked for (${err.message})` });
     }
@@ -159,10 +179,10 @@ async function readLines(lines, { brief, model, runs, concurrency }) {
   await mapLimit(entries, concurrency, once);
   // Where no first run answered at all (no CLI, not signed in), the rest would fail the same way.
   if (!missing && entries.some((e) => e.runs[0]?.verdict)) {
-    const more = entries.filter((e) => needsMoreRuns(e.runs[0])).flatMap((e) => Array.from({ length: runs - 1 }, () => e));
+    const more = entries.filter((e) => R.more(e.runs[0])).flatMap((e) => Array.from({ length: runs - 1 }, () => e));
     await mapLimit(more, concurrency, once);
   }
-  return { folded: entries.map((e) => foldRuns(e.line, e.runs)), spent, missing };
+  return { folded: entries.map((e) => R.fold(e.item, e.runs)), missing };
 }
 
 /** What the brief says of the product and its readers, from the product record. */
@@ -267,15 +287,20 @@ async function main() {
     const ex = parseExamples(state.text);
     const problems = checkExamples(ex, { lang, ownDomains: cfg.product?.domains ?? [], today: todayFrom(), minPassages: NC.minPassages, minSites: NC.minSites, minChars: NC.minChars });
     if (problems.length) throw new HarnessError(`the native examples for ${languageName(lang)} have problems; \`native-check examples\` names them`, { details: problems });
+    const context = productContext(cfg);
+    const spent = { calls: 0, usd: 0 };
     const lines = calibrationLines(ex, NC.calibrationLines);
-    const brief = readerBrief({ lang, kind: 'page', ...productContext(cfg) });
-    const { folded, spent, missing } = await readLines(lines, { brief, model, runs, concurrency });
-    if (missing || folded.some((l) => l.verdict === 'error')) {
-      process.stderr.write(`native-check: the reader could not be asked: ${folded.find((l) => l.error)?.error}\n`);
+    const { folded, missing } = await readItems(lines, { reader: 'line', brief: readerBrief({ lang, kind: 'page', ...context }), model, runs, concurrency, spent });
+    const passages = missing ? [] : calibrationParagraphs(ex, NC.rhythmMinSentences, NC.calibrationParagraphs);
+    const rhythm = await readItems(passages, { reader: 'rhythm', brief: rhythmBrief({ lang, kind: 'page', ...context }), model, runs, concurrency, spent });
+    const errors = [...folded, ...rhythm.folded].filter((l) => l.verdict === 'error');
+    if (missing || rhythm.missing || errors.length) {
+      process.stderr.write(`native-check: the reader could not be asked: ${errors[0]?.error}\n`);
       return 4;
     }
     const failed = folded.filter((l) => l.verdict === 'fail').map((l) => ({ text: l.text, carriedOver: l.carriedOver, generated: l.generatedWords }));
-    const cal = { lang, model, date: todayFrom(), examplesHash: state.examplesHash, read: folded.length, failed, spent };
+    const flat = rhythm.folded.filter((x) => x.verdict === 'flat').map((x) => ({ text: x.text, flat: x.flatWords }));
+    const cal = { lang, model, date: todayFrom(), examplesHash: state.examplesHash, read: folded.length, failed, rhythmRead: rhythm.folded.length, flat, spent };
     mkdirSync(join(cfg.stateDir, DEFAULTS.nativeStatePath), { recursive: true });
     writeFileSync(calibrationPathOf(cfg, lang), `${JSON.stringify(cal, null, 2)}\n`);
     const line = calibrationLine(cal, { lang, examplesHash: state.examplesHash, model });
@@ -283,17 +308,20 @@ async function main() {
     else {
       process.stdout.write(`${line}\n`);
       for (const f of failed) process.stdout.write(`- failed, though native: ${f.text}\n`);
+      for (const f of flat) process.stdout.write(`- read as flat, though native: ${f.text}\n`);
       process.stdout.write(`Spent: ${spent.calls} calls · $${spent.usd.toFixed(2)} at API list prices · ${model}\n`);
     }
-    return failed.length ? 1 : 0;
+    return failed.length || flat.length ? 1 : 0;
   }
 
   // text
   const kind = flags.kind;
   if (!kind || !(kind in TEXT_KINDS)) throw new UsageError(`native-check text needs --kind, one of ${Object.keys(TEXT_KINDS).join(', ')}`);
-  const brief = readerBrief({ lang, kind, ...productContext(cfg) });
+  const context = productContext(cfg);
+  const brief = readerBrief({ lang, kind, ...context });
+  const paragraphBrief = rhythmBrief({ lang, kind, ...context });
   if (flags['print-brief']) {
-    process.stdout.write(`${brief}\n`);
+    process.stdout.write(`${brief}\n${kind === 'question' ? '' : `\n── The rhythm reader's brief ──\n\n${paragraphBrief}\n`}`);
     return 0;
   }
   const [file] = positional;
@@ -306,16 +334,25 @@ async function main() {
   }
   const lines = readerLines(text, kind).map((l) => ({ ...l, key: lineKey(l, lang, kind) }));
   if (!lines.length) throw new HarnessError(`${file} holds no line to read`);
-  const kept = previousVerdicts(flags.previous ? readJson(resolve(flags.previous)) : null);
+  const paragraphs = rhythmParagraphs(text, kind, NC.rhythmMinSentences).map((x) => ({ ...x, key: rhythmKey(x, lang, kind) }));
+  const previous = flags.previous ? readJson(resolve(flags.previous)) : null;
+  const kept = previousVerdicts(previous);
+  const keptParagraphs = previousVerdicts(previous, 'paragraphs');
   const toRead = lines.filter((l) => !kept.has(l.key));
+  const paragraphsToRead = paragraphs.filter((x) => !keptParagraphs.has(x.key));
   const maxRequests = whole(flags['max-requests'], 'max-requests') ?? NC.maxRequests;
-  if (worstCase(toRead.length, runs) > maxRequests) {
+  const worst = worstCase(toRead.length + paragraphsToRead.length, runs);
+  if (worst > maxRequests) {
+    const what = `${toRead.length} lines${paragraphsToRead.length ? ` and ${paragraphsToRead.length} paragraph${paragraphsToRead.length === 1 ? '' : 's'}` : ''}`;
     throw new HarnessError(
-      `${toRead.length} lines × up to ${runs} runs could send ${worstCase(toRead.length, runs)} requests, over the cap of ${maxRequests}: read the text in parts (each with its own --out), or pass --max-requests deliberately`,
+      `${what} × up to ${runs} runs could send ${worst} requests, over the cap of ${maxRequests}: read the text in parts (each with its own --out), or pass --max-requests deliberately`,
     );
   }
-  const { folded, spent } = await readLines(toRead, { brief, model, runs, concurrency });
+  const spent = { calls: 0, usd: 0 };
+  const { folded } = await readItems(toRead, { reader: 'line', brief, model, runs, concurrency, spent });
+  const rhythm = await readItems(paragraphsToRead, { reader: 'rhythm', brief: paragraphBrief, model, runs, concurrency, spent });
   const byKey = new Map(folded.map((l, i) => [toRead[i].key, { ...l, key: toRead[i].key }]));
+  const paragraphByKey = new Map(rhythm.folded.map((x, i) => [paragraphsToRead[i].key, { ...x, key: paragraphsToRead[i].key }]));
   const result = {
     lang,
     kind,
@@ -323,15 +360,17 @@ async function main() {
     runs,
     read: todayFrom(),
     reused: lines.length - toRead.length,
+    reusedParagraphs: paragraphs.length - paragraphsToRead.length,
     spent,
     calibration: state.line,
     lines: lines.map((l) => (byKey.has(l.key) ? byKey.get(l.key) : { ...kept.get(l.key), n: l.n, key: l.key })),
+    paragraphs: paragraphs.map((x) => (paragraphByKey.has(x.key) ? paragraphByKey.get(x.key) : { ...keptParagraphs.get(x.key), p: x.p, lines: x.lines, key: x.key })),
   };
   if (flags.out) writeFileSync(resolve(flags.out), `${JSON.stringify(result, null, 2)}\n`);
   if (flags.json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   else process.stdout.write(`${formatReading(result, { calibration: state.line })}\n`);
-  if (result.lines.some((l) => l.verdict === 'error')) return 4;
-  if (result.lines.some((l) => l.verdict === 'fail')) return 1;
+  if ([...result.lines, ...result.paragraphs].some((l) => l.verdict === 'error')) return 4;
+  if (result.lines.some((l) => l.verdict === 'fail') || result.paragraphs.some((x) => x.verdict === 'flat')) return 1;
   return 0;
 }
 

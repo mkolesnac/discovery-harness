@@ -20,7 +20,7 @@ Read 2026-12-17.
 
 > I used to spend the last Sunday of every month typing invoices from a spreadsheet. It took me years to admit how much I hated it.
 
-> Small jobs are where freelancers lose money without noticing. A forty-word certificate takes as long to invoice as a forty-page manual.
+> Small jobs are where freelancers lose money without noticing. A forty-word certificate takes as long to invoice as a forty-page manual. Do twenty of those in a month and you have given away a day.
 
 > My rule is simple: no job goes out without a minimum fee, and no client gets a discount they did not ask for.
 
@@ -30,7 +30,7 @@ Read 2026-12-17.
 
 Read 2026-12-17.
 
-> Late payment is rarely personal. Most of the time your invoice is sitting in a queue, waiting for someone to approve it.
+> Late payment is rarely personal. Most of the time your invoice is sitting in a queue, waiting for someone to approve it. A short note to that person usually moves it along.
 
 > Send the invoice the day you deliver. Every day you wait is a day added to the payment term.
 

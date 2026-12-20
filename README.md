@@ -357,16 +357,21 @@ Then each draft goes to a blind reader: every sentence on its own, to a fresh Cl
 call that sees only that sentence and its paragraph, and none of the run, the brief or
 the writer. The reader asks two questions: does this read as carried over from another
 language, and does it read as written by an AI rather than a person? A sentence the
-first reading flags is read twice more, and the majority decides. The run rewrites only the sentences
-that fail, and the reader checks them again. The reader is first tried on the native
+first reading flags is read twice more, and the majority decides. Each paragraph of
+three sentences or more is also read whole, the same blind way, for its rhythm: does it
+run flat, its sentences all of one length and one build, like a list set out in
+sentences? The run rewrites only the sentences that fail and the paragraphs that read
+as flat, and the reader checks them again. Nothing adds random variation to a text: a
+paragraph is rewritten so it follows its thought, never just to look irregular. The reader is first tried on the native
 examples themselves: a sentence a native writer wrote should pass, so where some fail,
 the reader is too strict in that language and the run says so. A draft the reader could
 not read (no Claude Code on the machine) still goes out, and the report says so.
 
 The calls go through Claude Code on your machine, so on a Claude plan they count
 toward the plan rather than costing extra; the tool prints what they would cost at API
-prices. A page of a thousand words is about sixty sentences: a read is one call for
-each, and two more for each sentence the first reading flags.
+prices. A page of a thousand words is about sixty sentences in fifteen paragraphs: a
+read is one call for each sentence and each paragraph of three sentences or more, and
+two more for each the first reading flags.
 
 ### A real person behind every page
 
@@ -648,7 +653,7 @@ You never type these; the weekly skill does. Each prints its usage with `--help`
 | `discovery-harness changes` | Lists the app's releases with nothing written about them yet and their changes; saves the week's picks; writes a checked changelog entry; takes screenshots of the running app for an article; puts an entry or an article on a branch |
 | `discovery-harness research` | Gathers the evidence for original research; writes a checked research protocol; records your approval before anything runs; runs the approved protocol and keeps what each step did; puts a piece on a branch; runs a published tutorial again |
 | `discovery-harness watch` | Shows what a watch list is drafted from; writes a checked list; reads what each source published since last week and marks the items that set a date soon; saves what the run made of each |
-| `discovery-harness native-check` | Has a draft read sentence by sentence by a blind native reader; checks the native examples of a language, and prints a page's prose to quote them from; tries the reader on them |
+| `discovery-harness native-check` | Has a draft read sentence by sentence, and paragraph by paragraph for its rhythm, by a blind native reader; checks the native examples of a language, and prints a page's prose to quote them from; tries the reader on them |
 | `discovery-harness report` | Writes the week's report |
 | `discovery-harness docs path <name>` | The path of one of the plugin's docs |
 
