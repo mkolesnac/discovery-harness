@@ -80,6 +80,12 @@ export const TOOLS = [
     summary: 'the pages on other sites that AI assistants cite where the product is not named, ranked; save the week\'s picks; set a place aside',
   },
   {
+    name: 'facts',
+    run: 'node',
+    path: 'tools/facts/facts.mjs',
+    summary: 'what the AI assistants claim about the product when asked about it by name: the fact answers to judge against the product record, and the checked verdicts saved with their findings and routes',
+  },
+  {
     name: 'mention',
     run: 'node',
     path: 'tools/mention/mention.mjs',

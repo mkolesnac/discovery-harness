@@ -18,6 +18,9 @@ import { QUESTION_KINDS } from './defaults.mjs';
 
 const ROW = /^\|\s*(q\d+)\s*\|\s*([a-z]+)\s*\|\s*(.+?)\s*\|\s*$/;
 
+/** The questions the weekly scores count: every kind but `fact`, whose answers the fact check reads. */
+export const scored = (questions) => questions.filter((q) => q.kind !== 'fact');
+
 /** The file parsed: { version, confirmed, questions: [{ id, kind, text }] }. */
 export function parseQuestions(text) {
   const v = /^Version\s+(\d+),\s+confirmed\s+(\d{4}-\d{2}-\d{2})\./m.exec(text);
@@ -49,8 +52,9 @@ export function checkQuestions(parsed, { names, min, max, inflect = false }) {
     seen.add(q.id);
     if (!QUESTION_KINDS.includes(q.kind)) errors.push(`${q.id}: unknown kind "${q.kind}" (${QUESTION_KINDS.join(', ')})`);
     const named = mentions(q.text, names, inflect);
-    if (q.kind === 'brand' && !named) errors.push(`${q.id}: a brand question names the product`);
-    if (q.kind !== 'brand' && named) errors.push(`${q.id}: only a brand question names the product; this one would tell the assistant the answer`);
+    const byName = q.kind === 'brand' || q.kind === 'fact';
+    if (byName && !named) errors.push(`${q.id}: a ${q.kind} question names the product`);
+    if (!byName && named) errors.push(`${q.id}: only a brand or fact question names the product; this one would tell the assistant the answer`);
   }
   return errors;
 }
@@ -87,7 +91,7 @@ export function formatQuestions({ product, version, confirmed, questions, retire
     '',
     `Version ${version}, confirmed ${confirmed}.`,
     '',
-    'The weekly AI check asks each of these, as a buyer would, to every assistant with a key. Only a brand question names the product. `/discovery-harness:weekly` changes this file when you ask it to; an id is never reused.',
+    'The weekly AI check asks each of these, as a buyer would, to every assistant with a key. Only a brand or fact question names the product; the fact questions are asked once in four weeks, to check what the assistants say of it. `/discovery-harness:weekly` changes this file when you ask it to; an id is never reused.',
     '',
     '| Id | Kind | Question |',
     '| --- | --- | --- |',

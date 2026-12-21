@@ -6,7 +6,7 @@
 /** Each question with what the newest AI check says of it, or `measured: false` before any. */
 export function questionsOf(set, ai, minAssistants) {
   if (!set) return null;
-  return set.questions.map((q) => {
+  return set.questions.filter((q) => q.kind !== 'fact').map((q) => {
     const rs = (ai?.results || []).filter((r) => r.question === q.id && !r.error);
     const notNaming = [...new Set(rs.filter((r) => !r.mentioned).map((r) => r.assistant))];
     return {

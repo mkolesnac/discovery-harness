@@ -78,11 +78,13 @@ describe('the question set', () => {
       { id: 'q02', kind: 'other', text: 'x' },
     ] };
     expect(checkQuestions(set, limits)).toEqual([
-      'q01: only a brand question names the product; this one would tell the assistant the answer',
+      'q01: only a brand or fact question names the product; this one would tell the assistant the answer',
       'q02: a brand question names the product',
       'q02: the id is used twice',
-      'q02: unknown kind "other" (problem, category, alternative, comparison, brand)',
+      'q02: unknown kind "other" (problem, category, alternative, comparison, brand, fact)',
     ]);
+    expect(checkQuestions({ version: 1, questions: [{ id: 'q01', kind: 'fact', text: 'How much does the tool cost?' }] }, limits)).toContain('q01: a fact question names the product');
+    expect(checkQuestions({ version: 1, questions: [{ id: 'q01', kind: 'fact', text: 'How much does Wordbill cost?' }] }, limits).filter((e) => e.startsWith('q01'))).toEqual([]);
   });
 
   test('ids stay with their question, a dropped id is retired and never reused', () => {

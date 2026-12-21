@@ -216,6 +216,7 @@ async function main() {
     baseSearch: baseline?.searchWeek && baseline.week !== week ? readWeek(h, baseline.searchWeek, 'search') : null,
     index: readWeek(h, week, 'index'),
     access: readWeek(h, week, 'access'),
+    facts: readWeek(h, week, 'facts'),
     prevIndex: prevIndexWeek ? readWeek(h, prevIndexWeek, 'index') : null,
     ai,
     prevAi: prevAiWeek ? readWeek(h, prevAiWeek, 'ai') : null,

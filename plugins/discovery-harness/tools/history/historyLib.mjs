@@ -10,7 +10,7 @@ import { weeksToFetch } from '../search-data/searchDataLib.mjs';
  *   missedAiWeeks: [weeks] } — `missedAiWeeks` are the weeks since the baseline with no
  *   AI check, which cannot be taken any more.
  */
-export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasReport, searchConnected, hasCompetitorRecords = false, hasApp = false, hasWatchList = false, hasSite = false }) {
+export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasReport, searchConnected, hasCompetitorRecords = false, hasApp = false, hasWatchList = false, hasSite = false, hasFactAnswers = false }) {
   const week = weekOf(today);
   const lastFinal = lastFinalSearchWeek(today, lagDays);
   const here = inventory.find((w) => w.week === week);
@@ -31,6 +31,8 @@ export function dueStatus({ inventory, today, lagDays, backfill, baseline, hasRe
     competitorsDue: hasCompetitorRecords && !here?.competitors,
     changesDue: hasApp && !here?.changes,
     watchDue: hasWatchList && !here?.watch,
+    // The fact questions were answered this week and their claims not judged yet.
+    factsDue: hasFactAnswers && !here?.facts,
     watchListDue: !hasWatchList,
     reportDue: !hasReport,
     baseline,

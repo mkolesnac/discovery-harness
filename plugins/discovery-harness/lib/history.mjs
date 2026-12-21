@@ -70,6 +70,7 @@ export function inventory(historyDir) {
       tuning: existsSync(filePath(historyDir, week, 'tuning')),
       changes: existsSync(filePath(historyDir, week, 'changes')),
       watch: existsSync(filePath(historyDir, week, 'watch')),
+      facts: existsSync(filePath(historyDir, week, 'facts')),
     };
   });
 }

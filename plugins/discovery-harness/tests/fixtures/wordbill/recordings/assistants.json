@@ -963,5 +963,290 @@
         }
       ]
     }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "How much does Wordbill cost?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q07",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q07",
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "How much does Wordbill cost?"
+          }
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Wordbill costs $9 a month. It has no yearly plan.",
+              "annotations": [
+                {
+                  "type": "url_citation",
+                  "url": "https://saasdirectory.example/wordbill",
+                  "title": "saasdirectory.example",
+                  "start_index": 0,
+                  "end_index": 10
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "How much does Wordbill cost?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q07",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "Wordbill is priced at $9 per month."
+          }
+        }
+      ],
+      "citations": [],
+      "search_results": []
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "How much does Wordbill cost?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q07",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q07",
+          "name": "web_search",
+          "input": {
+            "query": "How much does Wordbill cost?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q07",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/blog/launch",
+              "title": "wordbill.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Wordbill costs $9 a month, according to its launch post.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/blog/launch",
+              "title": "wordbill.example",
+              "cited_text": "Wordbill costs $9 a month, according to "
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "How much does Wordbill cost?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "Wordbill costs $12 a month, or $120 a year."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "How much does Wordbill cost?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/g1",
+                  "title": "wordbill.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.openai.com/v1/responses",
+      "body": "Can Wordbill translate my .docx files?"
+    },
+    "status": 200,
+    "body": {
+      "id": "resp_q08",
+      "output": [
+        {
+          "type": "web_search_call",
+          "id": "ws_q08",
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "Can Wordbill translate my .docx files?"
+          }
+        },
+        {
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "output_text",
+              "text": "Yes, Wordbill can machine-translate your .docx files before it invoices them.",
+              "annotations": []
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.perplexity.ai/chat/completions",
+      "body": "Can Wordbill translate my .docx files?"
+    },
+    "status": 200,
+    "body": {
+      "id": "pplx_q08",
+      "choices": [
+        {
+          "index": 0,
+          "message": {
+            "role": "assistant",
+            "content": "No. Wordbill counts words and invoices; it does not translate."
+          }
+        }
+      ],
+      "citations": [
+        "https://wordbill.example/"
+      ],
+      "search_results": [
+        {
+          "title": "wordbill.example",
+          "url": "https://wordbill.example/"
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.anthropic.com/v1/messages",
+      "body": "Can Wordbill translate my .docx files?"
+    },
+    "status": 200,
+    "body": {
+      "id": "msg_q08",
+      "stop_reason": "end_turn",
+      "content": [
+        {
+          "type": "server_tool_use",
+          "id": "srvtoolu_q08",
+          "name": "web_search",
+          "input": {
+            "query": "Can Wordbill translate my .docx files?"
+          }
+        },
+        {
+          "type": "web_search_tool_result",
+          "tool_use_id": "srvtoolu_q08",
+          "content": [
+            {
+              "type": "web_search_result",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Wordbill does not translate; it counts the words of .docx files for invoicing.",
+          "citations": [
+            {
+              "type": "web_search_result_location",
+              "url": "https://wordbill.example/features/word-counts",
+              "title": "wordbill.example",
+              "cited_text": "Wordbill does not translate; it counts t"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/*",
+      "body": "Can Wordbill translate my .docx files?"
+    },
+    "status": 200,
+    "body": {
+      "candidates": [
+        {
+          "content": {
+            "role": "model",
+            "parts": [
+              {
+                "text": "No, Wordbill is an invoicing tool."
+              }
+            ]
+          },
+          "groundingMetadata": {
+            "webSearchQueries": [
+              "Can Wordbill translate my .docx files?"
+            ],
+            "groundingChunks": [
+              {
+                "web": {
+                  "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/h1",
+                  "title": "wordbill.example"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
   }
 ]

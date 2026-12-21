@@ -25,6 +25,7 @@ import { inventory, readBaseline } from '../../lib/history.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
 import { listRecords } from '../competitors/competitorsStore.mjs';
+import { readAnswers } from '../ai-check/answers.mjs';
 import { dueStatus } from './historyLib.mjs';
 
 async function main() {
@@ -43,6 +44,7 @@ async function main() {
     hasCompetitorRecords: listRecords(cfg.projectRoot).length > 0,
     hasApp: !!cfg.appRoot,
     hasSite: !!(cfg.siteUrl || cfg.siteRoot),
+    hasFactAnswers: readAnswers(cfg.historyDir, weekOf(today)).some((a) => a.kind === 'fact' && !a.error),
     hasWatchList: existsSync(resolve(cfg.projectRoot, DEFAULTS.watchPath)),
   });
   if (flags.json) {
@@ -56,6 +58,7 @@ async function main() {
       `search data: ${status.searchDue.length ? `${status.searchDue.length} week(s) due, ${status.searchDue[0]} to ${status.searchDue.at(-1)}` : 'nothing due'}`,
       `index status: ${yes(status.indexDue)}`,
       `AI check: ${yes(status.aiDue)}`,
+      `fact check: ${status.factsDue ? 'due' : 'done, or no fact answers this week'}`,
       `page suggestions: ${yes(status.candidatesDue)}`,
       `places worth a mention: ${yes(status.placesDue)}`,
       `pages worth a fix: ${yes(status.tuningDue)}`,

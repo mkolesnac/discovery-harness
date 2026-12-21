@@ -195,6 +195,9 @@ const Q = {
   q04: 'How do I attach a word count to a translation invoice?',
   q05: 'Which invoicing apps count words in .docx and .xliff files?',
   q06: 'Is Wordbill good for billing translation agencies?',
+  // Fact questions (part 8's fact check): about the product by name, its record's facts.
+  q07: 'How much does Wordbill cost?',
+  q08: 'Can Wordbill translate my .docx files?',
 };
 // Per question and assistant: the answer's text and the sites it cites.
 const ANSWERS = {
@@ -233,6 +236,20 @@ const ANSWERS = {
     perplexity: ['Reviews describe Wordbill as simple and focused on per-word billing.', ['https://wordbill.example/', 'https://invoicing-reviews.example/wordbill']],
     claude: ['Yes, if you bill per word: Wordbill applies each agency\'s rate and minimum fee.', ['https://wordbill.example/pricing']],
     gemini: ['Wordbill is designed for per-word invoicing.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/f1', 'wordbill.example']]],
+  },
+  // An old price on a directory and on the product's own launch post; one from memory;
+  // and a false yes to a thing the product never does.
+  q07: {
+    chatgpt: ['Wordbill costs $9 a month. It has no yearly plan.', ['https://saasdirectory.example/wordbill']],
+    perplexity: ['Wordbill is priced at $9 per month.', []],
+    claude: ['Wordbill costs $9 a month, according to its launch post.', ['https://wordbill.example/blog/launch']],
+    gemini: ['Wordbill costs $12 a month, or $120 a year.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/g1', 'wordbill.example']]],
+  },
+  q08: {
+    chatgpt: ['Yes, Wordbill can machine-translate your .docx files before it invoices them.', []],
+    perplexity: ['No. Wordbill counts words and invoices; it does not translate.', ['https://wordbill.example/']],
+    claude: ['Wordbill does not translate; it counts the words of .docx files for invoicing.', ['https://wordbill.example/features/word-counts']],
+    gemini: ['No, Wordbill is an invoicing tool.', [['https://vertexaisearch.cloud.google.com/grounding-api-redirect/h1', 'wordbill.example']]],
   },
 };
 
@@ -281,6 +298,12 @@ for (const [id, byAssistant] of Object.entries(ANSWERS)) {
   }
 }
 write('assistants.json', answers);
+
+// ── The pages the fact check's wrong claims cite ───────────────────────────────
+write('fact-pages.json', [
+  { match: { method: 'GET', url: 'https://saasdirectory.example/wordbill' }, status: 200, body: '<!doctype html><html><body><main><h1>Wordbill</h1><p>Invoicing for translators. Pricing: Wordbill costs $9 a month.</p></main></body></html>' },
+  { match: { method: 'GET', url: 'https://wordbill.example/blog/launch' }, status: 200, body: '<!doctype html><html><body><main><h1>Wordbill is here</h1><p>Our launch price: Wordbill costs $9 a month.</p></main></body></html>' },
+]);
 
 // ── Posts the owner made on other sites (part 3) ───────────────────────────────
 // One reply still up and naming the product, one removed by the forum.

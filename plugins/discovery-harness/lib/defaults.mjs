@@ -54,11 +54,24 @@ export const CRAWLERS = [
   { token: 'CCBot', kind: 'training', maker: 'Common Crawl' },
 ];
 
-/** The kinds a buyer question can be. Only `brand` names the product. */
-export const QUESTION_KINDS = ['problem', 'category', 'alternative', 'comparison', 'brand'];
+/**
+ * The kinds a buyer question can be. Only `brand` and `fact` name the product. A `fact`
+ * question asks about one of the product record's facts (a price, what it does, what it
+ * never does); `ai-check` asks it every `factWeeks` weeks, and `facts` checks what the
+ * answers claim against the record. Fact answers stay out of the weekly scores.
+ */
+export const QUESTION_KINDS = ['problem', 'category', 'alternative', 'comparison', 'brand', 'fact'];
 
-/** The kinds of mention draft (part 3). */
-export const MENTION_KINDS = ['listing', 'reply', 'pitch', 'review-request'];
+/**
+ * What a claim in a fact answer is, against the product record: `correct`, `outdated`
+ * (true once, no longer), `wrong` (never true, a false yes included), `missing` (the
+ * answer says it could not find a fact the record states) or `confused` (it describes
+ * another company or product of a similar name).
+ */
+export const FACT_VERDICTS = ['correct', 'outdated', 'wrong', 'missing', 'confused'];
+
+/** The kinds of mention draft (part 3); a `correction` asks another site to put right what it says wrongly of the product. */
+export const MENTION_KINDS = ['listing', 'reply', 'pitch', 'review-request', 'correction'];
 
 /**
  * Well-known platforms, by the kind of place they are: `thread` (forums and Q&A sites:
@@ -178,6 +191,10 @@ export const DEFAULTS = {
    */
   gapWeeks: 2,
   gapWindowWeeks: 4,
+  /** The fact questions are asked once in this many ISO weeks: what an assistant gets wrong changes slowly. */
+  factWeeks: 4,
+  /** A wrong claim is a finding once this many answers repeat it (assistants, or the same one in other fact weeks); fewer is only listed. */
+  factRepeat: 2,
   /** Weeks a page may be live with nothing moved before the report flags it. */
   pageQuietWeeks: 8,
   /** How many questions a set may hold. */
@@ -214,7 +231,7 @@ export const DEFAULTS = {
   /** Places `places` lists at most. */
   placesListed: 20,
   /** The longest a draft's text may be, in characters, per kind (a listing's fields are the site's to limit). */
-  mentionMaxChars: { reply: 1500, pitch: 1200, 'review-request': 900 },
+  mentionMaxChars: { reply: 1500, pitch: 1200, 'review-request': 900, correction: 1200 },
   /** Where social post drafts go, under the state folder (never in git). */
   postsPath: 'posts',
   /** Social post drafts written in one ISO week at most, over every network: a ceiling, never a target. */

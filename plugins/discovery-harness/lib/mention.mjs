@@ -14,6 +14,11 @@
  *   review-request  a neutral note the owner sends their own customers, asking for an
  *                   honest review on a review site that lists the product; it offers
  *                   nothing for it
+ *   correction      a note to the site whose page an assistant cites for a wrong claim
+ *                   about the product (`facts` found it): the sentence that is wrong,
+ *                   word for word ("wrong"), the right fact, and where the product's
+ *                   own site says it; it says that the sender makes the product and
+ *                   offers nothing for the change
  *
  * Its JSON (`mention write`'s stdin):
  *
@@ -31,14 +36,14 @@ import { MENTION_KINDS } from './defaults.mjs';
 import { checkPage, claimProblems, slugOf } from './brief.mjs';
 import { weekOf, addDays } from './weeks.mjs';
 
-const KIND_LABEL = { listing: 'Listing', reply: 'Reply', pitch: 'Note to the author', 'review-request': 'Review request to customers' };
+const KIND_LABEL = { listing: 'Listing', reply: 'Reply', pitch: 'Note to the author', 'review-request': 'Review request to customers', correction: 'Correction request' };
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const URL_RE = /^https?:\/\/[^\s/]+/;
 
 /** Kinds that must read the place's rules before drafting. */
 const NEEDS_RULES = ['listing', 'reply', 'review-request'];
 /** Kinds that must say the poster makes the product. */
-const NEEDS_DISCLOSURE = ['reply', 'pitch'];
+const NEEDS_DISCLOSURE = ['reply', 'pitch', 'correction'];
 
 /** English words that offer something for a review, or ask for a good one. */
 const INCENTIVE = /\b(discount|coupon|voucher|gift card|free months?|reward|in exchange|in return)\b/i;
@@ -100,9 +105,10 @@ const nameIn = (text, names) => names.some((n) => n && text.toLowerCase().includ
 /**
  * The draft's problems, one line each: empty when it may be written. `existing` is
  * every draft already written (with `written`, `kind`, `place.url`, `status`),
- * `skipped` the place keys the run set aside.
+ * `skipped` the place keys the run set aside, `corrections` the pages the fact check's
+ * findings send a correction to.
  */
-export function checkMention(m, { factSections, names, today, existing = [], skipped = [], maxPerWeek, siteDays, maxChars = {} }) {
+export function checkMention(m, { factSections, names, today, existing = [], skipped = [], maxPerWeek, siteDays, maxChars = {}, corrections = [] }) {
   const errors = [];
   if (!MENTION_KINDS.includes(m.kind)) return [`the kind "${m.kind ?? ''}" is none of ${MENTION_KINDS.join(', ')}`];
   if (!m.place?.url || !URL_RE.test(m.place.url)) errors.push('the place has no address');
@@ -123,7 +129,9 @@ export function checkMention(m, { factSections, names, today, existing = [], ski
     if (!m.fields?.length) errors.push("a listing needs its fields, each with a name and a text, as the site's form asks");
     for (const [i, f] of (m.fields || []).entries()) if (!f.name?.trim() || !f.text?.trim()) errors.push(`field ${i + 1} needs a name and a text`);
   } else if (!body.trim()) errors.push('the draft has no text');
-  errors.push(...checkPage(body, { claims: m.claims || [] }, { what: 'the draft', of: 'draft' }));
+  // A correction quotes the wrong sentence: its words and numbers are the other site's, quoted, never claimed.
+  const quoted = m.kind === 'correction' && m.wrong?.trim() ? [{ text: m.wrong.trim() }] : [];
+  errors.push(...checkPage(body, { claims: [...(m.claims || []), ...quoted] }, { what: 'the draft', of: 'draft' }));
 
   if (NEEDS_DISCLOSURE.includes(m.kind)) {
     if (!m.disclosure?.trim()) errors.push(`a ${m.kind} says that the poster makes the product: give it as "disclosure"`);
@@ -135,6 +143,13 @@ export function checkMention(m, { factSections, names, today, existing = [], ski
   if (m.kind === 'reply') {
     const first = body.trim().split(/\n\s*\n/)[0] ?? '';
     if (nameIn(first, names)) errors.push("a reply answers the question first: its first paragraph does not name the product");
+  }
+  if (m.kind === 'correction') {
+    if (!m.wrong?.trim()) errors.push('a correction quotes the sentence of the page that is wrong, word for word ("wrong")');
+    else if (!body.includes(m.wrong.trim())) errors.push('the text does not quote the wrong sentence as given');
+    if (!(m.claims || []).some((c) => c.fact)) errors.push('a correction gives the right fact from the product record');
+    if (INCENTIVE.test(body)) errors.push('a correction offers nothing for the change');
+    if (m.place?.url && !corrections.some((u) => placeKey(u) === placeKey(m.place.url))) errors.push(`no finding of the fact check sends a correction to ${m.place.url}: \`facts save\` finds the wrong claims and the pages they come from first`);
   }
   if (m.kind === 'review-request') {
     if (m.incentive !== 'none') errors.push('a review request offers nothing for the review: set "incentive": "none"');
@@ -173,7 +188,8 @@ export function formatMention(m) {
   L.push(`- Place: ${m.place.url}`, `- Why: ${m.evidence}`);
   if (m.questionIds?.length) L.push(`- Questions: ${m.questionIds.join(', ')}`);
   if (m.rules) L.push(`- Its rules: ${m.rules.says} (${m.rules.url}, read ${m.rules.read})`);
-  L.push('', m.kind === 'review-request' ? '## The note to send your customers' : m.kind === 'listing' ? '## The fields to fill' : '## The text to post', '');
+  if (m.wrong) L.push(`- What it says wrongly: "${m.wrong}"`);
+  L.push('', m.kind === 'review-request' ? '## The note to send your customers' : m.kind === 'listing' ? '## The fields to fill' : m.kind === 'correction' ? '## The note to send the site' : '## The text to post', '');
   if (m.kind === 'listing') for (const f of m.fields) L.push(`**${f.name}**`, '', f.text, '');
   else L.push(m.text.trim(), '');
   L.push('## What it rests on', '', ...m.claims.map((c) => `- ${c.text} ${basisText(c)}`), '');

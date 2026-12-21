@@ -156,8 +156,8 @@ while it is `null`.
 ### `product.name`
 
 The product's name. **Setup:** the product record's title, `# What <product> does …`.
-**Read by:** the AI check's scoring, the question check (only a brand question names
-it) and the report.
+**Read by:** the AI check's scoring, the question check (only a brand or fact question
+names it) and the report.
 
 ### `product.aliases`
 
@@ -311,9 +311,14 @@ Version 2, confirmed 2026-12-18.
 Retired: q03.
 ```
 
-- **Kinds:** `problem`, `category`, `alternative`, `comparison`, `brand`. Only a `brand`
-  question names the product (its name, an alias or its domain); any other that did would
-  tell the assistant the answer.
+- **Kinds:** `problem`, `category`, `alternative`, `comparison`, `brand`, `fact`. Only a
+  `brand` or a `fact` question names the product (its name, an alias or its domain); any
+  other that did would tell the assistant the answer.
+- **Fact questions** ask an assistant about the product by name, so that what it says
+  can be held to the product record: what it costs, what it does, and what it never
+  does („Can Wordbill translate my .docx files?"). They are asked once in `factWeeks`
+  weeks, and never scored: the weekly numbers, the gaps and the report's question table
+  leave them out. `discovery-harness facts` reads their answers.
 - **Ids** stay with their question for good. A dropped question's id is listed as
   retired and never given to another.
 - **The version** moves whenever the set changes. The AI check records the version each
@@ -981,6 +986,11 @@ The kinds of draft:
   and says that the poster makes the product.
 - `pitch` — a short note to the author of an article that lists tools: what the product
   is and the facts that fit it to the list; it says that the sender makes the product.
+- `correction` — a note to a site whose page an AI assistant cites for a wrong claim
+  about the product: what the page says, word for word (`wrong`), and the fact from the
+  product record that corrects it; it says that the sender makes the product and offers
+  nothing. Only a page the fact check (`<week>/facts.json`, the last 12 weeks) routed to
+  a correction can take one.
 - `review-request` — a neutral note the owner sends their own customers, asking for an
   honest review on a review site that the answers cite and that lists the product with
   few reviews. It offers nothing for the review.
@@ -1006,7 +1016,8 @@ The JSON `mention write` takes:
 ```
 
 A `listing` gives `fields` (`[{ "name", "text" }]`) in place of `text`; a
-`review-request` gives `"incentive": "none"`.
+`review-request` gives `"incentive": "none"`; a `correction` gives `wrong`, the page's
+wrong sentence as it stands there, `"incentive": "none"` and the disclosure.
 
 The rules `mention write` holds every draft to (`lib/mention.mjs`):
 
@@ -1248,6 +1259,14 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   each crawler's `barred` routes with the rule that bars it, each such page's served
   HTML before JavaScript (`words`, `title`, `h1`, `missing`: its brief's own lines not
   in it, `noindex`), and the `warnings` in plain words. Written by `index-status`.
+- `<week>/facts.json` — what the fact check found, for the week of its fact answers:
+  `savedAt`, the fact `answers` judged, each `claim` with its `verdict` (`correct`,
+  `outdated`, `wrong`, `missing`, `confused`), the record line it is judged by, the
+  cited page it rests on and whether that page `holds` it; and the `findings`, the
+  wrong claims grouped, each with `repeats`, the earlier weeks it was seen in, whether
+  it is `raised` to the owner, and its `routes` (`update` a page of the site,
+  `correction` for another site, `memory` where no page carries it, `raised`). Written
+  by `facts save`; the report, `history` and `mention write` read it.
 - `<week>/ai.json` — each answer scored: `mentioned`, `cited`, `position` (among the
   products the answer names), `competitorsNamed`, `citedDomains`, `searches`, or `error`; with the
   question set's version, the names and competitors scored with, and the assistants
@@ -1356,6 +1375,10 @@ In `lib/defaults.mjs`, the same for every project:
   searches) before `gaps save` takes a new page; an addition to a page the site has
   needs this week alone. `gaps` lists, per question, the web searches the assistants
   ran behind its answers that came back in 2 of those weeks.
+- `factWeeks`, `factRepeat` — `ai-check` asks the fact questions once in 4 weeks; a
+  wrong claim is a finding once 2 answers made it, this fact week and the ones before,
+  and a single one is only listed (a claim about safety, legal standing, fraud, a data
+  breach or a named person is raised to the owner at once).
 - `mentionsPath` — where the mention drafts go, under the state folder, outside git:
   `mentions`.
 - `maxMentionsPerWeek` — `mention write` refuses a fourth draft in one ISO week, and
@@ -1364,7 +1387,7 @@ In `lib/defaults.mjs`, the same for every project:
 - `placesWeeks` — `places` ranks the citations of the last 4 weeks with an AI check.
 - `placesListed` — `places` lists the 20 places cited most.
 - `mentionMaxChars` — a reply takes at most 1,500 characters, a note to an author 1,200,
-  a review request 900; a listing's fields are the site's to limit.
+  a review request 900, a correction 1,200; a listing's fields are the site's to limit.
 - **The platforms** (`PLATFORMS` in the same file): well-known forums and Q&A sites
   (`thread`), directories and review sites (`listing`), and the sites that get no draft
   (`never`: encyclopedias, whose conflict-of-interest rules forbid it, and video and
@@ -1519,9 +1542,9 @@ prompts on a terminal, and none is meant for the owner to type.
 - `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
   usage.
 - The tools: `history`, `search-data`, `index-status`, `product`, `questions`,
-  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `mention`, `posts`,
-  `competitors`, `tune`, `changes`, `research`, `watch`, `native-check`, `preview`,
-  `report`.
+  `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`, `places`, `facts`, `mention`,
+  `posts`, `competitors`, `tune`, `changes`, `research`, `watch`, `native-check`,
+  `preview`, `report`.
 - `discovery-harness preview [--json]` — a dry run of the choice of pages, writing
   nothing and asking no assistant: what `/discovery-harness:preview` judges the topics
   from (the settings, or what setup would work out where there are none; the product
@@ -1542,8 +1565,8 @@ each old name and its new one. An addition joins the list in the same commit.
 - **The commands**, each with the options its `--help` prints: `setup`, `config`,
   `docs`, `doctor`, `help`; and the tools `history`, `search-data`, `index-status`,
   `product`, `questions`, `ai-check`, `rescore`, `gaps`, `brief`, `brief-check`,
-  `places`, `mention`, `posts`, `competitors`, `tune`, `changes`, `research`, `watch`,
-  `native-check`, `preview`, `report`.
+  `places`, `facts`, `mention`, `posts`, `competitors`, `tune`, `changes`, `research`,
+  `watch`, `native-check`, `preview`, `report`.
 - **The docs**, by the names `discovery-harness docs path <name>` takes: `preview`,
   `settings`, `weekly`.
 - **The settings file**, `discovery-harness.json`, version 1, written by `setup` alone.

@@ -50,6 +50,38 @@ export function aiCounts(ai) {
 
 const namedOf = (c) => (c ? `${c.named} of ${c.answers}` : '–');
 
+/** What a route asks of the owner, in plain words. */
+const ROUTE_WORDS = {
+  update: (r) => `your page ${r.page} says it: a fix to that page is suggested`,
+  correction: (r) => `${r.site} says it: a note asking them to correct it is drafted for you to send`,
+  memory: () => "no page cited says it, so it is the model's own memory: it changes when the model is trained again, and your pages saying it right is the fix",
+  raised: () => 'yours to decide: nothing is drafted',
+};
+
+/** The fact check's part of the report: what the assistants get wrong about the product, findings first. */
+export function factsSection(facts, product, label) {
+  const L = [`### What the assistants get wrong about ${cell(product)}`, ''];
+  const wrong = facts.findings || [];
+  const firm = wrong.filter((f) => f.finding);
+  const single = wrong.filter((f) => !f.finding);
+  L.push(`The fact questions were asked in ${facts.week}: ${facts.answers} answers, each claim held to the product record.`, '');
+  if (!wrong.length) {
+    L.push('Every claim the answers made matches the product record.', '');
+    return L;
+  }
+  if (firm.length) {
+    L.push('| What they say | Who | The product record says | Where it comes from |', '| --- | --- | --- | --- |');
+    for (const f of firm) {
+      const who = [...new Set(f.claims.map((c) => label(c.assistant)))].join(', ') + (f.earlier.length ? `, and in ${f.earlier.join(', ')}` : '');
+      const says = f.verdict === 'confused' ? `it is confused with ${f.confusedWith}` : f.record ?? '–';
+      L.push(`| ${cell(f.claims[0].claim)} | ${cell(who)} | ${cell(says)} | ${cell(f.routes.map((r) => ROUTE_WORDS[r.route](r)).join('; '))} |`);
+    }
+    L.push('');
+  }
+  if (single.length) L.push(`${single.length} other claim${single.length === 1 ? ' is' : 's are'} wrong in one answer only: listed in the history, and acted on once another answer repeats ${single.length === 1 ? 'it' : 'them'}.`, '');
+  return L;
+}
+
 /** Searches by text, for comparing two weeks. */
 const byQuery = (search) => new Map((search?.queries || []).map((q) => [q.query, q]));
 
@@ -168,8 +200,10 @@ function answerCell(r) {
 }
 
 /** The things the owner must act on this week, in plain words. */
-export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, posts, competitors, tuning, appChanges, watch, today }) {
+export function needsYou({ product, index, ai, searchConnected, siteLive = true, search, missedAiWeeks, mentions, posts, competitors, tuning, appChanges, watch, facts = null, today }) {
   const out = [];
+  // A claim about safety, legal standing, fraud or a named person comes first: the owner decides.
+  for (const f of (facts?.findings || []).filter((x) => x.raised)) out.push(`An AI assistant says of ${product}: "${f.claims[0].claim}" (${[...new Set(f.claims.map((c) => label(c.assistant)))].join(', ')}, ${facts.week}). That is yours to decide on; nothing was drafted.`);
   if (siteLive && !searchConnected) out.push('Search Console is not connected, so this report has no search data and no index status. The weekly run walks you through it.');
   else if (search && !search.final) out.push(`Google's numbers for ${period(search.week)} are not final yet; the next run fetches them again.`);
   for (const p of index?.dropped || []) out.push(`Google dropped ${p.url} from its results: ${p.plain}.`);
@@ -237,7 +271,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
 
-  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, posts: data.posts, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, today: data.today });
+  const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, posts: data.posts, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, facts: data.facts, today: data.today });
   L.push('## What needs you', '');
   L.push(...(needs.length ? needs.map((n) => `- ${n}`) : ['Nothing this week.']), '');
 
@@ -434,12 +468,13 @@ export function buildReport(data, d = DEFAULTS.report) {
       L.push(`| ${label(a)} | ${mine.filter((r) => r.mentioned).length} of ${mine.length} | ${mine.filter((r) => r.cited).length} | ${theirs?.length ? `${theirs.filter((r) => r.mentioned).length} of ${theirs.length}` : '–'} |`);
     }
     L.push('');
-    const qs = data.questions?.questions || [];
+    const qs = (data.questions?.questions || []).filter((q) => q.kind !== 'fact');
     if (qs.length) {
       L.push(`| Question | ${ai.assistants.map(label).join(' | ')} |`, `| --- | ${ai.assistants.map(() => '---').join(' | ')} |`);
       for (const q of qs) L.push(`| ${cell(q.text)} | ${ai.assistants.map((a) => answerCell(ai.results.find((r) => r.question === q.id && r.assistant === a))).join(' | ')} |`);
       L.push('');
     }
+    if (data.facts) L.push(...factsSection(data.facts, product, label));
     const comp = competitorCounts(ai, prevAi);
     if (comp.length) {
       L.push('| Named instead | Answers | Last week |', '| --- | --- | --- |');
