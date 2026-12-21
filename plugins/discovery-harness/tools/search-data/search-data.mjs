@@ -12,6 +12,10 @@
  *   discovery-harness search-data --properties [--json]
  *       the properties the service account sees, and its permission on each
  *
+ * Also asks what Google's AI answers (AI Overviews and AI Mode) showed and sent, by day
+ * and by page, for each week that ends on or after `generativeAiSince`; where that
+ * request fails, the week keeps its error there and the rest is written as usual.
+ *
  * Writes <history>/<week>/search.json (docs/settings.md → „The history"). Prints one
  * line per week fetched, or with --json the weeks' totals.
  *
@@ -60,7 +64,17 @@ async function main() {
     const queries = await sc.analytics(property, { ...range, dimensions: ['query'] });
     const pages = await sc.analytics(property, { ...range, dimensions: ['page'] });
     const queryPages = await sc.analytics(property, { ...range, dimensions: ['query', 'page'] });
-    const record = weekRecord({ week, property, days: days.rows, queries: queries.rows, pages: pages.rows, queryPages: queryPages.rows, firstIncompleteDate: days.firstIncompleteDate, fetchedAt: today });
+    let generativeAi = null;
+    if (end >= DEFAULTS.generativeAiSince) {
+      try {
+        const aiRange = { ...range, scope: 'generativeAi' };
+        generativeAi = { days: (await sc.analytics(property, { ...aiRange, dimensions: ['date'] })).rows, pages: (await sc.analytics(property, { ...aiRange, dimensions: ['page'] })).rows };
+      } catch (err) {
+        if (!(err instanceof HarnessError)) throw err;
+        generativeAi = { error: err.message };
+      }
+    }
+    const record = weekRecord({ week, property, days: days.rows, queries: queries.rows, pages: pages.rows, queryPages: queryPages.rows, generativeAi, firstIncompleteDate: days.firstIncompleteDate, fetchedAt: today });
     writeWeek(cfg.historyDir, week, 'search', record);
     fetched.push(record);
   }

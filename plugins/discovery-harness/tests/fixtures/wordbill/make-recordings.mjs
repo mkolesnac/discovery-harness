@@ -95,6 +95,26 @@ weeks.forEach((week, i) => {
       body: { rows: list, responseAggregationType: dim === 'page' ? 'byPage' : 'byProperty', metadata: meta },
     });
   }
+  // What Google's AI answers showed and sent (the generativeAi scope): the word-counts
+  // page is shown in AI Overviews often and clicked rarely; no position, no searches.
+  const aiPages = [['/', 40, 2], ['/features/word-counts', 120, 1], ['/blog/invoice-per-word', 60, 3]].map(([p, imp, cl]) => {
+    const impressions = Math.round(imp * growth);
+    return { keys: [`${SITE}${p}`], impressions, clicks: cl, ctr: cl / impressions };
+  });
+  const aiImp = aiPages.reduce((n, r) => n + r.impressions, 0);
+  const aiClicks = aiPages.reduce((n, r) => n + r.clicks, 0);
+  const aiDays = Array.from({ length: 7 }, (_, d) => {
+    const impressions = d < 6 ? Math.floor(aiImp / 7) : aiImp - 6 * Math.floor(aiImp / 7);
+    const clicks = d === 2 ? aiClicks : 0;
+    return { keys: [addDays(start, d)], impressions, clicks, ctr: impressions ? clicks / impressions : 0 };
+  });
+  for (const [dim, list] of [['date', aiDays], ['page', aiPages]]) {
+    analytics.push({
+      match: { method: 'POST', url: `${API}/sites/${encodeURIComponent(PROPERTY)}/searchAnalytics/query`, body: `"startDate":"${start}","endDate":"${end}","scope":"generativeAi","dimensions":["${dim}"]` },
+      status: 200,
+      body: { rows: list, responseAggregationType: dim === 'page' ? 'byPage' : 'byProperty', metadata: meta },
+    });
+  }
 });
 write('search-analytics.json', analytics);
 

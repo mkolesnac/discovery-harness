@@ -72,7 +72,7 @@ import { lastFinalSearchWeek, weekOf } from '../../lib/weeks.mjs';
 import { briefsDir, commitToNewBranch, factSectionsOf, listBriefs } from '../brief/briefStore.mjs';
 import { newestCheck, recordsBySlug } from '../competitors/competitorsStore.mjs';
 import { commitsNamed, listEntries } from '../changes/changesStore.mjs';
-import { checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, periodOf, quietLine, staleLines, titleSignals, urlOf } from './tuneLib.mjs';
+import { checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, periodOf, quietLine, splitSignals, staleLines, titleSignals, urlOf } from './tuneLib.mjs';
 import { listTunings, newestTuned, refreshMerged, tuneBranch, tuningDir } from './tuneStore.mjs';
 
 const readStdin = async () => {
@@ -167,6 +167,7 @@ async function evidence(cfg, { today, fetch }) {
       quiet,
       titles: titleSignals(numbers, { period: periodOf(recent.map(([w]) => w)) }),
       links: linkSignals(pages, briefs),
+      splits: splitSignals(searchWeeks(h, lastFinal, DEFAULTS.splitWeeks), (u) => pages.find((p) => p.url && norm(p.url) === norm(u))?.route ?? null),
       tunings,
       today,
     }),

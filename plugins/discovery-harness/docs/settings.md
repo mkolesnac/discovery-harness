@@ -584,6 +584,10 @@ each in plain words with the numbers it measured:
   no answer this week names the product or cites it. The homepage is never retired. A
   page the plugin has no brief for can be flagged only this way, because the plugin
   cannot know what it claims.
+- `split`: two of the site's pages take turns for one search (the `split…` defaults
+  below), so neither holds it. Both pages carry it, each naming the other. It is fixed
+  on the weaker page with a fix that exists: `links`, an `update`, or a `retire` that
+  merges it into the stronger page and redirects there.
 
 The JSON `tune write` takes, by kind:
 
@@ -1222,8 +1226,12 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   Google still marks a day of it incomplete), `totals` (impressions, clicks, click rate,
   position weighted by impressions, from the daily rows, so searches too rare for Google
   to list still count), `days`, `queries`, `pages` and `queryPages` (each search with
-  the page Google showed for it), most seen first. Written by
-  `search-data`.
+  the page Google showed for it), most seen first; and `generativeAi`: what Google's AI
+  Overviews and AI Mode showed and sent that week, `totals` and `pages` (clicks,
+  impressions, click rate; Google gives no position and no searches for them), already
+  inside the numbers above. It is null for a week that ended before
+  `generativeAiSince`, and holds `error` where Search Console refused that request.
+  Written by `search-data`.
 - `<week>/index.json` — each sitemap page's index status as Google holds it during that
   week: `verdict` (`PASS` is indexed), `coverageState` (Google's words), `plain` (the
   report's words), the crawl and canonical fields, and `counts`. Written by
@@ -1322,6 +1330,13 @@ In `lib/defaults.mjs`, the same for every project:
 - `candidateMinAssistants`, `candidateMinImpressions` — `gaps save` takes a new page
   only where 2 assistants or more answer its question without naming the product, or
   its searches were shown 50 times or more in the newest search week.
+- `generativeAiSince` — `search-data` asks what Google's AI answers sent only for
+  weeks that end on or after 2026-05-18, the first day Search Console holds it.
+- `splitWeeks`, `splitMinImpressions`, `splitMinShare`, `splitMinFlips`,
+  `splitBothTop` — `tune` flags two pages as splitting a search where, over the last 8
+  search weeks, the search was shown 100 times or more on the site's pages, two pages
+  each took a tenth of those showings or more, the page Google showed most changed at
+  least twice, and the two were not both in Google's top 5.
 - `gapWeeks`, `gapWindowWeeks` — answers vary from run to run, so that bar must also
   have held in 2 of the last 4 ISO weeks (AI checks for a question, search weeks for
   searches) before `gaps save` takes a new page; an addition to a page the site has

@@ -134,6 +134,8 @@ describe('Search Console', () => {
     expect(parseRows({ rows: [{ keys: ['a'], clicks: 1, impressions: 10, ctr: 0.1, position: 3 }] }, ['query'])).toEqual([{ query: 'a', clicks: 1, impressions: 10, ctr: 0.1, position: 3 }]);
     expect(parseRows({}, ['query'])).toEqual([]);
     expect(JSON.stringify(analyticsBody({ startDate: '2026-12-07', endDate: '2026-12-13', dimensions: ['date'], rowLimit: 10 }))).toContain('"startDate":"2026-12-07","endDate":"2026-12-13","dimensions":["date"]');
+    expect(JSON.stringify(analyticsBody({ startDate: '2026-12-07', endDate: '2026-12-13', dimensions: ['page'], rowLimit: 10, scope: 'generativeAi' }))).toContain('"endDate":"2026-12-13","scope":"generativeAi","dimensions":["page"]');
+    expect(analyticsBody({ startDate: 'a', endDate: 'b', dimensions: [], rowLimit: 1 })).not.toHaveProperty('scope');
     expect(propertyUrl('sc-domain:wordbill.example')).toBe('https://wordbill.example/');
     expect(propertyUrl('https://wordbill.example/')).toBe('https://wordbill.example/');
   });

@@ -4,7 +4,7 @@
  *
  *   - the properties the account may see (sites.list),
  *   - search data: impressions, clicks, click rate and position by search, page or day
- *     (searchAnalytics.query),
+ *     (searchAnalytics.query), and what Google's AI answers sent (its generativeAi scope),
  *   - one page's index status as Google holds it (urlInspection.index.inspect).
  *
  * The request builders and parsers are pure; `client` puts them on the network
@@ -32,9 +32,14 @@ export function signedAssertion(key, nowSeconds = Math.floor(Date.now() / 1000))
   return `${header}.${claims}.${signer.sign(key.private_key).toString('base64url')}`;
 }
 
-/** The search-analytics request for a date range and dimensions. */
-export function analyticsBody({ startDate, endDate, dimensions, rowLimit, startRow = 0 }) {
-  return { startDate, endDate, dimensions, rowLimit, startRow, dataState: 'all', type: 'web' };
+/**
+ * The search-analytics request for a date range and dimensions. `scope: 'generativeAi'`
+ * asks for what Google's AI answers (AI Overviews and AI Mode) showed and sent: clicks,
+ * impressions and click rate by page, country, device or date, from 2026-05-18, with no
+ * searches and no position. Those numbers are already inside the plain request's.
+ */
+export function analyticsBody({ startDate, endDate, dimensions, rowLimit, startRow = 0, scope = null }) {
+  return { startDate, endDate, ...(scope ? { scope } : {}), dimensions, rowLimit, startRow, dataState: 'all', type: 'web' };
 }
 
 /** Search-analytics rows as objects keyed by dimension: [{ query, clicks, impressions, ctr, position }]. */
@@ -97,11 +102,11 @@ export function client({ keyPath, env = process.env, now = () => Date.now() }) {
       return (json?.siteEntry || []).map((s) => ({ property: s.siteUrl, permission: s.permissionLevel }));
     },
     /** Every row of a range, page by page. Returns { rows, firstIncompleteDate }. */
-    async analytics(property, { startDate, endDate, dimensions, rowLimit }) {
+    async analytics(property, { startDate, endDate, dimensions, rowLimit, scope = null }) {
       const rows = [];
       let firstIncompleteDate = null;
       for (let startRow = 0; ; startRow += rowLimit) {
-        const json = await call('POST', `${API}/sites/${encodeURIComponent(property)}/searchAnalytics/query`, analyticsBody({ startDate, endDate, dimensions, rowLimit, startRow }));
+        const json = await call('POST', `${API}/sites/${encodeURIComponent(property)}/searchAnalytics/query`, analyticsBody({ startDate, endDate, dimensions, rowLimit, startRow, scope }));
         const page = parseRows(json, dimensions);
         rows.push(...page);
         firstIncompleteDate = json?.metadata?.firstIncompleteDate ?? firstIncompleteDate;

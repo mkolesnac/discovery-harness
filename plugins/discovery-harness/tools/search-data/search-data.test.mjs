@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { cleanup, makeProject, run } from '../../tests/helpers.mjs';
-import { totals, weekRecord, weeksToFetch } from './searchDataLib.mjs';
+import { generativeAiRecord, totals, weekRecord, weeksToFetch } from './searchDataLib.mjs';
 
 afterAll(cleanup);
 
@@ -40,6 +40,14 @@ describe("a week's record", () => {
     expect(weekRecord({ ...base, firstIncompleteDate: '2026-12-12' }).final).toBe(false);
     expect(weekRecord({ ...base, firstIncompleteDate: null }).final).toBe(true);
   });
+
+  test("what Google's AI answers sent: totals and pages with no position, null where not asked, the error where it failed", () => {
+    expect(generativeAiRecord(null)).toBeNull();
+    expect(generativeAiRecord({ error: 'Search Console failed (400)' })).toEqual({ error: 'Search Console failed (400)' });
+    const days = [{ date: '2026-12-07', clicks: 1, impressions: 30, ctr: 0.0333, position: null }, { date: '2026-12-08', clicks: 0, impressions: 10, ctr: 0, position: null }];
+    const pages = [{ page: 'https://wordbill.example/', clicks: 0, impressions: 10, ctr: 0, position: null }, { page: 'https://wordbill.example/pricing', clicks: 1, impressions: 30, ctr: 0.033333, position: null }];
+    expect(generativeAiRecord({ days, pages })).toEqual({ totals: { clicks: 1, impressions: 40, ctr: 0.025 }, pages: [{ page: 'https://wordbill.example/pricing', clicks: 1, impressions: 30, ctr: 0.0333 }, { page: 'https://wordbill.example/', clicks: 0, impressions: 10, ctr: 0 }] });
+  });
 });
 
 describe('run against the fixture', () => {
@@ -59,6 +67,9 @@ describe('run against the fixture', () => {
     expect(w50).toMatchObject({ week: '2026-W50', period: { start: '2026-12-07', end: '2026-12-13' }, final: true });
     expect(w50.totals.impressions).toBe(w50.days.reduce((s, d) => s + d.impressions, 0));
     expect(w50.queries[0].query).toBe('translation invoice template');
+    expect(w50.generativeAi.totals).toEqual({ clicks: 6, impressions: w50.generativeAi.pages.reduce((n, p) => n + p.impressions, 0), ctr: expect.any(Number) });
+    expect(w50.generativeAi.pages[0]).toMatchObject({ page: 'https://wordbill.example/features/word-counts', clicks: 1 });
+    expect(w50.generativeAi.pages[0]).not.toHaveProperty('position');
     expect(run(['search-data'], { cwd: dir, env }).stdout.trim()).toBe('search data: nothing due');
   });
 

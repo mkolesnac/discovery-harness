@@ -541,7 +541,10 @@ takes one, and no hint of your product, through each maker's API:
 | Gemini | The Gemini API grounded in Google Search | Close to the Gemini app. Not Google's AI Overviews. |
 
 Google's AI Overviews and AI Mode, Microsoft Copilot and Meta AI have no official API,
-so they are not checked. In languages that change a name's ending, as Czech does ("ve
+so they are not asked. What Google's AI Overviews and AI Mode showed and sent of your
+own pages comes from Search Console instead: the report shows, for each page, the
+clicks and showings that came from them (already part of its numbers, never added on
+top). In languages that change a name's ending, as Czech does ("ve
 Wordbillu"), the name still counts with its new ending. Every answer is kept, so it can be scored again when you add a
 competitor or another spelling of your product's name.
 
