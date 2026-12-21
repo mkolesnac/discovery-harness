@@ -127,8 +127,32 @@ const PAGE_STATES = {
   '/blog/minimum-fees': ['NEUTRAL', 'Crawled - currently not indexed'],
   '/about': ['NEUTRAL', 'Discovered - currently not indexed'],
 };
+// Google Search's status dashboard: what Google confirmed it changed in its search.
+// A core update announced ahead and released later, a spam update, an update only
+// announced (not begun) and an issue with serving.
+const statusUpdate = (when, text) => ({ created: when, modified: when, when, text, status: 'SERVICE_INFORMATION' });
+write('google-status.json', [
+  {
+    match: { method: 'GET', url: 'https://status.search.google.com/incidents.json' },
+    status: 200,
+    body: [
+      { id: 'jan', begin: '2026-12-16T18:00:00+00:00', external_desc: 'January 2027 core update', service_name: 'Ranking', uri: 'incidents/jan', updates: [statusUpdate('2026-12-16T22:51:05+00:00', 'Preannounced the January 2027 core update. This update is scheduled to be released in January 2027.')] },
+      { id: 'spam', begin: '2026-12-08T08:29:00+00:00', end: '2026-12-09T12:45:00+00:00', external_desc: 'December 2026 spam update', service_name: 'Ranking', uri: 'incidents/spam', updates: [statusUpdate('2026-12-08T08:29:34+00:00', 'Released the December 2026 spam update.')] },
+      {
+        id: 'core',
+        begin: '2026-11-24T15:02:00+00:00',
+        end: '2026-12-18T10:09:00+00:00',
+        external_desc: 'December 2026 core update',
+        service_name: 'Ranking',
+        uri: 'incidents/core',
+        updates: [statusUpdate('2026-12-18T10:09:53+00:00', 'The rollout was complete as of December 18, 2026.'), statusUpdate('2026-12-16T16:35:47+00:00', 'Released the December 2026 core update on December 2, 2026.'), statusUpdate('2026-11-24T15:03:11+00:00', 'Preannounced the December 2026 core update.')],
+      },
+      { id: 'serving', begin: '2026-11-02T10:00:00+00:00', end: '2026-11-02T14:00:00+00:00', external_desc: 'Serving was experiencing an issue', service_name: 'Serving', uri: 'incidents/serving', updates: [statusUpdate('2026-11-02T10:05:00+00:00', 'We are investigating an issue with serving.')] },
+    ],
+  },
+]);
 write('site.json', [
-  { match: { method: 'GET', url: `${SITE}/robots.txt` }, status: 200, body: `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap-index.xml\n` },
+  { match: { method: 'GET', url: `${SITE}/robots.txt` }, status: 200, body: `User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\nSitemap: ${SITE}/sitemap-index.xml\n` },
   { match: { method: 'GET', url: `${SITE}/sitemap-index.xml` }, status: 200, body: `<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${SITE}/sitemap-0.xml</loc></sitemap></sitemapindex>` },
   {
     match: { method: 'GET', url: `${SITE}/sitemap-0.xml` },

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { afterAll, describe, expect, test } from 'vitest';
 
-import { cleanup, makeProject, run } from '../../tests/helpers.mjs';
+import { cleanup, FIXTURE, makeProject, run } from '../../tests/helpers.mjs';
 import { defaultSitemaps, indexRecord, parseSitemap, plainState, sitemapsFromRobots } from './indexStatusLib.mjs';
 
 afterAll(cleanup);
@@ -47,10 +47,20 @@ describe('run against the fixture', () => {
     expect(r.stdout.trim().split('\n')).toEqual(['AI crawlers: may read the site', 'index status 2026-W51: 4 of 6 pages in Google']);
     const access = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W51', 'access.json'), 'utf8'));
     expect(access).toMatchObject({ robotsFrom: 'the live site', robots: true, routes: ['/'], warnings: [] });
-    expect(access.crawlers.find((c) => c.token === 'OAI-SearchBot')).toEqual({ token: 'OAI-SearchBot', kind: 'search', maker: 'OpenAI', own: false, barred: [] });
+    expect(access.crawlers.find((c) => c.token === 'OAI-SearchBot')).toEqual({ token: 'OAI-SearchBot', kind: 'search', maker: 'OpenAI', own: false, barred: [], signals: { search: 'yes', 'ai-train': 'no' } });
     const rec = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W51', 'index.json'), 'utf8'));
     expect(rec.sitemaps).toEqual(['https://wordbill.example/sitemap-index.xml']);
     expect(rec.pages.filter((p) => p.verdict !== 'PASS').map((p) => p.url)).toEqual(['https://wordbill.example/about', 'https://wordbill.example/blog/minimum-fees']);
     expect(run(['index-status'], { cwd: dir, env }).stdout.trim()).toBe('index status: already taken in 2026-W51');
+  });
+
+  test("reads a briefed page as served for what its brief asked whoever builds the site for", () => {
+    const { dir, env, ctx } = makeProject();
+    const brief = JSON.parse(readFileSync(join(FIXTURE, 'brief.json'), 'utf8'));
+    expect(run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...brief, route: '/blog/minimum-fees', title: 'Minimum fees for small jobs' }) }).status).toBe(0);
+    expect(run(['index-status'], { cwd: dir, env }).stdout).toContain('AI crawlers: 2 warning(s)');
+    const access = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W51', 'access.json'), 'utf8'));
+    expect(access.pages.find((p) => p.route === '/blog/minimum-fees')).toMatchObject({ read: true, canonical: null, elsewhere: false, lacks: ['the Article structured data'] });
+    expect(access.warnings).toContain('/blog/minimum-fees lacks what its brief asked whoever builds the site for: the Article structured data.');
   });
 });

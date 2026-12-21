@@ -336,6 +336,7 @@ export function parseBrief(text) {
       to: [...get('Links').matchAll(/^- To:\s*(\S+)/gm)].map((m) => m[1]),
       from: [...get('Links').matchAll(/^- From:\s*(\S+)/gm)].map((m) => m[1]),
     },
+    forTitle: { title: field('Title'), description: field('Description') },
     author: parseAuthor(sec['Author and dates'] ? sec['Author and dates'].join('\n') : null),
     authorNote: sec['From the author'] ? sec['From the author'].join('\n').trim() || null : null,
   };

@@ -70,6 +70,10 @@ describe('run against the fixture', () => {
     expect(w50.generativeAi.totals).toEqual({ clicks: 6, impressions: w50.generativeAi.pages.reduce((n, p) => n + p.impressions, 0), ctr: expect.any(Number) });
     expect(w50.generativeAi.pages[0]).toMatchObject({ page: 'https://wordbill.example/features/word-counts', clicks: 1 });
     expect(w50.generativeAi.pages[0]).not.toHaveProperty('position');
+    // What Google confirmed it changed in its search that week, from its status dashboard.
+    expect(w50.googleUpdates.map((u) => [u.name, u.begin, u.end])).toEqual([['December 2026 spam update', '2026-12-08', '2026-12-09'], ['December 2026 core update', '2026-12-02', '2026-12-18']]);
+    const w45 = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W45', 'search.json'), 'utf8'));
+    expect(w45.googleUpdates).toEqual([{ name: 'Serving was experiencing an issue', service: 'Serving', kind: 'issue', begin: '2026-11-02', end: '2026-11-02', url: 'https://status.search.google.com/incidents/serving' }]);
     expect(run(['search-data'], { cwd: dir, env }).stdout.trim()).toBe('search data: nothing due');
   });
 

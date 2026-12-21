@@ -16,6 +16,11 @@
  * and by page, for each week that ends on or after `generativeAiSince`; where that
  * request fails, the week keeps its error there and the rest is written as usual.
  *
+ * Also reads Google Search's status dashboard once a run, and keeps with each week the
+ * changes Google confirmed to its search that ran in it (`googleUpdates`: a core or
+ * spam update, an issue with crawling, indexing or serving), or null where the
+ * dashboard could not be read.
+ *
  * Writes <history>/<week>/search.json (docs/settings.md → „The history"). Prints one
  * line per week fetched, or with --json the weeks' totals.
  *
@@ -28,6 +33,7 @@
  * Tested by `search-data.test.mjs`.
  */
 import { client } from '../../lib/apis/searchConsole.mjs';
+import { fetchIncidents, updatesIn } from '../../lib/apis/searchStatus.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { inventory, writeWeek } from '../../lib/history.mjs';
@@ -57,6 +63,7 @@ async function main() {
   const weeks = flags.week ? [flags.week] : weeksToFetch({ inventory: inventory(cfg.historyDir), lastFinal: lastFinalSearchWeek(today, DEFAULTS.searchLagDays), backfill: DEFAULTS.backfillWeeks });
   const property = cfg.searchConsole.property;
   const fetched = [];
+  const incidents = weeks.length ? await fetchIncidents() : null;
   for (const week of weeks) {
     const { start, end } = weekRange(week);
     const range = { startDate: start, endDate: end, rowLimit: DEFAULTS.searchRowLimit };
@@ -74,7 +81,7 @@ async function main() {
         generativeAi = { error: err.message };
       }
     }
-    const record = weekRecord({ week, property, days: days.rows, queries: queries.rows, pages: pages.rows, queryPages: queryPages.rows, generativeAi, firstIncompleteDate: days.firstIncompleteDate, fetchedAt: today });
+    const record = weekRecord({ week, property, days: days.rows, queries: queries.rows, pages: pages.rows, queryPages: queryPages.rows, generativeAi, googleUpdates: incidents ? updatesIn(incidents, start, end) : null, firstIncompleteDate: days.firstIncompleteDate, fetchedAt: today });
     writeWeek(cfg.historyDir, week, 'search', record);
     fetched.push(record);
   }

@@ -1242,6 +1242,12 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   impressions, click rate; Google gives no position and no searches for them), already
   inside the numbers above. It is null for a week that ended before
   `generativeAiSince`, and holds `error` where Search Console refused that request.
+  `googleUpdates`: what Google's search status dashboard confirmed ran that week, each
+  with its `name`, `service`, `kind` (`ranking`: a core, spam or other update;
+  `issue`: trouble with crawling, indexing or serving), `begin`, `end` (null while it
+  runs) and `url`; an update Google only announced ahead counts from the day it was
+  released. Null where the dashboard could not be read; the report then says nothing
+  of it.
   Written by `search-data`.
 - `<week>/index.json` — each sitemap page's index status as Google holds it during that
   week: `verdict` (`PASS` is indexed), `coverageState` (Google's words), `plain` (the
@@ -1256,9 +1262,13 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
 - `<week>/access.json` — whether the crawlers behind AI search may read the site:
   where robots.txt came from (`robotsFrom`: the live site, or before launch the site's
   source folder), the `routes` checked (the homepage and every page with a brief),
-  each crawler's `barred` routes with the rule that bars it, each such page's served
-  HTML before JavaScript (`words`, `title`, `h1`, `missing`: its brief's own lines not
-  in it, `noindex`), and the `warnings` in plain words. Written by `index-status`.
+  each crawler's `barred` routes with the rule that bars it and the `signals` its
+  robots.txt group gives it (`Content-Signal`: `search`, `ai-input`, `ai-train`, each
+  `yes` or `no`), each such page's served HTML before JavaScript (`words`, `title`,
+  `h1`, `missing`: its brief's own lines not in it, `noindex`, `canonical`,
+  `elsewhere`: the canonical is another page, `lacks`: what its brief asked for and it
+  lacks, of its title and the Article structured data with the author and both dates),
+  and the `warnings` in plain words. Written by `index-status`.
 - `<week>/facts.json` — what the fact check found, for the week of its fact answers:
   `savedAt`, the fact `answers` judged, each `claim` with its `verdict` (`correct`,
   `outdated`, `wrong`, `missing`, `confused`), the record line it is judged by, the
