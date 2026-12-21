@@ -1,9 +1,9 @@
 /**
  * posts: the rules a social post draft is held to (pure), what setup reads of the
  * site's profiles, then the tool in the fixture: due, write, list, show, posted,
- * dropped, and the report.
+ * dropped, send and check (Buffer, from its recordings), and the report.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, describe, expect, test } from 'vitest';
@@ -163,6 +163,66 @@ describe('run in the fixture', () => {
     expect(report).not.toContain('wait for you to post, or to tell');
     expect(report).toContain('| LinkedIn | the page /blog/minimum-fees | 2026-12-17 | posted 2026-12-17 at https://www.linkedin.com/feed/update/urn:li:activity:1 |');
     expect(run(['posts', 'show', 'article-linkedin-minimum-fees'], { cwd: dir, env }).stdout).toContain('## The text to post');
+  });
+
+  test('a draft the owner approved goes to Buffer as a draft, and the weekly check follows it', () => {
+    const { dir, env, ctx: c } = makeProject();
+    expect(run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, route: '/blog/minimum-fees' }) }).status).toBe(0);
+    run(['index-status'], { cwd: dir, env });
+    const link = 'https://wordbill.example/blog/minimum-fees';
+    const li = { ...POST, article: 'minimum-fees', text: POST.text.replace(LIVE, link) };
+    const x = { ...li, network: 'x', text: `A small job still earns your minimum fee: when the words times your rate come to less, translators bill the minimum. ${link}` };
+    expect(run(['posts', 'write'], { cwd: dir, env, input: JSON.stringify(li) }).status).toBe(0);
+    expect(run(['posts', 'write'], { cwd: dir, env, input: JSON.stringify(x) }).status).toBe(0);
+    expect(JSON.parse(run(['posts', 'due', '--json'], { cwd: dir, env }).stdout).scheduler).toEqual({ name: 'buffer', keySet: true });
+
+    expect(run(['posts', 'send', 'article-linkedin-minimum-fees'], { cwd: dir, env }).status).toBe(2);
+    let r = run(['posts', 'send', 'article-linkedin-minimum-fees', '--approved'], { cwd: dir, env });
+    expect(r.stdout.trim()).toBe('article-linkedin-minimum-fees: in Buffer since 2026-12-17 as a draft: schedule it there');
+    r = run(['posts', 'send', 'article-linkedin-minimum-fees', '--approved'], { cwd: dir, env });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('only a draft not posted yet is handed over');
+    expect(run(['posts', 'send', 'article-x-minimum-fees', '--approved'], { cwd: dir, env }).status).toBe(0);
+    const kept = JSON.parse(readFileSync(join(c.stateDir, 'posts', 'article-x-minimum-fees.json'), 'utf8'));
+    expect(kept.scheduler).toEqual({ name: 'buffer', id: 'post-x-1', channel: 'https://x.com/wordbill', sent: '2026-12-17', state: 'draft' });
+
+    let report = readFileSync(JSON.parse(run(['report', '--json'], { cwd: dir, env }).stdout).path, 'utf8');
+    expect(report).toContain('2 posts you approved wait as drafts in your scheduler for you to schedule.');
+    expect(report).not.toContain('for you to post, or to tell the weekly run to drop');
+
+    expect(run(['posts', 'check'], { cwd: dir, env }).stdout.trim().split('\n')).toEqual([
+      'article-linkedin-minimum-fees: posted 2026-12-17 at https://www.linkedin.com/feed/update/urn:li:activity:2',
+      'article-x-minimum-fees: in Buffer since 2026-12-17, scheduled there',
+    ]);
+
+    // Removed in Buffer: the draft waits for the owner again. Failed there: the report says so.
+    const path = join(c.stateDir, 'posts', 'article-x-minimum-fees.json');
+    const failed = JSON.parse(readFileSync(path, 'utf8'));
+    writeFileSync(path, JSON.stringify({ ...failed, scheduler: { ...failed.scheduler, id: 'post-failed' } }));
+    expect(run(['posts', 'check'], { cwd: dir, env }).stdout.trim()).toBe('article-x-minimum-fees: in Buffer since 2026-12-17, where it failed: The channel needs reconnecting');
+    report = readFileSync(JSON.parse(run(['report', '--json'], { cwd: dir, env }).stdout).path, 'utf8');
+    expect(report).toContain('1 post you approved failed to go out from your scheduler: open it there to see why.');
+    writeFileSync(path, JSON.stringify({ ...failed, scheduler: { ...failed.scheduler, id: 'post-gone' } }));
+    expect(run(['posts', 'check'], { cwd: dir, env }).stdout.trim()).toBe('article-x-minimum-fees: not posted yet (removed from Buffer 2026-12-17)');
+    expect(JSON.parse(run(['posts', 'due', '--json'], { cwd: dir, env }).stdout).waiting).toEqual(['article-x-minimum-fees']);
+    expect(run(['posts', 'check'], { cwd: dir, env }).stdout.trim()).toBe('no post waits in a scheduler');
+  });
+
+  test('no scheduler, or no key: nothing is handed over', () => {
+    const { dir, env } = makeProject();
+    expect(run(['brief', 'write'], { cwd: dir, env, input: JSON.stringify({ ...BRIEF, route: '/blog/minimum-fees' }) }).status).toBe(0);
+    run(['index-status'], { cwd: dir, env });
+    const draft = { ...POST, article: 'minimum-fees', text: POST.text.replace(LIVE, 'https://wordbill.example/blog/minimum-fees') };
+    expect(run(['posts', 'write'], { cwd: dir, env, input: JSON.stringify(draft) }).status).toBe(0);
+    const noKey = { ...env, BUFFER_API_KEY: '' };
+    let r = run(['posts', 'send', 'article-linkedin-minimum-fees', '--approved'], { cwd: dir, env: noKey });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('no Buffer key: put BUFFER_API_KEY in the key file');
+    run(['setup', '--yes', '--set', 'scheduler=none'], { cwd: dir, env });
+    r = run(['posts', 'send', 'article-linkedin-minimum-fees', '--approved'], { cwd: dir, env });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('the settings send no post to a scheduler');
+    expect(JSON.parse(run(['posts', 'due', '--json'], { cwd: dir, env }).stdout).scheduler).toEqual({ name: 'none', keySet: false });
   });
 
   test('no profiles set: nothing is due, and a draft is refused', () => {

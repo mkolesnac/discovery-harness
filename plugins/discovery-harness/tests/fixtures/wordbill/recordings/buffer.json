@@ -1,0 +1,164 @@
+[
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "query Organizations"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "account": {
+          "organizations": [
+            {
+              "id": "org-wordbill",
+              "name": "Wordbill"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "query Channels"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "channels": [
+          {
+            "id": "ch-linkedin",
+            "name": "Wordbill",
+            "service": "linkedin",
+            "externalLink": "https://www.linkedin.com/company/wordbill/",
+            "isDisconnected": false
+          },
+          {
+            "id": "ch-x",
+            "name": "wordbill",
+            "service": "twitter",
+            "externalLink": "https://x.com/wordbill",
+            "isDisconnected": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"channelId\":\"ch-linkedin\""
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "createPost": {
+          "post": {
+            "id": "post-li-1",
+            "status": "draft"
+          }
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"channelId\":\"ch-x\""
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "createPost": {
+          "post": {
+            "id": "post-x-1",
+            "status": "draft"
+          }
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"variables\":{\"id\":\"post-li-1\"}"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "post": {
+          "id": "post-li-1",
+          "status": "sent",
+          "sentAt": "2026-12-17T09:30:00.000Z",
+          "externalLink": "https://www.linkedin.com/feed/update/urn:li:activity:2",
+          "error": null
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"variables\":{\"id\":\"post-x-1\"}"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "post": {
+          "id": "post-x-1",
+          "status": "scheduled",
+          "sentAt": null,
+          "externalLink": null,
+          "error": null
+        }
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"variables\":{\"id\":\"post-gone\"}"
+    },
+    "status": 200,
+    "body": {
+      "data": null,
+      "errors": [
+        {
+          "message": "Post not found",
+          "extensions": {
+            "code": "NOT_FOUND"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://api.buffer.com",
+      "body": "\"variables\":{\"id\":\"post-failed\"}"
+    },
+    "status": 200,
+    "body": {
+      "data": {
+        "post": {
+          "id": "post-failed",
+          "status": "error",
+          "sentAt": null,
+          "externalLink": null,
+          "error": {
+            "message": "The channel needs reconnecting"
+          }
+        }
+      }
+    }
+  }
+]

@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-import { ASSISTANTS, DEFAULTS } from './defaults.mjs';
+import { ASSISTANTS, DEFAULTS, SCHEDULERS } from './defaults.mjs';
 import { HarnessError } from './errors.mjs';
 import { searchConsoleKeyFile, searchConsoleKeyStatus } from './keys.mjs';
 import { projectContext } from './projectRoot.mjs';
@@ -49,6 +49,11 @@ export function keysSet(env) {
   return Object.fromEntries(Object.entries(ASSISTANTS).map(([name, a]) => [name, (env[a.key] || '').trim() !== '']));
 }
 
+/** Which schedulers have a key in `env`. */
+export function schedulerKeysSet(env) {
+  return Object.fromEntries(Object.entries(SCHEDULERS).map(([name, s]) => [name, (env[s.key] || '').trim() !== '']));
+}
+
 /**
  * The resolved settings, for `config show` and every tool. Throws a HarnessError when
  * the file is missing or invalid: setup writes it.
@@ -69,6 +74,9 @@ export function loadConfig({ cwd = process.cwd(), env = process.env, pluginRoot 
     searchConnected: !!s.searchConsole.property && searchConsoleKey.state === 'ok',
     searchConsoleKeyPath: searchConsoleKeyFile(ctx.userStateDir, env),
     keysSet: keysSet(env),
+    /** The scheduler approved post drafts go to ("none" where a file written before the key existed names none). */
+    scheduler: s.scheduler ?? 'none',
+    schedulerKeysSet: schedulerKeysSet(env),
     defaults: DEFAULTS,
   };
 }

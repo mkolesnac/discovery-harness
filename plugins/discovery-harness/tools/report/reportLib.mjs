@@ -180,7 +180,7 @@ export function citedInstead(ai, n) {
 export function postRows(posts, today) {
   const since = addDays(today, -28);
   return (posts || [])
-    .filter((x) => x.status === 'drafted' || (x.posted?.on ?? x.dropped?.on ?? '') >= since)
+    .filter((x) => x.status === 'drafted' || x.status === 'in-scheduler' || (x.posted?.on ?? x.dropped?.on ?? '') >= since)
     .map((x) => ({ ...x, networkName: SOCIAL_NETWORKS[x.network]?.name ?? x.network, where: postStatus(x) }));
 }
 
@@ -230,6 +230,11 @@ export function needsYou({ product, index, ai, searchConnected, siteLive = true,
   if (mentions?.waiting.length) out.push(`${mentions.waiting.length} draft${mentions.waiting.length === 1 ? '' : 's'} for other sites wait${mentions.waiting.length === 1 ? 's' : ''} for you to post, or to tell the weekly run to drop: ${mentions.waiting.map((m) => m.place.url).join(', ')}.`);
   const waitingPosts = (posts || []).filter((x) => x.status === 'drafted').length;
   if (waitingPosts) out.push(`${waitingPosts} post${waitingPosts === 1 ? '' : 's'} for your social profiles wait${waitingPosts === 1 ? 's' : ''} for you to post, or to tell the weekly run to drop.`);
+  const inScheduler = (posts || []).filter((x) => x.status === 'in-scheduler');
+  const failedPosts = inScheduler.filter((x) => x.scheduler?.state === 'error').length;
+  const toSchedule = inScheduler.filter((x) => !x.scheduler?.state || x.scheduler.state === 'draft').length;
+  if (failedPosts) out.push(`${failedPosts} post${failedPosts === 1 ? '' : 's'} you approved failed to go out from your scheduler: open ${failedPosts === 1 ? 'it' : 'them'} there to see why.`);
+  if (toSchedule) out.push(`${toSchedule} post${toSchedule === 1 ? '' : 's'} you approved wait${toSchedule === 1 ? 's' : ''} as ${toSchedule === 1 ? 'a draft' : 'drafts'} in your scheduler for you to schedule.`);
   for (const m of mentions?.posted || []) {
     if (m.up === false) out.push(`Your post at ${m.url} is gone; the site may have removed it.`);
     else if (m.up && m.namesProduct === false) out.push(`Your post at ${m.url} no longer names ${product}.`);
@@ -432,7 +437,7 @@ export function buildReport(data, d = DEFAULTS.report) {
 
   if (data.posts?.length) {
     L.push('## Posts for your social profiles', '');
-    L.push(`Drafts for ${cell(product)}'s own profiles, about the pages the site published and the news worth acting on. You post each one yourself; nothing is posted for you.`, '');
+    L.push(`Drafts for ${cell(product)}'s own profiles, about the pages the site published and the news worth acting on. You post each one yourself, or schedule it yourself where you had it sent to your scheduler; the plugin publishes nothing.`, '');
     L.push('| Network | About | Written | Where it stands |', '| --- | --- | --- | --- |');
     for (const x of data.posts) L.push(`| ${cell(x.networkName)} | ${cell(x.kind === 'article' ? `the page ${x.route}` : `"${x.itemTitle}"`)} | ${x.written} | ${cell(x.where)} |`);
     L.push('');

@@ -46,15 +46,16 @@ describe('the key file', () => {
   });
 
   test('the environment wins over the file, and the file fills the rest', () => {
-    const { env, from } = withKeys({ OPENAI_API_KEY: 'env' }, '/state', () => 'OPENAI_API_KEY=file\nGEMINI_API_KEY=g\n');
+    const { env, from } = withKeys({ OPENAI_API_KEY: 'env' }, '/state', () => 'OPENAI_API_KEY=file\nGEMINI_API_KEY=g\nBUFFER_API_KEY=b\n');
     expect(env.OPENAI_API_KEY).toBe('env');
     expect(env.GEMINI_API_KEY).toBe('g');
-    expect(from).toEqual({ OPENAI_API_KEY: 'environment', GEMINI_API_KEY: 'keys file' });
+    expect(env.BUFFER_API_KEY).toBe('b');
+    expect(from).toEqual({ OPENAI_API_KEY: 'environment', GEMINI_API_KEY: 'keys file', BUFFER_API_KEY: 'keys file' });
   });
 
   test('the template names every key and fills none', () => {
     const t = keysTemplate();
-    for (const k of ['OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY']) expect(t).toMatch(new RegExp(`^${k}=$`, 'm'));
+    for (const k of ['OPENAI_API_KEY', 'PERPLEXITY_API_KEY', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'BUFFER_API_KEY']) expect(t).toMatch(new RegExp(`^${k}=$`, 'm'));
     expect(parseKeys(t)).toEqual({});
   });
 });
@@ -122,11 +123,11 @@ describe('the replay', () => {
     expect(findRecording(recs, { method: 'GET', url: 'https://b.example/' })).toBeNull();
   });
 
-  test("the fixture's recordings load, every domain invented", () => {
+  test("the fixture's recordings load, every domain invented but the APIs' and the networks' own", () => {
     const all = loadRecordings(join(FIXTURE, 'recordings'));
     expect(all.length).toBeGreaterThan(50);
     const hosts = new Set(JSON.stringify(all).match(/https?:\/\/[a-z0-9.-]+/g).map((u) => new URL(u).hostname));
-    const apis = ['oauth2.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com', 'search.google.com', 'api.openai.com', 'api.perplexity.ai', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'vertexaisearch.cloud.google.com', 'status.search.google.com', 'www.sitemaps.org', 'www.w3.org'];
+    const apis = ['oauth2.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com', 'search.google.com', 'api.openai.com', 'api.perplexity.ai', 'api.anthropic.com', 'generativelanguage.googleapis.com', 'vertexaisearch.cloud.google.com', 'status.search.google.com', 'www.sitemaps.org', 'www.w3.org', 'api.buffer.com', 'www.linkedin.com', 'x.com'];
     for (const h of hosts) expect(apis.includes(h) || h.endsWith('.example')).toBe(true);
   });
 });

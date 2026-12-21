@@ -214,6 +214,11 @@ them with the owner (AskUserQuestion: "Yes, post from these", "Change them", "We
 none"): post drafts are written for those profiles and no others. Set the answer with
 `--set social=<network>=<profile>;…`, or `--set social=` for none.
 
+Where its `notes` say a scheduler's key is in the key file, confirm it with the owner
+(AskUserQuestion: "Yes, send the posts I approve there as drafts", "No, I'll copy
+them"): each post still waits for their yes, one by one, and only goes there as a
+draft they schedule themselves. Set "No" with `--set scheduler=none`.
+
 Where its `notes` say the site has no folder for articles yet, tell the owner in the
 step's message that new pages will go under the folder it chose (`/blog`), and that they
 can name another.
@@ -340,6 +345,10 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
 - `factsDue` (this week holds fact answers not yet judged): step 10j.
 - Always: `discovery-harness mention check`. It fetches the posts the owner made on
   other sites and does nothing where there are none.
+- Always: `discovery-harness posts check`. It asks the scheduler where each post the
+  owner sent there stands (sent, failed, removed) and does nothing where there are
+  none. Where it fails (the key refused, the scheduler unreachable), tell the owner
+  in one line what it said, and go on.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
   competitor records rest on; step 10d brings what changed up to date.
 - `changesDue`: run `discovery-harness changes` (step 10f reads what it printed).
@@ -401,7 +410,10 @@ Where the owner's message asked for something besides the weekly run:
   where the countries changed, step 4 with `--set regions=…` first.
 - **A social post was posted** ("I put the LinkedIn post up, here's the link"): find its
   draft in `discovery-harness posts list`, then `discovery-harness posts posted <slug>
-  --url <the address they gave>`. **Dropped** ("skip the X one"): `discovery-harness
+  --url <the address they gave>`. **Send to the scheduler** ("put the LinkedIn one in
+  Buffer"): `discovery-harness posts send <slug> --approved` for the drafts they named,
+  where `scheduler` names one; where it is `"none"`, ask whether to turn it on (step 4
+  with `--set scheduler=buffer`, and the key in the key file, which `doctor` names). **Dropped** ("skip the X one"): `discovery-harness
   posts dropped <slug> --why <their reason, in a few words>`.
 - **Draft posts** ("write a post about the minimum-fee page"): step 10i for the pages or
   items they name; a page older than `postArticleWeeks` weeks may be drafted when they
@@ -913,7 +925,9 @@ talks about reaches the owner and, where buyers will ask about it, a page.
 ## 10i — Posts for the social profiles
 
 Posts on the product's own profiles bring readers to what the site published. Every
-post is a draft the owner posts themselves; the plugin never signs in or posts.
+post is a draft the owner posts themselves, or, where the settings name a scheduler
+(`scheduler`), one they approve for it, which waits there as a draft for them to
+schedule. The plugin never signs in, schedules or publishes.
 
 1. Run `discovery-harness posts due --json`. Where `social` is `"none"`, skip this
    step. Where it is `"not asked"` and `pagesToPost` is above 0 (a page written from
@@ -954,6 +968,22 @@ post is a draft the owner posts themselves; the plugin never signs in or posts.
    goes on, and the text to post, as `discovery-harness posts show <slug>` prints it, so
    they can copy it. Say that they post it themselves, and that they tell the next run
    where they posted it, or that they dropped it.
+5. **Hand approved drafts to the scheduler**, only where `posts due` says
+   `scheduler.name` is not `"none"`, and only in a run the owner typed. Where
+   `scheduler.keySet` is false, say in one line that the scheduler's key is not in the
+   key file yet, so they copy the posts this week, and go on. Otherwise, after step 4,
+   ask once for every draft waiting (`waiting`), each one its own question
+   (AskUserQuestion, one question per draft, with the network and its first line in the
+   question): "Send to <the scheduler> as a draft", "I'll post it myself", "Drop it".
+   For each "Send", run `discovery-harness posts send <slug> --approved`: it saves the
+   text in the scheduler as a draft on that profile, and nothing goes out until the
+   owner schedules it there. For "Drop it", `posts dropped <slug> --why "the owner
+   dropped it"` (their reason, where they gave one). Never send a draft the owner did
+   not pick in this run, never more than they picked, and never from a scheduled run.
+   Where `send` fails (a profile not connected there, a key refused), tell the owner
+   what it said and leave the draft waiting. Tell them in one line which drafts wait in
+   the scheduler for them to schedule; where a post's link goes in its first comment,
+   that they add the comment themselves once it is up.
 
 ## 10j — What the assistants get wrong
 

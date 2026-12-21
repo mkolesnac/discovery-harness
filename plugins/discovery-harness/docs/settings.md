@@ -215,6 +215,18 @@ links to none: the weekly run asks once, the first time a post would be due.
 or `--set social=` for none. **Read by:** `posts`. **When unset:** `posts due` says
 that nobody asked yet, and `posts write` refuses a draft.
 
+### `scheduler`
+
+Where a post draft the owner approved goes: `"none"` (the owner copies each post to
+their profile) or `"buffer"`, which saves it in the owner's Buffer account as a draft,
+on the channel whose address is the settings' profile for its network. Buffer publishes
+nothing until the owner schedules it there; the plugin never schedules, publishes,
+deletes or replies. Its key is `BUFFER_API_KEY` in the key file (below, „The
+secrets"). **Setup:** `"buffer"` where that key is set and the file names no scheduler
+yet, else `"none"`; the owner's choice once made stays. `--set scheduler=buffer` or
+`--set scheduler=none`. **Read by:** `posts`. **When unset** (a file written before the
+key existed): `"none"`.
+
 ### `author.name`
 
 The real person every new page names: the owner, or whoever reads each page before its
@@ -1048,7 +1060,8 @@ site published. `discovery-harness posts due` lists what a post could be about;
 `discovery-harness posts write` alone writes a draft, under
 `<main tree>/.discovery-harness/posts/` (git ignores it): the draft and where it stands
 as `<slug>.json`, and the copy the owner reads as `<slug>.md`. The plugin never signs
-in, posts or sends anything. Replies on forums and other people's threads are mention
+in or posts; the one thing it sends is a draft the owner approved, to their scheduler
+as a draft there (below). Replies on forums and other people's threads are mention
 drafts (above), never posts.
 
 The kinds of draft:
@@ -1106,6 +1119,18 @@ When the owner says they posted a draft, `posts posted <slug> --url <address>` r
 where; `posts dropped <slug> --why <text>`, that they will not. The report's "Posts for
 your social profiles" shows the drafts waiting and those posted or dropped in the last
 four weeks; its "What needs you" counts the drafts waiting.
+
+Where `scheduler` names one, a draft the owner approved in the run they typed, one by
+one, goes there with `posts send <slug> --approved`: the text alone, saved as a draft
+on the channel of the settings' profile (a post whose link goes in the first comment
+leaves the comment to the owner). It is the one thing the plugin sends anywhere, and
+nothing is published: the owner schedules or deletes it in the scheduler. A scheduled
+run sends nothing. The draft then stands `in-scheduler`, with the scheduler's id for it
+(`"scheduler": { "name", "id", "channel", "sent", "state" }`). Each week `posts check`
+asks the scheduler where it stands: still a draft or scheduled there; failed (its
+reason kept, and "What needs you" says so); removed there (the draft waits for the
+owner again); or sent, and then posted, with the address where the scheduler gives one
+(where it gives none, `posts posted --url` adds it when the owner does).
 
 ## The watch list
 
@@ -1335,7 +1360,9 @@ lowercase. Claude never reads them and never asks for a key in the conversation:
 `discovery-harness doctor` says of each only whether it is set.
 
 - `keys.env` — the AI assistants' keys, `NAME=value` lines: `OPENAI_API_KEY` (ChatGPT),
-  `PERPLEXITY_API_KEY`, `ANTHROPIC_API_KEY` (Claude), `GEMINI_API_KEY`. `doctor` makes
+  `PERPLEXITY_API_KEY`, `ANTHROPIC_API_KEY` (Claude), `GEMINI_API_KEY`; and, only where
+  approved posts go to Buffer (`scheduler`), `BUFFER_API_KEY`, the owner's personal
+  Buffer API key. `doctor` makes
   the file, empty and readable by its owner alone. The dispatcher gives each key to the
   tool it starts, unless the environment already sets that key: the environment wins.
 - `search-console.json` — the Google service account's key file, as Google Cloud
@@ -1432,6 +1459,9 @@ In `lib/defaults.mjs`, the same for every project:
   Buffer's guide gave them on 2026-12-20: LinkedIn 3,000 characters (a link counts as
   24), X 280 (the free tier; a link counts as 23), Bluesky 300, Threads 500, Mastodon
   500 (the default; a link counts as 23), Facebook 5,000.
+- **The schedulers** (`SCHEDULERS` in the same file): Buffer alone, through its GraphQL
+  API (`https://api.buffer.com`) with the owner's key as a bearer token, as its
+  reference gave it on 2026-12-21. Above, `scheduler`.
 - `competitorsPath` — where the competitor records go: `discovery/competitors/<slug>.md`.
 - `maxCompetitorRecords` — `competitors write` refuses a record for a fourth competitor.
 - `competitorLineMaxDays` — a comparison may rest on a competitor line read at most 90
@@ -1547,7 +1577,7 @@ prompts on a terminal, and none is meant for the owner to type.
   project's folders (`projectRoot`, `mainTree`, `stateDir`, `historyDir`,
   `userStateDir`), `questionsPath`, `searchConsoleKey` (its state and the service
   account's address, never the key), `keysSet` (`true` or `false` per assistant),
-  and `defaults`; a warning where there is no product record yet.
+  `scheduler` and `schedulerKeysSet` (`true` or `false` per scheduler), and `defaults`; a warning where there is no product record yet.
 - `discovery-harness docs path <name>` — a plugin doc's absolute path.
 - `discovery-harness help` — every tool; `discovery-harness <tool> --help` — one tool's
   usage.

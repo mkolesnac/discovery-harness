@@ -172,6 +172,10 @@
         }
       }
     },
+    "scheduler": {
+      "description": "Where a post draft the owner approved goes, as a draft there for the owner to schedule: \"none\" (the owner copies each post) or \"buffer\".",
+      "enum": ["none", "buffer"]
+    },
     "author": {
       "description": "The real person whose name every new page carries: the owner, or whoever reads each page before its branch is merged. Given by the owner, never made up: name, role and bio are the owner's own words.",
       "type": "object",

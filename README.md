@@ -362,6 +362,13 @@ There are three drafts a week at most, and that is a ceiling, not a target. You 
 each draft yourself from your own profile, and tell the next run where you posted it
 or that you dropped it. The plugin never signs in or posts anything.
 
+If you use Buffer (a scheduler for social posts), you can skip the copying. Put your
+Buffer API key in the key file, and the run asks you about each draft: send it to
+Buffer, post it yourself, or drop it. A post you send lands in Buffer as a draft on the
+matching profile, and goes out only when you schedule it there. Each week the run asks
+Buffer which of them went out, and marks them posted. The plugin never creates or runs
+an account, never schedules or publishes, and never replies to anyone.
+
 ### Text that reads as written in your language
 
 AI models tend to write as if they were thinking in English and translating word for
@@ -430,6 +437,7 @@ as a sign of a page not to trust. So:
   and a copy of the app with demo data that runs locally or on staging. Without them,
   the changelog is still written, and articles go without screenshots.
 - **Who signs the pages**: a name, a role and a short bio, asked once.
+- **Only if you want posts sent to Buffer**, your Buffer API key in the same key file.
 - Nothing else.
 
 ### What a week's report shows

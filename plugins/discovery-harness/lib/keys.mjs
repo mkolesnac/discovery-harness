@@ -2,7 +2,7 @@
  * The owner's secrets for one project, outside every repository, in the project's
  * user-state folder (lib/projectRoot.mjs → userStateDir):
  *
- *   ~/.cache/discovery-harness/<project>/keys.env             the AI assistants' API keys
+ *   ~/.cache/discovery-harness/<project>/keys.env             the AI assistants' API keys, and the scheduler's
  *   ~/.cache/discovery-harness/<project>/search-console.json  the Google service account's key file
  *
  * keys.env holds `NAME=value` lines; `#` starts a comment; a value may be quoted. The
@@ -14,15 +14,10 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { ASSISTANTS } from './defaults.mjs';
+import { ASSISTANTS, SCHEDULERS } from './defaults.mjs';
 
 export const KEYS_FILE = 'keys.env';
 export const SEARCH_CONSOLE_FILE = 'search-console.json';
-
-/** Each key's name, with what it is for and where the owner gets it. */
-export const KEYS = Object.fromEntries(
-  Object.entries(ASSISTANTS).map(([, a]) => [a.key, a]),
-);
 
 const WHERE = {
   OPENAI_API_KEY: 'platform.openai.com → API keys',
@@ -30,6 +25,12 @@ const WHERE = {
   ANTHROPIC_API_KEY: 'platform.claude.com → API keys',
   GEMINI_API_KEY: 'aistudio.google.com → Get API key',
 };
+
+/** Each key's name, with what it is for and where the owner gets it: the assistants', then the schedulers'. */
+export const KEYS = Object.fromEntries([
+  ...Object.values(ASSISTANTS).map((a) => [a.key, { label: a.label, use: `asked through ${a.api}`, where: WHERE[a.key] }]),
+  ...Object.values(SCHEDULERS).map((s) => [s.key, { label: s.label, use: `optional: ${s.api}`, where: s.where }]),
+]);
 
 export function keysFile(userStateDir) {
   return join(userStateDir, KEYS_FILE);
@@ -88,11 +89,11 @@ export function keysTemplate() {
   const lines = [
     '# discovery-harness: the AI assistants\' API keys, for this project only.',
     '# Paste each key after its =, save, and tell Claude it is done. Leave a line empty',
-    '# to leave that assistant out of the weekly check.',
+    '# to leave that assistant out of the weekly check, or the scheduler unused.',
     '# Claude never reads this file; `discovery-harness doctor` says which keys are set.',
     '',
   ];
-  for (const [name, a] of Object.entries(KEYS)) lines.push(`# ${a.label}, asked through ${a.api} (${WHERE[name]})`, `${name}=`, '');
+  for (const [name, k] of Object.entries(KEYS)) lines.push(`# ${k.label}, ${k.use} (${k.where})`, `${name}=`, '');
   return lines.join('\n');
 }
 

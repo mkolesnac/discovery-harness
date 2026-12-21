@@ -52,7 +52,7 @@ export function git(args, cwd) {
  * A git repository holding the fixture project (or only its records with
  * `settings: false`), a home folder of its own, and the environment the tools run with:
  * recordings for the network, the fixture's day, and every
- * key set unless `keys: false`. With `searchConsole` (the default) a freshly made
+ * key set (the assistants' and Buffer's) unless `keys: false`. With `searchConsole` (the default) a freshly made
  * service-account key file is in place.
  */
 export function makeProject({ settings = true, questions = true, keys = true, searchConsole = true } = {}) {
@@ -73,7 +73,7 @@ export function makeProject({ settings = true, questions = true, keys = true, se
     GIT_AUTHOR_EMAIL: 'test@example.com',
     GIT_COMMITTER_NAME: 'Test',
     GIT_COMMITTER_EMAIL: 'test@example.com',
-    ...(keys ? { OPENAI_API_KEY: 'test-openai', PERPLEXITY_API_KEY: 'test-perplexity', ANTHROPIC_API_KEY: 'test-anthropic', GEMINI_API_KEY: 'test-gemini' } : {}),
+    ...(keys ? { OPENAI_API_KEY: 'test-openai', PERPLEXITY_API_KEY: 'test-perplexity', ANTHROPIC_API_KEY: 'test-anthropic', GEMINI_API_KEY: 'test-gemini', BUFFER_API_KEY: 'test-buffer' } : {}),
   };
   const ctx = projectContext(dir, env);
   if (searchConsole) writeServiceAccount(ctx.userStateDir);

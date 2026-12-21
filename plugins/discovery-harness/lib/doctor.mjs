@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 
 import { findBrowser } from './app.mjs';
 import { readSettings } from './config.mjs';
-import { ASSISTANTS } from './defaults.mjs';
+import { ASSISTANTS, SCHEDULERS } from './defaults.mjs';
 import { keysFile, searchConsoleKeyStatus } from './keys.mjs';
 
 const REQUIRED = new Set(['node', 'git', 'settings']);
@@ -70,6 +70,17 @@ export function runDoctor({ ctx, env, pluginRoot, keysFrom, madeKeysFile }) {
   }[sc.state];
   checks.push({ name: 'search console', state: sc.state === 'ok' ? 'ok' : 'degraded', detail: scDetail });
   const st = readSettings(ctx.settingsPath, pluginRoot);
+  const chosen = st.state === 'ok' ? st.settings.scheduler ?? 'none' : 'none';
+  for (const [name, sch] of Object.entries(SCHEDULERS)) {
+    const from = keysFrom[sch.key];
+    if (chosen === name) {
+      checks.push(
+        from
+          ? { name: `key ${sch.key}`, state: 'ok', detail: `post drafts you approve go to ${sch.label} as drafts (key from the ${from})` }
+          : { name: `key ${sch.key}`, state: 'degraded', detail: `the settings send approved posts to ${sch.label}, but its key is not in ${kf}: you copy each post until it is` },
+      );
+    } else if (from) checks.push({ name: `key ${sch.key}`, state: 'ok', detail: `a ${sch.label} key is set, but the settings send no post there (setup --set scheduler=${name} turns it on)` });
+  }
   checks.push(
     st.state === 'ok'
       ? { name: 'settings', state: 'ok', detail: `settings ok (${ctx.settingsPath})` }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes recordings/*.json: invented responses from Search Console, the Wordbill site
- * and the four AI assistants, for the fixture project (lib/net.mjs replays them under
+ * Writes recordings/*.json: invented responses from Search Console, the Wordbill site,
+ * the four AI assistants and Buffer, for the fixture project (lib/net.mjs replays them under
  * DISCOVERY_HARNESS_REPLAY). Nothing here was fetched: every number, answer and site is
  * made up, and every domain is under .example.
  *
@@ -338,6 +338,32 @@ write('posts.json', [
     body: '<!doctype html><html><body><article><p>Bill the minimum fee whenever words times rate comes to less. I make Wordbill, which applies each client\'s minimum fee.</p></article></body></html>',
   },
   { match: { method: 'GET', url: 'https://translatorsforum.example/t/invoicing-tools#post-40' }, status: 404, body: 'Not found' },
+]);
+
+// ── Buffer, the scheduler approved post drafts go to ───────────────────────────
+// The owner's Buffer account: one organization, Wordbill's LinkedIn and X profiles
+// connected (the networks' own addresses, as the settings name them). Each
+// draft saved gets an id; asked later, the LinkedIn one was sent and has its address,
+// the X one is scheduled, one was removed in Buffer and one failed.
+const BUFFER = 'https://api.buffer.com';
+const buffer = (needle, body, status = 200) => ({ match: { method: 'POST', url: BUFFER, body: needle }, status, body });
+const bufferPost = (id, post) => buffer(`"variables":{"id":"${id}"}`, post ? { data: { post: { id, ...post } } } : { data: null, errors: [{ message: 'Post not found', extensions: { code: 'NOT_FOUND' } }] });
+write('buffer.json', [
+  buffer('query Organizations', { data: { account: { organizations: [{ id: 'org-wordbill', name: 'Wordbill' }] } } }),
+  buffer('query Channels', {
+    data: {
+      channels: [
+        { id: 'ch-linkedin', name: 'Wordbill', service: 'linkedin', externalLink: 'https://www.linkedin.com/company/wordbill/', isDisconnected: false },
+        { id: 'ch-x', name: 'wordbill', service: 'twitter', externalLink: 'https://x.com/wordbill', isDisconnected: false },
+      ],
+    },
+  }),
+  buffer('"channelId":"ch-linkedin"', { data: { createPost: { post: { id: 'post-li-1', status: 'draft' } } } }),
+  buffer('"channelId":"ch-x"', { data: { createPost: { post: { id: 'post-x-1', status: 'draft' } } } }),
+  bufferPost('post-li-1', { status: 'sent', sentAt: '2026-12-17T09:30:00.000Z', externalLink: 'https://www.linkedin.com/feed/update/urn:li:activity:2', error: null }),
+  bufferPost('post-x-1', { status: 'scheduled', sentAt: null, externalLink: null, error: null }),
+  bufferPost('post-gone', null),
+  bufferPost('post-failed', { status: 'error', sentAt: null, externalLink: null, error: { message: 'The channel needs reconnecting' } }),
 ]);
 
 // ── A competitor's own pages (part 4) ──────────────────────────────────────────

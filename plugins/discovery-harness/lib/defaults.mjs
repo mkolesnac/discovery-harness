@@ -33,6 +33,20 @@ export const ASSISTANTS = {
 };
 
 /**
+ * The schedulers a post draft the owner approved can be handed to, as a draft there
+ * (`scheduler` in the settings; "none" hands nothing over). Each takes the owner's own
+ * API key from the key file. Buffer's API as its reference gave it on 2026-12-21.
+ */
+export const SCHEDULERS = {
+  buffer: {
+    label: 'Buffer',
+    key: 'BUFFER_API_KEY',
+    api: 'the Buffer API, which saves each post you approve as a draft in Buffer',
+    where: 'developers.buffer.com → Get API Key',
+  },
+};
+
+/**
  * The crawlers whose access to the site `index-status` checks in its robots.txt, each
  * token as its maker's own page gave it on 2026-12-21: `search` crawlers build the
  * index AI answers draw from, `user` fetchers load a page when a person asks an

@@ -249,10 +249,12 @@ describe('setup', () => {
         { network: 'linkedin', profile: 'https://www.linkedin.com/company/wordbill' },
         { network: 'x', profile: 'https://x.com/wordbill' },
       ],
+      scheduler: 'buffer',
       assistants: ['chatgpt', 'claude', 'gemini'],
       questions: 'discovery/questions.md',
       competitors: [],
     });
+    expect(dry.notes).toContain('a Buffer key is in the key file: post drafts you approve go to Buffer as drafts (--set scheduler=none to copy them yourself)');
     expect(dry.notes).toContain("the social profiles were read from the site's links: https://www.linkedin.com/company/wordbill, https://x.com/wordbill; the weekly run confirms them with the owner (--set social=… to change them)");
     const r = run(['setup', '--yes', '--set', 'competitors=Ledgerly=ledgerly.example'], { cwd: dir, env });
     expect(r.status).toBe(0);
@@ -267,7 +269,7 @@ describe('setup', () => {
     expect(r.stderr).toMatch(/language: nothing says which language the buyers ask in/);
     expect(run(['setup', '--yes', '--set', 'language=en'], { cwd: dir, env }).status).toBe(0);
     let s = JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8'));
-    expect(s).toMatchObject({ siteUrl: null, searchConsole: { property: null }, siteRoot: null, language: 'en', market: 'US' });
+    expect(s).toMatchObject({ siteUrl: null, searchConsole: { property: null }, siteRoot: null, language: 'en', market: 'US', scheduler: 'buffer' });
     expect(run(['setup', '--yes', '--set', 'property=sc-domain:wordbill.example'], { cwd: dir, env }).status).toBe(0);
     s = JSON.parse(readFileSync(join(dir, 'discovery-harness.json'), 'utf8'));
     expect(s).toMatchObject({ siteUrl: 'https://wordbill.example', searchConsole: { property: 'sc-domain:wordbill.example' }, product: { domains: ['wordbill.example'] } });

@@ -18,7 +18,8 @@
  * `;`-separated; a name alone where the product has no site of its own; empty for none),
  * assistants (comma-separated), regions (comma-separated country codes, EU, or global
  * alone), social (`network=profile` items, `;`-separated, for the product's own
- * profiles that post drafts are written for; empty for none), author.name, author.role,
+ * profiles that post drafts are written for; empty for none), scheduler (none, or
+ * buffer: where a post draft the owner approved goes, as a draft), author.name, author.role,
  * author.bio (the owner's own words), author.links (comma-separated https addresses of
  * the author's own profiles), author.page (the site's page about the author, empty for
  * none yet) for the real person every new page names, `author=` to remove it, and
@@ -42,8 +43,8 @@ import { join, relative, resolve } from 'node:path';
 
 import { client, propertyUrl } from './apis/searchConsole.mjs';
 import { appUrlProblem, findAppRoots } from './app.mjs';
-import { checkSettingsValue, keysSet, loadSchema, readSettings } from './config.mjs';
-import { ASSISTANTS, DEFAULTS, EU_MEMBERS } from './defaults.mjs';
+import { checkSettingsValue, keysSet, loadSchema, readSettings, schedulerKeysSet } from './config.mjs';
+import { ASSISTANTS, DEFAULTS, EU_MEMBERS, SCHEDULERS } from './defaults.mjs';
 import { HarnessError, UsageError } from './errors.mjs';
 import { searchConsoleKeyStatus } from './keys.mjs';
 import { request } from './net.mjs';
@@ -53,7 +54,7 @@ import { profilesIn, socialProblems } from './post.mjs';
 import { buyersIn, productName } from './records.mjs';
 import { parseFlags } from './tool.mjs';
 
-const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions', 'social'];
+const SET_KEYS = ['siteRoot', 'articlesRoute', 'appRoot', 'appUrl', 'property', 'siteUrl', 'aliases', 'domains', 'language', 'market', 'competitors', 'assistants', 'regions', 'social', 'scheduler'];
 
 /** What the author setting holds: the real person every new page names. */
 export const AUTHOR_FIELDS = ['name', 'role', 'bio', 'links', 'page'];
@@ -113,6 +114,10 @@ export function parseSets(list = []) {
       const bad = socialProblems(list);
       if (bad.length) throw new UsageError(`--set social: ${bad[0]}`);
       out.social = list;
+    } else if (key === 'scheduler') {
+      const name = value.toLowerCase() || 'none';
+      if (name !== 'none' && !SCHEDULERS[name]) throw new UsageError(`--set scheduler: none or ${Object.keys(SCHEDULERS).join(', ')} (got "${value}")`);
+      out.scheduler = name;
     } else if (key === 'aliases' || key === 'assistants') out[key] = value ? value.split(',').map((s) => s.trim()).filter(Boolean) : [];
     else if (key === 'domains') out.domains = value ? value.split(',').map((s) => s.trim().toLowerCase().replace(/^www\./, '')).filter(Boolean) : [];
     else if (key === 'competitors') {
@@ -176,7 +181,7 @@ const domainOfUrl = (url) => {
  * the arguments carry what the reads returned. A site with no public address yet, or not
  * in Search Console yet, is settled as null: the AI check runs without it.
  */
-export function decide({ current, recordText, siteRoots = [], appRoots = [], pageRoutes = [], detectedLanguage = null, profiles = [], properties, keys, sets }) {
+export function decide({ current, recordText, siteRoots = [], appRoots = [], pageRoutes = [], detectedLanguage = null, profiles = [], properties, keys, schedulerKeys = {}, sets }) {
   const ask = [];
   const has = (k) => Object.prototype.hasOwnProperty.call(sets, k);
   const productRecord = current?.productRecord ?? DEFAULTS.productPath;
@@ -253,6 +258,10 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
     socialDetected = true;
   }
 
+  // Where approved post drafts go: the owner's choice once made; until then a scheduler whose key the owner put in the key file, else none.
+  const withKey = Object.keys(SCHEDULERS).filter((n) => schedulerKeys?.[n]);
+  const scheduler = has('scheduler') ? sets.scheduler : current?.scheduler ?? (withKey.length === 1 ? withKey[0] : 'none');
+
   // The author every new page names: the owner's own words, given through --set, never detected or made up; unset until the weekly run asks.
   let author = has('author') && sets.author === null ? null : current?.author ?? null;
   if (has('author') && sets.author) {
@@ -278,6 +287,7 @@ export function decide({ current, recordText, siteRoots = [], appRoots = [], pag
       market,
       ...(regions ? { regions } : {}),
       ...(social ? { social } : {}),
+      scheduler,
       ...(author ? { author } : {}),
       assistants,
       questions: current?.questions ?? DEFAULTS.questionsPath,
@@ -423,9 +433,10 @@ export async function detectSettings({ ctx, env, pluginRoot, sets = {} }) {
 
   const pageRoutes = root ? sourcePages(resolve(ctx.projectRoot, root), DEFAULTS.indexMaxPages).map((p) => p.route) : liveUrl ? (await livePages(liveUrl, DEFAULTS.indexMaxPages, env)).map((p) => p.route) : [];
   const profiles = root ? profilesIn(sourceText(resolve(ctx.projectRoot, root))) : [];
-  const { settings, ask, regionsDetected, socialDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, profiles, properties, keys: keysSet(env), sets });
+  const { settings, ask, regionsDetected, socialDetected } = decide({ current, recordText, siteRoots, appRoots, pageRoutes, detectedLanguage, profiles, properties, keys: keysSet(env), schedulerKeys: schedulerKeysSet(env), sets });
   if (!sets.articlesRoute && !current?.articlesRoute && !articlesFolderOf(pageRoutes)) notes.push(`the site has no folder for articles yet: new pages go under ${settings.articlesRoute} (--set articlesRoute=<path> to choose another)`);
   if (regionsDetected) notes.push(`the regions were read from the buyers' markets: ${settings.regions.join(', ')}; the weekly run confirms them with the owner (--set regions=… to change them)`);
+  if (!('scheduler' in sets) && !current?.scheduler && settings.scheduler !== 'none') notes.push(`a ${SCHEDULERS[settings.scheduler].label} key is in the key file: post drafts you approve go to ${SCHEDULERS[settings.scheduler].label} as drafts (--set scheduler=none to copy them yourself)`);
   if (socialDetected) notes.push(`the social profiles were read from the site's links: ${settings.social.map((x) => x.profile).join(', ')}; the weekly run confirms them with the owner (--set social=… to change them)`);
   return { settingsPath: ctx.settingsPath, settings, ask, notes, siteRoots, appRoots, properties: properties?.map((p) => p.property) ?? null };
 }
