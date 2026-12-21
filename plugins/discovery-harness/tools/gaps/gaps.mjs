@@ -6,7 +6,10 @@
  *   discovery-harness gaps [--json]
  *       what a run judges the candidates from, as JSON, kept as <history>/<week>/gaps.json:
  *       the question set with this week's AI evidence per question (who answered
- *       without naming the product, the competitors named, the sites cited instead);
+ *       without naming the product, the competitors named, the sites cited instead, in
+ *       how many of the last `gapWindowWeeks` weeks enough assistants answered without
+ *       naming it, and the web searches the assistants ran behind it that came back in
+ *       `gapWeeks` of those weeks);
  *       the newest search week's searches, each with the page Google showed and whether
  *       it was the homepage; the site's pages (title, main heading, description), read
  *       from the live site or, before launch, from its source folder; the briefs
@@ -24,7 +27,8 @@
  *       page, directly in `articlesRoute`) with "searches" (the searches behind it) and,
  *       for a comparison page, "competitor" and "comparison" (vs or alternatives)}, at
  *       most `pageCandidates`, none already briefed; a new page only on strong evidence
- *       (`candidateMinAssistants`, `candidateMinImpressions`) and while no page is held
+ *       (`candidateMinAssistants`, `candidateMinImpressions`) that held in `gapWeeks`
+ *       of the last `gapWindowWeeks` weeks, and while no page is held
  *
  * Which question a page already answers, and whether a page the site has could hold
  * it, is the run's judgment, made from this evidence; the tool never guesses it.
@@ -43,7 +47,7 @@ import { listWeeks, readWeek, writeWeek } from '../../lib/history.mjs';
 import { parseQuestions } from '../../lib/questions.mjs';
 import { livePages, sourcePages } from '../../lib/sitePages.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
-import { lastFinalSearchWeek, weekOf } from '../../lib/weeks.mjs';
+import { lastFinalSearchWeek, shiftWeek, weekOf } from '../../lib/weeks.mjs';
 import { inArticles } from '../../lib/brief.mjs';
 import { heldPages, knownPages, listBriefs, windowOf, writtenInWindow } from '../brief/briefStore.mjs';
 import { competitorSlug } from '../../lib/competitor.mjs';
@@ -63,6 +67,23 @@ function newest(historyDir, kind, upTo) {
     if (v) return v;
   }
   return null;
+}
+
+/** The records of `kind` in the `n` ISO weeks up to `upTo`, newest first. */
+function windowRecords(historyDir, kind, upTo, n) {
+  const from = shiftWeek(upTo, -(n - 1));
+  return listWeeks(historyDir).filter((w) => w >= from && w <= upTo).reverse().map((w) => readWeek(historyDir, w, kind)).filter(Boolean);
+}
+
+/** The evidence the window gives: the question history, the search weeks, the bar's options. */
+function windowEvidence(cfg, week, today) {
+  const searchWeek = lastFinalSearchWeek(today, DEFAULTS.searchLagDays);
+  return {
+    history: windowRecords(cfg.historyDir, 'ai', week, DEFAULTS.gapWindowWeeks),
+    searchWeeks: windowRecords(cfg.historyDir, 'search', searchWeek, DEFAULTS.gapWindowWeeks),
+    minAssistants: DEFAULTS.candidateMinAssistants,
+    minWeeks: DEFAULTS.gapWeeks,
+  };
 }
 
 async function main() {
@@ -87,6 +108,7 @@ async function main() {
     }
     const ai = newest(cfg.historyDir, 'ai', week);
     const search = newest(cfg.historyDir, 'search', lastFinalSearchWeek(today, DEFAULTS.searchLagDays));
+    const win = windowEvidence(cfg, week, today);
     const errors = checkCandidates(list, {
       max: DEFAULTS.pageCandidates,
       questionIds: set.questions.map((q) => q.id),
@@ -96,11 +118,13 @@ async function main() {
       articlesRoute: cfg.articlesRoute ?? null,
       inArticles,
       sitePages: knownPages(cfg.historyDir, week),
-      questions: questionEvidence(set, ai),
+      questions: questionEvidence(set, ai, win),
       search: searchEvidence(search, cfg.siteUrl, Infinity),
       held: heldPages(cfg, briefs, today),
       minAssistants: DEFAULTS.candidateMinAssistants,
       minImpressions: DEFAULTS.candidateMinImpressions,
+      minWeeks: DEFAULTS.gapWeeks,
+      searchWeeks: win.searchWeeks,
     });
     if (errors.length) throw new HarnessError('the candidates were not saved:', { details: errors });
     writeWeek(cfg.historyDir, week, 'candidates', { week, savedAt: flags.date ?? today, candidates: list });
@@ -126,9 +150,9 @@ async function main() {
       comparisons: { max: DEFAULTS.maxComparisons, briefed: writtenInWindow(briefs, today, (b) => !!b.compare) },
       suggestAtMost: DEFAULTS.pageCandidates,
     },
-    bar: { assistantsNotNaming: DEFAULTS.candidateMinAssistants, searchImpressions: DEFAULTS.candidateMinImpressions, articlesRoute: cfg.articlesRoute ?? null },
+    bar: { assistantsNotNaming: DEFAULTS.candidateMinAssistants, searchImpressions: DEFAULTS.candidateMinImpressions, weeks: DEFAULTS.gapWeeks, ofWeeks: DEFAULTS.gapWindowWeeks, articlesRoute: cfg.articlesRoute ?? null },
     held: heldPages(cfg, briefs, today),
-    questions: questionEvidence(set, ai),
+    questions: questionEvidence(set, ai, windowEvidence(cfg, week, today)),
     searches: searchEvidence(search, cfg.siteUrl),
     competitors: competitorEvidence(cfg.competitors, { ai, search, records: recordsBySlug(cfg.projectRoot), briefs, slugOf: competitorSlug }),
     pages,

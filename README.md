@@ -125,10 +125,14 @@ and suggests nothing when nothing clears it:
 
 - **A question buyers really ask.** A new page is suggested only where at least two
   assistants answer the question without naming your product, or its searches were
-  shown 50 times in a week. Anything weaker is left alone.
+  shown 50 times in a week, and that held in two of the last four weeks, since
+  assistants answer differently from one run to the next. Anything weaker is left
+  alone.
 - **Your existing pages first.** Before it suggests a new page, Claude reads your
   site's pages. Where one of them could hold the answer, it suggests adding a section
-  to that page instead. A new page's brief names the pages it considered and says why
+  to that page instead. The web searches the assistants ran to answer a question show
+  what such a section should hold, and never make a page of their own. A new page's
+  brief names the pages it considered and says why
   none of them could hold the answer, or it is refused.
 - **More than what answers it now.** The brief names the pages the assistants and
   Google turn to today, read that day, and what each one lacks. It then says what a

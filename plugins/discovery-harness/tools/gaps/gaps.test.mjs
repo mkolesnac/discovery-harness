@@ -11,7 +11,7 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { inArticles } from '../../lib/brief.mjs';
 import { cleanup, makeProject, run } from '../../tests/helpers.mjs';
-import { checkCandidates, competitorEvidence, questionEvidence, searchEvidence } from './gapsLib.mjs';
+import { checkCandidates, competitorEvidence, questionEvidence, searchEvidence, searchesRun, weeksNotNamed, weeksShown } from './gapsLib.mjs';
 
 afterAll(cleanup);
 
@@ -66,6 +66,40 @@ describe('the pure half', () => {
     expect(checkCandidates([{ ...vs, competitor: 'Quillbill', comparison: 'table' }], opts)).toEqual(['candidate 1: Quillbill is not a watched competitor', 'candidate 1: a comparison page is one of vs, alternatives ("comparison")']);
   });
 
+  test('over the last weeks: how often a question went unnamed, the searches that came back, the weeks a search was shown', () => {
+    const week = (results) => ({ results });
+    const r = (assistant, mentioned, searches = []) => ({ question: 'q02', assistant, mentioned, searches, citedDomains: [], competitorsNamed: [] });
+    const history = [
+      week([r('chatgpt', false, ['translator minimum fee', 'per word invoice']), r('claude', false, ['Translator minimum fee']), r('gemini', true)]),
+      week([r('chatgpt', false, ['translator minimum fee']), r('claude', true, ['agency invoice rules'])]),
+      week([r('chatgpt', false), r('claude', false), { question: 'q02', assistant: 'gemini', error: 'down' }]),
+    ];
+    expect(weeksNotNamed(history, 'q02', 2)).toBe(2);
+    expect(weeksNotNamed(history, 'q09', 1)).toBe(0);
+    expect(searchesRun(history, 'q02', 2)).toEqual([{ query: 'translator minimum fee', weeks: 2, assistants: ['chatgpt', 'claude'] }]);
+    expect(searchesRun(history, 'q02').map((x) => x.query)).toEqual(['translator minimum fee', 'agency invoice rules', 'per word invoice']);
+    const set = { questions: [{ id: 'q02', kind: 'problem', text: 'x' }] };
+    expect(questionEvidence(set, history[0], { history, minAssistants: 2, minWeeks: 2 })[0]).toMatchObject({ weeksNotNamed: 2, searchesRun: [{ query: 'translator minimum fee', weeks: 2 }] });
+    expect(questionEvidence(set, history[0])[0]).not.toHaveProperty('weeksNotNamed');
+    const sw = [{ queries: [{ query: 'a', impressions: 30 }, { query: 'b', impressions: 25 }] }, { queries: [{ query: 'a', impressions: 40 }] }, { queries: [] }];
+    expect(weeksShown(sw, ['a', 'b'], 50)).toBe(1);
+    expect(weeksShown(sw, ['a'], 30)).toBe(2);
+    expect(weeksShown(sw, [], 1)).toBe(0);
+  });
+
+  test('a new page needs its bar met in more than one week; an addition to a page does not', () => {
+    const base = { max: 3, questionIds: ['q02'], briefedIds: [], articlesRoute: '/blog', inArticles, minAssistants: 2, minImpressions: 50, minWeeks: 2 };
+    const once = { ...base, questions: [{ id: 'q02', answers: 4, notNamedBy: ['chatgpt', 'claude'], weeksNotNamed: 1 }] };
+    expect(checkCandidates([CANDIDATE], once)).toEqual(['candidate 1: the evidence held in one week only: a new page needs its bar met in at least 2 of the last weeks (its question in 1). Suggest it again once it holds, or as an addition to a page the site has']);
+    expect(checkCandidates([CANDIDATE], { ...once, questions: [{ ...once.questions[0], weeksNotNamed: 2 }] })).toEqual([]);
+    const bySearch = { ...CANDIDATE, questionId: null, searches: ['minimum fee invoice'] };
+    const search = [{ query: 'minimum fee invoice', impressions: 80 }];
+    expect(checkCandidates([bySearch], { ...base, search, searchWeeks: [{ queries: search }, { queries: [{ query: 'minimum fee invoice', impressions: 10 }] }] })[0]).toMatch(/held in one week only.*its searches in 1/);
+    expect(checkCandidates([bySearch], { ...base, search, searchWeeks: [{ queries: search }, { queries: search }] })).toEqual([]);
+    const grow = { questionId: 'q02', question: CANDIDATE.question, extend: '/features/word-counts', evidence: 'x', unique: 'y' };
+    expect(checkCandidates([grow], once)).toEqual([]);
+  });
+
   test('a new page needs strong evidence and a place directly in the articles folder', () => {
     const base = { max: 3, questionIds: ['q04'], briefedIds: [], articlesRoute: '/blog', inArticles, questions: [{ id: 'q04', answers: 4, notNamedBy: ['gemini'] }], search: [{ query: 'word count invoice', impressions: 30 }], minAssistants: 2, minImpressions: 50 };
     const weak = { ...CANDIDATE, questionId: 'q04', searches: ['word count invoice'] };
@@ -90,15 +124,18 @@ describe('the pure half', () => {
 describe('run in the fixture', () => {
   test('a live site: the evidence, then the saved candidates reach the report', () => {
     const { dir, env } = makeProject();
+    // Last week's AI check too: a new page's evidence must hold in more than one week.
+    run(['ai-check'], { cwd: dir, env: { ...env, DISCOVERY_HARNESS_TODAY: '2026-12-10' } });
     for (const t of ['search-data', 'index-status', 'ai-check']) run([t], { cwd: dir, env });
     const g = JSON.parse(run(['gaps'], { cwd: dir, env }).stdout);
     expect(g.pagesFrom).toBe('the live site');
     expect(g.pages.find((p) => p.route === '/pricing')).toMatchObject({ title: 'Pricing | Wordbill', h1: 'One plan, $12 a month', description: 'Unlimited clients and invoices.' });
     expect(g.searches.find((s) => s.query === 'how to invoice a translation agency')).toMatchObject({ page: 'https://wordbill.example/', onHomepage: true });
-    expect(g.questions.find((q) => q.id === 'q02')).toMatchObject({ named: 1, notNamedBy: ['chatgpt', 'claude', 'gemini'] });
+    expect(g.questions.find((q) => q.id === 'q02')).toMatchObject({ named: 1, notNamedBy: ['chatgpt', 'claude', 'gemini'], weeksNotNamed: 2 });
+    expect(g.questions.find((q) => q.id === 'q02').searchesRun).toEqual([{ query: 'How do I invoice a translation agency per word with a minimum fee?', weeks: 2, assistants: ['chatgpt', 'claude', 'gemini'] }]);
     expect(g.ceiling).toMatchObject({ maxNewPages: 2, weeks: 4, since: '2026-W48', briefed: 0, suggestAtMost: 3, comparisons: { max: 1, briefed: 0 } });
     expect(g.ceiling.note).toMatch(/never a target/);
-    expect(g.bar).toEqual({ assistantsNotNaming: 2, searchImpressions: 50, articlesRoute: '/blog' });
+    expect(g.bar).toEqual({ assistantsNotNaming: 2, searchImpressions: 50, weeks: 2, ofWeeks: 4, articlesRoute: '/blog' });
     expect(g.held).toEqual([]);
     expect(g.competitors[0]).toEqual({ name: 'Ledgerly', domain: 'ledgerly.example', record: null, namedWithoutProduct: ['q01', 'q03'], namedBesideProduct: ['q01', 'q03', 'q05'], searches: [], comparisons: [] });
     expect(run(['gaps', 'save'], { cwd: dir, env, input: JSON.stringify([CANDIDATE]) }).stdout.trim()).toBe('saved 1 page candidate(s) for 2026-W51');

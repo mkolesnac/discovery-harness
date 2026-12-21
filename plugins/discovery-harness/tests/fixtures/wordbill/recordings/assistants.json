@@ -12,7 +12,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q01",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "What's the best invoicing software for freelance translators?"
+          }
         },
         {
           "type": "message",
@@ -206,7 +210,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q02",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "How do I invoice a translation agency per word with a minimum fee?"
+          }
         },
         {
           "type": "message",
@@ -368,7 +376,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q03",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "What can I use instead of a spreadsheet to bill translation jobs?"
+          }
         },
         {
           "type": "message",
@@ -526,7 +538,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q04",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "How do I attach a word count to a translation invoice?"
+          }
         },
         {
           "type": "message",
@@ -672,7 +688,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q05",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "Which invoicing apps count words in .docx and .xliff files?"
+          }
         },
         {
           "type": "message",
@@ -802,7 +822,11 @@
         {
           "type": "web_search_call",
           "id": "ws_q06",
-          "status": "completed"
+          "status": "completed",
+          "action": {
+            "type": "search",
+            "query": "Is Wordbill good for billing translation agencies?"
+          }
         },
         {
           "type": "message",

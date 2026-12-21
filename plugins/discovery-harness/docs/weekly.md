@@ -415,7 +415,10 @@ target: where nothing passes the bar below, suggest nothing. That is a good week
 
 Run `discovery-harness gaps`. It prints, as JSON, the evidence a candidate rests on:
 each question of the set with this week's AI evidence (the assistants that answered
-without naming the product, the competitors named, the sites cited instead), the
+without naming the product, the competitors named, the sites cited instead,
+`weeksNotNamed`: in how many of the last `bar.ofWeeks` weeks enough assistants answered
+it without naming the product, and `searchesRun`: the web searches the assistants ran
+to build their answers that came back in `bar.weeks` of those weeks), the
 newest search week's searches with the page Google showed for each (`onHomepage`: no
 page answers it), the site's pages with their titles and headings, the briefs already
 written, the `ceiling` (new pages over the last weeks), the `bar` a new page's evidence
@@ -432,9 +435,17 @@ Judge each question, and each strong search without a question behind it, in thi
    formats count, an article whose next question this is), the candidate is an addition
    to that page: `"extend": <its route>`. This is the usual outcome. A new page is the
    exception, for a question no page of the site is about.
+   A question's `searchesRun` show what an assistant looks up to answer it (a price, a
+   limit, a file format, "does it work with…"). Each one no section of the closest page
+   answers is evidence for an addition to that page, and says what the addition holds.
+   It is never a reason for a new page of its own: one page per search an assistant ran
+   is the thin page this plugin exists to avoid.
 3. **Is the evidence strong enough for a new page?** At least `bar.assistantsNotNaming`
    assistants answer it without naming the product, or its searches were shown
-   `bar.searchImpressions` times or more in the newest search week. Weaker: drop it.
+   `bar.searchImpressions` times or more in the newest search week, and that held in
+   at least `bar.weeks` of the last `bar.ofWeeks` weeks (`weeksNotNamed` for the
+   question; `gaps save` counts the search weeks). Answers vary from run to run, so one
+   week is not enough. Weaker: drop it, or make it an addition to a page.
 4. **Is there more to say than what answers it now?** Read the pages the assistants cite
    for it and Google shows for its searches. A new page must give a reader what those do
    not: a worked example, a calculation from the product's own rules, a rule or a

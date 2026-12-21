@@ -2,7 +2,7 @@
  * The raw answers of a week, one file each under
  * <history>/<week>/answers/<assistant>/<question id>.json:
  *
- *   { questionId, kind, question, assistant, model, askedAt, text, citations } or, where
+ *   { questionId, kind, question, assistant, model, askedAt, text, citations, searches } or, where
  *   the call failed, { …, error } in place of text and citations.
  *
  * Shared by `ai-check`, which writes them, and `rescore`, which reads them again.

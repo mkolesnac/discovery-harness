@@ -149,6 +149,13 @@ export const DEFAULTS = {
   candidateMinAssistants: 2,
   /** …or its searches were shown at least this many times in the newest search week. */
   candidateMinImpressions: 50,
+  /**
+   * Answers vary from run to run, so a new page's bar must also have held in at least
+   * `gapWeeks` of the last `gapWindowWeeks` ISO weeks (this one included). The same
+   * window counts how often an assistant's own search came back (`gaps` → searchesRun).
+   */
+  gapWeeks: 2,
+  gapWindowWeeks: 4,
   /** Weeks a page may be live with nothing moved before the report flags it. */
   pageQuietWeeks: 8,
   /** How many questions a set may hold. */
