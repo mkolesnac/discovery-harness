@@ -73,7 +73,7 @@ describe('run in the fixture', () => {
     const { dir, env } = makeProject({ questions: false });
     const r = run(['questions', 'write'], { cwd: dir, env, input: JSON.stringify([{ kind: 'category', text: 'Is Wordbill best?' }]) });
     expect(r.status).toBe(1);
-    expect(r.stderr).toContain('q01: only a brand question names the product');
+    expect(r.stderr).toContain('q01: only a brand or fact question names the product');
     expect(run(['questions', 'check'], { cwd: dir, env }).stderr).toMatch(/no question set yet/);
   });
 });

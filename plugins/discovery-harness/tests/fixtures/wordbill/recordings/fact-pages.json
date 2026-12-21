@@ -1,0 +1,18 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://saasdirectory.example/wordbill"
+    },
+    "status": 200,
+    "body": "<!doctype html><html><body><main><h1>Wordbill</h1><p>Invoicing for translators. Pricing: Wordbill costs $9 a month.</p></main></body></html>"
+  },
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://wordbill.example/blog/launch"
+    },
+    "status": 200,
+    "body": "<!doctype html><html><body><main><h1>Wordbill is here</h1><p>Our launch price: Wordbill costs $9 a month.</p></main></body></html>"
+  }
+]

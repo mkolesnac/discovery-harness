@@ -555,6 +555,16 @@ some AI crawlers run none. The report lists what it found and changes nothing. A
 crawler that only gathers text to train models is listed, never flagged: turning it
 away is your choice, and keeps you in AI search.
 
+Once every four weeks the run also asks each assistant a few questions about your
+product by name ("How much does Wordbill cost?", "Can Wordbill translate my .docx
+files?"), and holds every claim in the answers to your product record. A wrong claim
+made by two answers or more becomes a finding, with the fix that fits where it comes
+from: a page of your site that says too little gets an update, another site's page that
+says it wrong gets a correction note for you to send, and a claim no page carries is
+listed, since the assistant learned it earlier. A claim about safety, legal standing,
+fraud or a person is brought to you at once, and nothing is drafted for it. These
+questions are never part of the weekly numbers.
+
 **Where things are kept.**
 
 - **In your site's repository**, committed: the settings file `discovery-harness.json`,

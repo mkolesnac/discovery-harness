@@ -35,7 +35,30 @@ const REPLY = {
 };
 const ctx = { factSections: FACTS, names: ['Wordbill', 'WordBill'], today: '2026-12-17', maxPerWeek: 3, siteDays: 30, maxChars: { reply: 1500, pitch: 1200, 'review-request': 900 } };
 
+const CORRECTION = {
+  kind: 'correction',
+  place: { url: 'https://saasdirectory.example/wordbill', title: 'Wordbill on SaaS Directory' },
+  evidence: 'ChatGPT cites this page for an old price of Wordbill',
+  language: 'en',
+  wrong: 'Wordbill costs $9 a month.',
+  claims: [{ text: 'Wordbill costs $12 a month, or $120 a year.', fact: 'What it does' }],
+  disclosure: 'I make Wordbill.',
+  text: 'Hello, your page on Wordbill says: "Wordbill costs $9 a month." That price is out of date: Wordbill costs $12 a month, or $120 a year, as its pricing page shows. Could you correct it?\n\nI make Wordbill.',
+};
+
 describe('the rules', () => {
+  test('a correction quotes the wrong sentence, gives the right fact, and answers a finding of the fact check', () => {
+    const c = { ...ctx, corrections: ['https://saasdirectory.example/wordbill/'] };
+    expect(checkMention(CORRECTION, c)).toEqual([]);
+    expect(checkMention(CORRECTION, ctx)).toEqual(['no finding of the fact check sends a correction to https://saasdirectory.example/wordbill: `facts save` finds the wrong claims and the pages they come from first']);
+    expect(checkMention({ ...CORRECTION, wrong: '', claims: [{ text: 'Agencies expect the word count.', source: { url: THREAD, read: '2026-12-17' } }] }, c)).toEqual(expect.arrayContaining([
+      'a correction quotes the sentence of the page that is wrong, word for word ("wrong")',
+      'a correction gives the right fact from the product record',
+    ]));
+    expect(checkMention({ ...CORRECTION, text: CORRECTION.text.replace('I make Wordbill.', 'We will send you a gift card.') }, c)).toEqual(expect.arrayContaining(['the text does not hold the disclosure as given', 'a correction offers nothing for the change']));
+    expect(formatMention({ ...CORRECTION, written: '2026-12-17', status: 'drafted' })).toContain('- What it says wrongly: "Wordbill costs $9 a month."');
+  });
+
   test('a reply that keeps them', () => {
     expect(checkMention(REPLY, ctx)).toEqual([]);
   });

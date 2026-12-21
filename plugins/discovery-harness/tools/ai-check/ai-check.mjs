@@ -10,7 +10,8 @@
  * assistant's web search the buyers' country (`market`) where its API takes one.
  *
  * Asks every question of the set (`questions` in the settings) to every assistant in
- * the settings that has a key, once this ISO week: an answer already stored this week
+ * the settings that has a key, once this ISO week (a `fact` question once in
+ * `factWeeks` weeks, its answers kept for `facts` and left out of ai.json): an answer already stored this week
  * is not asked again, so a run broken off goes on where it stopped; --force asks every
  * one again. Refuses a week that would ask more than `maxAnswersPerWeek` answers.
  * Writes each raw answer under <history>/<week>/answers/ and the week's scores to
@@ -27,12 +28,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { ask } from '../../lib/apis/assistants.mjs';
 import { ASSISTANTS, DEFAULTS, modelOf } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
-import { writeWeek } from '../../lib/history.mjs';
+import { listWeeks, writeWeek } from '../../lib/history.mjs';
 import { checkQuestions, parseQuestions } from '../../lib/questions.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
-import { weekOf } from '../../lib/weeks.mjs';
+import { shiftWeek, weekOf } from '../../lib/weeks.mjs';
 import { inflects, productNames } from '../questions/questionsLib.mjs';
-import { aiRecord, plan, scoringContext } from './aiCheckLib.mjs';
+import { aiRecord, factsDue, plan, scoringContext } from './aiCheckLib.mjs';
 import { readAnswers, writeAnswer } from './answers.mjs';
 
 async function main() {
@@ -52,8 +53,12 @@ async function main() {
 
   const stored = readAnswers(cfg.historyDir, week).filter((a) => !a.error && a.questionsVersion === set.version);
   const answered = new Set(stored.map((a) => `${a.assistant}/${a.questionId}`));
-  const todo = plan({ questions: set.questions, assistants, answered, force: flags.force });
-  const total = set.questions.length * assistants.length;
+  // The fact questions are asked once in `factWeeks` weeks; a week that began them finishes them.
+  const factWeeksBefore = listWeeks(cfg.historyDir).filter((w) => w < week && readAnswers(cfg.historyDir, w).some((a) => a.kind === 'fact' && !a.error));
+  const askFacts = readAnswers(cfg.historyDir, week).some((a) => a.kind === 'fact') || factsDue(week, factWeeksBefore, { factWeeks: DEFAULTS.factWeeks, shift: shiftWeek });
+  const questions = set.questions.filter((q) => q.kind !== 'fact' || askFacts);
+  const todo = plan({ questions, assistants, answered, force: flags.force });
+  const total = questions.length * assistants.length;
   if (total > DEFAULTS.maxAnswersPerWeek) throw new HarnessError(`${total} answers a week is over the cap of ${DEFAULTS.maxAnswersPerWeek}: ask fewer questions or fewer assistants`);
 
   let failed = 0;
@@ -75,8 +80,9 @@ async function main() {
   writeWeek(cfg.historyDir, week, 'ai', record);
   const ok = record.results.filter((r) => !r.error);
   const mentioned = ok.filter((r) => r.mentioned).length;
-  if (flags.json) console.log(JSON.stringify({ week, asked: todo.length, failed, answers: ok.length, mentioned }, null, 2));
-  else console.log(`AI check ${week}: named in ${mentioned} of ${ok.length} answers (${todo.length} asked now${failed ? `, ${failed} failed` : ''})`);
+  const factAnswers = answers.filter((a) => a.kind === 'fact' && !a.error).length;
+  if (flags.json) console.log(JSON.stringify({ week, asked: todo.length, failed, answers: ok.length, mentioned, factAnswers }, null, 2));
+  else console.log(`AI check ${week}: named in ${mentioned} of ${ok.length} answers (${todo.length} asked now${failed ? `, ${failed} failed` : ''})${factAnswers ? `; ${factAnswers} fact answer(s) for the fact check` : ''}`);
   return todo.length && failed === todo.length ? 1 : 0;
 }
 

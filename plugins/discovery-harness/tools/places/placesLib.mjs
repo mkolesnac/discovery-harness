@@ -86,7 +86,9 @@ export function checkPicks(list, { max, places }) {
       if (place.drafts.some((d) => d.kind === p.kind)) errors.push(`${at}: this place has a ${p.kind} draft already`);
       if (place.siteBusyUntil && p.kind !== 'review-request') errors.push(`${at}: ${place.domain} had a draft lately; it takes another from ${place.siteBusyUntil}`);
     }
-    if (!MENTION_KINDS.includes(p.kind)) errors.push(`${at}: the kind "${p.kind ?? ''}" is none of ${MENTION_KINDS.join(', ')}`);
+    // A correction answers a wrong claim the fact check found (`facts`), never a place the answers cite.
+    const kinds = MENTION_KINDS.filter((k) => k !== 'correction');
+    if (!kinds.includes(p.kind)) errors.push(`${at}: the kind "${p.kind ?? ''}" is none of ${kinds.join(', ')}`);
     if (!p.evidence?.trim()) errors.push(`${at}: no evidence`);
   });
   return errors;

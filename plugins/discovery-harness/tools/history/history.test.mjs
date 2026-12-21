@@ -12,6 +12,13 @@ afterAll(cleanup);
 const base = { today: '2026-12-17', lagDays: 3, backfill: 2, hasReport: false, searchConnected: true };
 
 describe('what is due', () => {
+  test('the fact check is due where the week has fact answers and no verdicts yet; the crawler check where the site has none this week', () => {
+    expect(dueStatus({ ...base, inventory: [], baseline: null, hasFactAnswers: true }).factsDue).toBe(true);
+    expect(dueStatus({ ...base, inventory: [{ week: '2026-W51', facts: true }], baseline: null, hasFactAnswers: true }).factsDue).toBe(false);
+    expect(dueStatus({ ...base, searchConnected: false, inventory: [], baseline: null, hasSite: true }).indexDue).toBe(true);
+    expect(dueStatus({ ...base, searchConnected: false, inventory: [{ week: '2026-W51', access: true }], baseline: null, hasSite: true }).indexDue).toBe(false);
+  });
+
   test('a first week: everything', () => {
     expect(dueStatus({ ...base, inventory: [], baseline: null })).toEqual({
       today: '2026-12-17',
@@ -26,6 +33,7 @@ describe('what is due', () => {
       competitorsDue: false,
       changesDue: false,
       watchDue: false,
+      factsDue: false,
       watchListDue: true,
       reportDue: true,
       baseline: null,
@@ -69,6 +77,6 @@ describe('run in the fixture', () => {
     expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout)).toMatchObject({ week: '2026-W51', aiDue: true, indexDue: true, searchDue: expect.arrayContaining(['2026-W39', '2026-W50']) });
     for (const t of ['search-data', 'index-status', 'ai-check', 'report']) run([t], { cwd: dir, env });
     const r = run(['history'], { cwd: dir, env });
-    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'page suggestions: due', 'places worth a mention: due', 'pages worth a fix: due', "competitors' pages: done, or no record yet", 'app changes: due', 'news on the watch list: no watch list yet: the run drafts one', 'report: done', 'baseline: 2026-W51']);
+    expect(r.stdout.trim().split('\n')).toEqual(['week 2026-W51 (today 2026-12-17)', 'search data: nothing due', 'index status: done', 'AI check: done', 'fact check: done, or no fact answers this week', 'page suggestions: due', 'places worth a mention: due', 'pages worth a fix: due', "competitors' pages: done, or no record yet", 'app changes: due', 'news on the watch list: no watch list yet: the run drafts one', 'report: done', 'baseline: 2026-W51']);
   });
 });

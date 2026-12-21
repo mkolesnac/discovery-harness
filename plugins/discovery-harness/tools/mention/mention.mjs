@@ -9,7 +9,8 @@
  *       a fact or a dated source, every number of the text in a claim, no review, rating
  *       or quote, the poster's disclosure in a reply or a note to an author, the place's
  *       rules read first, a reply that answers before it names the product, a review
- *       request that offers nothing, the caps), then keeps it outside git and prints its
+ *       request that offers nothing, a correction that quotes the wrong sentence and
+ *       answers a finding of `facts`, the caps), then keeps it outside git and prints its
  *       slug and the path of the copy the owner reads
  *   discovery-harness mention list [--json]
  *       every draft and where it stands: not posted yet, posted (where, and whether it
@@ -32,6 +33,7 @@
 import { resolveSite } from '../../lib/config.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
+import { listWeeks, readWeek } from '../../lib/history.mjs';
 import { checkMention, formatMention, mentionSlug, placeKey, statusLine } from '../../lib/mention.mjs';
 import { request } from '../../lib/net.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
@@ -75,6 +77,9 @@ async function main() {
       maxPerWeek: DEFAULTS.maxMentionsPerWeek,
       siteDays: DEFAULTS.mentionSiteDays,
       maxChars: DEFAULTS.mentionMaxChars,
+      corrections: listWeeks(cfg.historyDir)
+        .slice(-DEFAULTS.factWeeks * 3)
+        .flatMap((w) => (readWeek(cfg.historyDir, w, 'facts')?.findings || []).filter((f) => f.finding).flatMap((f) => f.routes.filter((r) => r.route === 'correction').map((r) => r.url))),
     });
     if (errors.length) {
       console.log(errors.join('\n'));

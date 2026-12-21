@@ -251,8 +251,11 @@ be, and how many a set may hold. Draft the set from it:
   a minimum fee?", not "Which tool applies minimum fees automatically?".
 - Mix the kinds: about a third `problem`, a third `category` ("what's the best … for …"),
   then `alternative` ("what can I use instead of …"), `comparison` (between kinds of
-  tools or named competitors, never the product), and two or three `brand` questions,
-  the only ones that name the product.
+  tools or named competitors, never the product), and two or three `brand` questions.
+- Add two or three `fact` questions, which name the product too: each asks about one
+  line of the product record a buyer would act on, its price, what it does, and at
+  least one about what it never does („Can Wordbill translate my .docx files?"). They
+  are not scored; step 10j holds their answers to the record.
 - Turn the strongest real searches into the questions behind them.
 - Ask only what the facts say the product is for. No question rests on a capability the
   facts do not list.
@@ -331,7 +334,8 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
   robots.txt or how its pages are built, so nothing here changes it. A crawler that
   gathers text for training only is the owner's choice, never a warning.
 - `aiDue`: run `discovery-harness ai-check`. Where it reports failed answers, run it once
-  more: it asks only those again.
+  more: it asks only those again. Once in 4 weeks it also asks the fact questions.
+- `factsDue` (this week holds fact answers not yet judged): step 10j.
 - Always: `discovery-harness mention check`. It fetches the posts the owner made on
   other sites and does nothing where there are none.
 - `competitorsDue`: run `discovery-harness competitors check`. It reads every page the
@@ -948,6 +952,45 @@ post is a draft the owner posts themselves; the plugin never signs in or posts.
    goes on, and the text to post, as `discovery-harness posts show <slug>` prints it, so
    they can copy it. Say that they post it themselves, and that they tell the next run
    where they posted it, or that they dropped it.
+
+## 10j — What the assistants get wrong
+
+Skip this step where `history --json` said `factsDue: false`. An assistant asked about
+the product by name can state an old price, a feature it never had, or mix it up with
+another product; a buyer who believes it leaves. This step holds each claim to the
+product record, and never to what another answer says.
+
+1. Run `discovery-harness facts`. It prints the fact answers of the week, each with the
+   pages it cited, the product record's text and the verdicts a claim can take.
+2. **Split** each answer into the claims it makes about the product, each word for word
+   from the answer. **Judge** each against the record alone: `correct`; `outdated` (the
+   record says it changed); `wrong` (the record says otherwise, or its „never does"
+   lines rule it out); `missing` (the answer says it can't, where the record says it
+   does); `confused` (it describes another product, named in `confusedWith`). Name the
+   record line each verdict rests on. Where a claim cites a page, name the page in
+   `source`. Mark `raise` where a claim speaks of safety, legal standing, fraud, a data
+   breach or a named person. A claim the record does not cover is no verdict: ask the
+   owner with AskUserQuestion whether it holds, and where it does, it is a line for the
+   product record (step 4), never a guess. A scheduled run leaves those out and the
+   report says so.
+3. Save them all: `discovery-harness facts save < <the JSON list>`. It refuses a claim
+   not in its answer, a verdict without its record line, or an answer left unjudged. It
+   reads each cited page a wrong claim rests on and groups the wrong claims into
+   findings, each with its routes.
+4. **Route** each finding (a claim made once is only listed, and waits for another
+   answer):
+   - `raised`: tell the owner first, in plain words, what the assistant says and where
+     from. Nothing is drafted; what to do is theirs.
+   - `update`: a page of the site says it, or says too little to correct it. It is an
+     `update` pick in step 10e for that page, its edits from the record line.
+   - `correction`: another site's page says it. Draft a `correction` mention (step 10c's
+     third and fourth items): the page's wrong sentence word for word in `wrong`, the
+     record's fact as its claim, the disclosure, nothing offered. The owner sends it.
+   - `memory`: no page carries it, so the assistant has it from what it learned before.
+     Nothing on another site fixes that quickly: the report lists it, and a page of the
+     site that states the fact plainly (step 10e) is the slow fix.
+5. **Tell the owner** in one line per finding: what the assistant gets wrong, how often,
+   and what the run proposes.
 
 ## 11 — The report
 

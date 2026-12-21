@@ -14,7 +14,8 @@ const okFor = (ai, id) => (ai?.results || []).filter((r) => r.question === id &&
  * answers that came back in at least `minWeeks` of those weeks, most weeks first.
  */
 export function questionEvidence(set, ai, { history = null, minAssistants = 0, minWeeks = 1 } = {}) {
-  return set.questions.map((q) => {
+  // A fact question asks about the product by name: its answers are the fact check's, never a gap.
+  return set.questions.filter((q) => q.kind !== 'fact').map((q) => {
     const rs = okFor(ai, q.id);
     const instead = new Map();
     for (const r of rs.filter((x) => !x.mentioned && !x.cited)) for (const d of r.citedDomains) instead.set(d, (instead.get(d) || 0) + 1);

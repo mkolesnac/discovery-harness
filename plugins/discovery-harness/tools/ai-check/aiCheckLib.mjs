@@ -76,9 +76,20 @@ export function plan({ questions, assistants, answered, force }) {
   return out;
 }
 
-/** ai.json from a week's stored answers. */
+/**
+ * Whether the fact questions are due this week: none was answered in the `factWeeks`
+ * − 1 weeks before it (`factWeeksBefore`: the weeks with a stored fact answer, this
+ * week left out). A week that has fact answers already keeps asking those that failed.
+ */
+export function factsDue(week, factWeeksBefore, { factWeeks, shift }) {
+  const from = shift(week, -(factWeeks - 1));
+  return !factWeeksBefore.some((w) => w >= from && w < week);
+}
+
+/** ai.json from a week's stored answers. Fact answers stay out: `facts` reads them, and the weekly scores count buyer questions alone. */
 export function aiRecord({ week, takenAt, set, answers, skipped, scoring }) {
   const results = answers
+    .filter((ans) => ans.kind !== 'fact')
     .map((ans) => ({
       question: ans.questionId,
       kind: ans.kind,
