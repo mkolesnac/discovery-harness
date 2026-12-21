@@ -44,7 +44,10 @@ describe('run against the fixture', () => {
     const { dir, env, ctx } = makeProject();
     const r = run(['index-status'], { cwd: dir, env });
     expect(r.stderr).toBe('');
-    expect(r.stdout.trim()).toBe('index status 2026-W51: 4 of 6 pages in Google');
+    expect(r.stdout.trim().split('\n')).toEqual(['AI crawlers: may read the site', 'index status 2026-W51: 4 of 6 pages in Google']);
+    const access = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W51', 'access.json'), 'utf8'));
+    expect(access).toMatchObject({ robotsFrom: 'the live site', robots: true, routes: ['/'], warnings: [] });
+    expect(access.crawlers.find((c) => c.token === 'OAI-SearchBot')).toEqual({ token: 'OAI-SearchBot', kind: 'search', maker: 'OpenAI', own: false, barred: [] });
     const rec = JSON.parse(readFileSync(join(ctx.historyDir, '2026-W51', 'index.json'), 'utf8'));
     expect(rec.sitemaps).toEqual(['https://wordbill.example/sitemap-index.xml']);
     expect(rec.pages.filter((p) => p.verdict !== 'PASS').map((p) => p.url)).toEqual(['https://wordbill.example/about', 'https://wordbill.example/blog/minimum-fees']);

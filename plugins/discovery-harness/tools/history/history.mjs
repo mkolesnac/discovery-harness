@@ -42,6 +42,7 @@ async function main() {
     searchConnected: cfg.searchConnected,
     hasCompetitorRecords: listRecords(cfg.projectRoot).length > 0,
     hasApp: !!cfg.appRoot,
+    hasSite: !!(cfg.siteUrl || cfg.siteRoot),
     hasWatchList: existsSync(resolve(cfg.projectRoot, DEFAULTS.watchPath)),
   });
   if (flags.json) {

@@ -32,6 +32,28 @@ export const ASSISTANTS = {
   },
 };
 
+/**
+ * The crawlers whose access to the site `index-status` checks in its robots.txt, each
+ * token as its maker's own page gave it on 2026-12-21: `search` crawlers build the
+ * index AI answers draw from, `user` fetchers load a page when a person asks an
+ * assistant, `training` crawlers gather text to train models (only listed: barring
+ * them is the owner's choice and leaves the site in AI search).
+ */
+export const CRAWLERS = [
+  { token: 'OAI-SearchBot', kind: 'search', maker: 'OpenAI' },
+  { token: 'ChatGPT-User', kind: 'user', maker: 'OpenAI' },
+  { token: 'GPTBot', kind: 'training', maker: 'OpenAI' },
+  { token: 'Claude-SearchBot', kind: 'search', maker: 'Anthropic' },
+  { token: 'Claude-User', kind: 'user', maker: 'Anthropic' },
+  { token: 'ClaudeBot', kind: 'training', maker: 'Anthropic' },
+  { token: 'PerplexityBot', kind: 'search', maker: 'Perplexity' },
+  { token: 'Perplexity-User', kind: 'user', maker: 'Perplexity' },
+  { token: 'Googlebot', kind: 'search', maker: 'Google' },
+  { token: 'Google-Extended', kind: 'training', maker: 'Google' },
+  { token: 'Bingbot', kind: 'search', maker: 'Microsoft' },
+  { token: 'CCBot', kind: 'training', maker: 'Common Crawl' },
+];
+
 /** The kinds a buyer question can be. Only `brand` names the product. */
 export const QUESTION_KINDS = ['problem', 'category', 'alternative', 'comparison', 'brand'];
 
@@ -162,6 +184,8 @@ export const DEFAULTS = {
   questionCount: { min: 5, max: 40 },
   /** Complete ISO weeks of search data the first run fetches, so the first report has a trend. */
   backfillWeeks: 12,
+  /** A page whose served HTML holds fewer words than this before JavaScript runs counts as written by JavaScript. */
+  rawMinWords: 50,
   /** The first day Search Console holds numbers for Google's AI answers (AI Overviews and AI Mode); a week ending before it is not asked. */
   generativeAiSince: '2026-05-18',
   /** Days after a week ends before its search data counts as final. */

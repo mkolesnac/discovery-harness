@@ -411,6 +411,18 @@ export function buildReport(data, d = DEFAULTS.report) {
     if (data.index.errors?.length) L.push(`${data.index.errors.length} page${data.index.errors.length === 1 ? '' : 's'} could not be checked this week.`, '');
   }
 
+  if (data.access) {
+    L.push('### Can AI search read the site', '');
+    const a = data.access;
+    if (a.warnings.length) {
+      L.push(`What may keep ${cell(product)}'s pages out of AI answers, from ${a.robotsFrom === 'the live site' ? "the site's robots.txt and its pages as served" : a.robotsFrom === 'the source folder' ? 'the robots.txt in the site\'s source folder' : 'the site'}. The fix is the site's own (its robots.txt, or how its pages are built); nothing was changed.`, '');
+      for (const w of a.warnings) L.push(`- ${w}`);
+      L.push('');
+    } else L.push(`The crawlers behind ChatGPT, Claude, Perplexity, Google and Bing may read the homepage${a.routes.length > 1 ? ` and the ${a.routes.length - 1} page${a.routes.length === 2 ? '' : 's'} written from a brief` : ''}${a.pages.length ? ', and those pages hold their words before any JavaScript runs' : ''}.`, '');
+    const blocked = a.crawlers.filter((c) => c.kind === 'training' && c.barred.some((b) => b.route === '/'));
+    if (blocked.length) L.push(`Crawlers that gather text to train models are turned away (${blocked.map((c) => c.token).join(', ')}). That is your choice to make, and it keeps the site in AI search.`, '');
+  }
+
   L.push('## AI answers', '');
   if (!ai) L.push('No AI check taken this week.', '');
   else {
@@ -472,6 +484,7 @@ export function buildReport(data, d = DEFAULTS.report) {
 
   L.push('## How far to trust this', '');
   L.push('- Google\'s numbers come in two to three days late, so the newest search week shown is the last full week before that.');
+  if (data.access) L.push('- The check of AI crawlers reads robots.txt and the pages as an ordinary visitor. A firewall or CDN setting that turns away only the real crawlers does not show in it.');
   L.push('- AI answers vary from one asking to the next. A change of one or two answers is noise; a change that holds for several weeks is news.');
   L.push('- The AI check uses each assistant\'s API with web search on. It comes close to what a buyer sees, but the apps add memory and personal settings. Google\'s AI Overviews and AI Mode are not asked: what they showed and sent comes from Search Console, which gives no searches for them.');
   L.push('');

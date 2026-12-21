@@ -49,7 +49,7 @@ function replay(dir, req) {
   const found = findRecording(cache.get(dir), req);
   if (!found) throw new HarnessError(`no recorded response for ${req.method} ${req.url}${req.body ? ` (body ${req.body.slice(0, 120)}…)` : ''} in ${dir}`);
   const text = typeof found.body === 'string' ? found.body : JSON.stringify(found.body);
-  return { status: found.status ?? 200, text, json: typeof found.body === 'string' ? tryJson(found.body) : found.body, location: found.location ?? null };
+  return { status: found.status ?? 200, text, json: typeof found.body === 'string' ? tryJson(found.body) : found.body, location: found.location ?? null, robotsTag: found.robotsTag ?? null };
 }
 
 function tryJson(text) {
@@ -62,7 +62,8 @@ function tryJson(text) {
 
 /**
  * One HTTP request: { method, url, headers, body (an object is sent as JSON), follow
- * (false: a redirect is returned, not followed) } → { status, text, json, location }.
+ * (false: a redirect is returned, not followed) } → { status, text, json, location,
+ * robotsTag (the X-Robots-Tag header, or null) }.
  * A network failure throws a HarnessError naming the host.
  */
 export async function request({ method = 'GET', url, headers = {}, body, follow = true, timeoutSeconds = DEFAULTS.requestTimeoutSeconds }, env = process.env) {
@@ -76,7 +77,7 @@ export async function request({ method = 'GET', url, headers = {}, body, follow 
     throw new HarnessError(`could not reach ${new URL(url).host}: ${err.cause?.message || err.message}`);
   }
   const text = await res.text();
-  return { status: res.status, text, json: tryJson(text), location: res.headers.get('location') };
+  return { status: res.status, text, json: tryJson(text), location: res.headers.get('location'), robotsTag: res.headers.get('x-robots-tag') };
 }
 
 /** The message an API's error body carries, for a one-line failure. */
