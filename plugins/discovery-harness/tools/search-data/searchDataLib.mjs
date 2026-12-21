@@ -43,7 +43,7 @@ export function generativeAiRecord(ai) {
 }
 
 /** search.json for one week from its day, search and page rows, and what Google's AI answers sent (`generativeAi`). */
-export function weekRecord({ week, property, days, queries, pages, queryPages = [], generativeAi = null, firstIncompleteDate, fetchedAt }) {
+export function weekRecord({ week, property, days, queries, pages, queryPages = [], generativeAi = null, googleUpdates = null, firstIncompleteDate, fetchedAt }) {
   const { end } = weekRange(week);
   return {
     week,
@@ -58,5 +58,6 @@ export function weekRecord({ week, property, days, queries, pages, queryPages = 
     pages: pages.map(tidy).sort(byImpressions),
     queryPages: queryPages.map(tidy).sort(byImpressions),
     generativeAi: generativeAiRecord(generativeAi),
+    googleUpdates,
   };
 }

@@ -5,7 +5,7 @@
       "url": "https://wordbill.example/robots.txt"
     },
     "status": 200,
-    "body": "User-agent: *\nAllow: /\n\nSitemap: https://wordbill.example/sitemap-index.xml\n"
+    "body": "User-agent: *\nContent-Signal: search=yes, ai-train=no\nAllow: /\n\nSitemap: https://wordbill.example/sitemap-index.xml\n"
   },
   {
     "match": {

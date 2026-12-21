@@ -16,6 +16,22 @@ const label = (a) => ASSISTANTS[a]?.label ?? a;
 const cell = (s) => String(s).replace(/\|/g, '\\|');
 const FIX = { title: 'new title and description', links: 'links', retire: 'retire with a redirect', refresh: 'refresh', update: 'update what it says' };
 
+/**
+ * What Google confirmed it changed in its search over the two search weeks the report
+ * compares (`googleUpdates`, from its status dashboard), as one line, or null: a fact
+ * beside the numbers, never a reason given for them.
+ */
+export function googleUpdatesLine(search, prevSearch) {
+  const seen = new Map();
+  for (const u of [...(prevSearch?.googleUpdates || []), ...(search?.googleUpdates || [])]) seen.set(`${u.name} ${u.begin}`, u);
+  const ups = [...seen.values()].sort((a, b) => a.begin.localeCompare(b.begin));
+  if (!ups.length) return null;
+  const when = (u) => (u.end === null ? `since ${shortDate(u.begin)}, still running` : u.end === u.begin ? shortDate(u.begin) : `${shortDate(u.begin)} to ${shortDate(u.end)}`);
+  const items = ups.map((u) => `${u.kind === 'ranking' ? `the ${u.name}` : `an issue Google reported ("${u.name}")`} (${when(u)})`);
+  const list = items.length === 1 ? items[0] : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
+  return `Google confirmed ${ups.length === 1 ? 'a change' : 'changes'} to its search in ${prevSearch ? 'these two weeks' : 'this week'}: ${list}. Part of a rise or fall in the Google numbers above may come from ${ups.length === 1 ? 'it' : 'them'} rather than from the site.`;
+}
+
 /** A short date: 2026-12-07 → Dec 7. */
 export function shortDate(d) {
   return new Date(`${d}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -270,6 +286,8 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push(`| AI answers that name ${cell(product)} | ${namedOf(cur)} | ${namedOf(prev)} | ${namedOf(base)} |`);
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
+  const confirmed = googleUpdatesLine(search, prevSearch);
+  if (confirmed) L.push(confirmed, '');
 
   const needs = needsYou({ product, index: idx, ai, searchConnected: data.searchConnected, siteLive: data.siteLive !== false, search, missedAiWeeks: data.missedAiWeeks, mentions: data.mentions, posts: data.posts, competitors: data.competitors, tuning: data.tuning, appChanges: data.appChanges, watch: data.watch, facts: data.facts, today: data.today });
   L.push('## What needs you', '');
@@ -449,12 +467,14 @@ export function buildReport(data, d = DEFAULTS.report) {
     L.push('### Can AI search read the site', '');
     const a = data.access;
     if (a.warnings.length) {
-      L.push(`What may keep ${cell(product)}'s pages out of AI answers, from ${a.robotsFrom === 'the live site' ? "the site's robots.txt and its pages as served" : a.robotsFrom === 'the source folder' ? 'the robots.txt in the site\'s source folder' : 'the site'}. The fix is the site's own (its robots.txt, or how its pages are built); nothing was changed.`, '');
+      L.push(`What may keep ${cell(product)}'s pages out of search and AI answers, from ${a.robotsFrom === 'the live site' ? "the site's robots.txt and its pages as served" : a.robotsFrom === 'the source folder' ? 'the robots.txt in the site\'s source folder' : 'the site'}. The fix is the site's own (its robots.txt, or how its pages are built); nothing was changed.`, '');
       for (const w of a.warnings) L.push(`- ${w}`);
       L.push('');
     } else L.push(`The crawlers behind ChatGPT, Claude, Perplexity, Google and Bing may read the homepage${a.routes.length > 1 ? ` and the ${a.routes.length - 1} page${a.routes.length === 2 ? '' : 's'} written from a brief` : ''}${a.pages.length ? ', and those pages hold their words before any JavaScript runs' : ''}.`, '');
     const blocked = a.crawlers.filter((c) => c.kind === 'training' && c.barred.some((b) => b.route === '/'));
     if (blocked.length) L.push(`Crawlers that gather text to train models are turned away (${blocked.map((c) => c.token).join(', ')}). That is your choice to make, and it keeps the site in AI search.`, '');
+    const noTrain = a.crawlers.filter((c) => c.signals?.['ai-train'] === 'no' && !blocked.includes(c));
+    if (noTrain.length) L.push(`robots.txt asks that the site's pages not be used to train AI models ("Content-Signal: ai-train=no"). That is your choice to make too, and it keeps the site in AI answers.`, '');
   }
 
   L.push('## AI answers', '');

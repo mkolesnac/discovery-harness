@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
 
 import { FIXTURE, cleanup, makeProject, run, tempDir } from '../../tests/helpers.mjs';
-import { change, citedInstead, competitorCounts, indexChanges, movers, needsYou, rarelyClicked } from './reportLib.mjs';
+import { change, citedInstead, competitorCounts, googleUpdatesLine, indexChanges, movers, needsYou, rarelyClicked } from './reportLib.mjs';
 
 afterAll(cleanup);
 
@@ -20,6 +20,16 @@ describe('the pure half', () => {
     expect(change(5, 5)).toBe('same');
     expect(change(7, 5, { asPercent: false })).toBe('+2');
     expect(change(5, null)).toBe('');
+  });
+
+  test("what Google confirmed it changed in its search, beside the numbers", () => {
+    const core = { name: 'December 2026 core update', kind: 'ranking', begin: '2026-12-02', end: '2026-12-18' };
+    const issue = { name: 'Indexing issue', kind: 'issue', begin: '2026-12-01', end: '2026-12-01' };
+    const running = { name: 'Some update', kind: 'ranking', begin: '2026-12-10', end: null };
+    expect(googleUpdatesLine({ googleUpdates: [core] }, { googleUpdates: [issue, core] })).toBe('Google confirmed changes to its search in these two weeks: an issue Google reported ("Indexing issue") (Dec 1) and the December 2026 core update (Dec 2 to Dec 18). Part of a rise or fall in the Google numbers above may come from them rather than from the site.');
+    expect(googleUpdatesLine({ googleUpdates: [running] }, null)).toBe('Google confirmed a change to its search in this week: the Some update (since Dec 10, still running). Part of a rise or fall in the Google numbers above may come from it rather than from the site.');
+    expect(googleUpdatesLine({ googleUpdates: [] }, { googleUpdates: null })).toBe(null);
+    expect(googleUpdatesLine(null, null)).toBe(null);
   });
 
   test('movers count only real moves', () => {
@@ -83,6 +93,7 @@ describe('two weeks in the fixture', () => {
     expect(JSON.parse(readFileSync(join(ctx.historyDir, 'baseline.json'), 'utf8'))).toEqual({ week: '2026-W51', searchWeek: '2026-W50', takenAt: '2026-12-17' });
     const md = readFileSync(first.path, 'utf8');
     expect(md).toContain('This week is the baseline.');
+    expect(md).toContain('Google confirmed changes to its search in these two weeks: the December 2026 core update (Dec 2 to Dec 18) and the December 2026 spam update (Dec 8 to Dec 9). Part of a rise or fall in the Google numbers above may come from them rather than from the site.');
     expect(md).toContain('| https://wordbill.example/blog/minimum-fees | Google read it and chose not to show it yet | this week |');
     expect(md).toContain('| Which invoicing apps count words in .docx and .xliff files? | named 1st, cited | named 1st, cited | named 1st, cited | failed |');
     expect(md).toMatch(/\| Of them, from Google's AI answers \| 6 of \d+ \| 6 of \d+ \|/);
@@ -115,6 +126,7 @@ describe('two weeks in the fixture', () => {
     const md = readFileSync(JSON.parse(run(['report', '--json'], { cwd: dir, env }).stdout).path, 'utf8');
     expect(md).toContain('| /blog/minimum-fees | 2026-W51 | Google read it and chose not to show it yet | 101, 0 | 1 of 4 | 1 |');
     expect(md).toContain('| /blog/not-built-yet | not live yet | – | – | – | – |');
+    expect(md).toContain('robots.txt asks that the site\'s pages not be used to train AI models ("Content-Signal: ai-train=no"). That is your choice to make too, and it keeps the site in AI answers.');
   });
 
   test('a site not live yet: the AI check and the report run, and nothing asks the owner for Search Console', () => {

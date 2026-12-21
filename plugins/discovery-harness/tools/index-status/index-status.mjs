@@ -14,9 +14,11 @@
  * Before that, once a week (and again with --force), it checks whether the crawlers
  * behind AI search may read the site (`CRAWLERS` in lib/defaults.mjs): the live
  * robots.txt, or before launch the one in the site's source folder, read for the
- * homepage and every page with a brief; and, on the live site, each such page's served
- * HTML before any JavaScript runs (its words, title, main heading, the brief's own
- * lines, a "noindex"). It fetches as itself, never posing as a crawler, so a firewall
+ * homepage and every page with a brief, its Content-Signal lines included; and, on the
+ * live site, each such page's served HTML before any JavaScript runs (its words, title,
+ * main heading, the brief's own lines, a "noindex", a canonical naming another page,
+ * and what the brief asked whoever builds the site for: its title and the Article
+ * structured data with the author and both dates). It fetches as itself, never posing as a crawler, so a firewall
  * that turns only the real crawlers away is not seen. Writes
  * <history>/<this week>/access.json; changes nothing on the site.
  *
@@ -95,8 +97,9 @@ async function takeAccess(cfg, week, today) {
   const pages = [];
   if (cfg.siteUrl) {
     for (const b of briefs.filter((x) => x.route)) {
-      const { html, robotsTag } = await served(`${cfg.siteUrl.replace(/\/+$/, '')}${b.route}`);
-      if (html !== null) pages.push(rawPage(b.route, html, b, { robotsTag }));
+      const url = `${cfg.siteUrl.replace(/\/+$/, '')}${b.route}`;
+      const { html, robotsTag } = await served(url);
+      if (html !== null) pages.push(rawPage(b.route, html, b, { robotsTag, url }));
     }
   }
   const record = { week, takenAt: today, robotsFrom: from, robots: robots !== null, routes, crawlers, pages, warnings: accessWarnings({ crawlers, pages, minWords: DEFAULTS.rawMinWords }) };

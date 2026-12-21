@@ -39,7 +39,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/native.mjs                    the blind native reader's pure half: a text cut into lines, the reader's brief and call, runs folded by majority, the native examples' form and rules
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
-  lib/apis/                         Search Console and the four assistants: request builders and pure parsers
+  lib/apis/                         Search Console, the four assistants and Google Search's status dashboard: request builders and pure parsers
   lib/history.mjs, lib/weeks.mjs, lib/questions.mjs   the history's layout, ISO weeks, the question set's file
   lib/tool.mjs                      what every tool's CLI shares (flags, settings, errors, the day)
   schema/discovery-harness.schema.json   the settings file's schema (version 1)

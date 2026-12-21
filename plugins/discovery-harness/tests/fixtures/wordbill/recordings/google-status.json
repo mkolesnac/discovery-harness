@@ -1,0 +1,92 @@
+[
+  {
+    "match": {
+      "method": "GET",
+      "url": "https://status.search.google.com/incidents.json"
+    },
+    "status": 200,
+    "body": [
+      {
+        "id": "jan",
+        "begin": "2026-12-16T18:00:00+00:00",
+        "external_desc": "January 2027 core update",
+        "service_name": "Ranking",
+        "uri": "incidents/jan",
+        "updates": [
+          {
+            "created": "2026-12-16T22:51:05+00:00",
+            "modified": "2026-12-16T22:51:05+00:00",
+            "when": "2026-12-16T22:51:05+00:00",
+            "text": "Preannounced the January 2027 core update. This update is scheduled to be released in January 2027.",
+            "status": "SERVICE_INFORMATION"
+          }
+        ]
+      },
+      {
+        "id": "spam",
+        "begin": "2026-12-08T08:29:00+00:00",
+        "end": "2026-12-09T12:45:00+00:00",
+        "external_desc": "December 2026 spam update",
+        "service_name": "Ranking",
+        "uri": "incidents/spam",
+        "updates": [
+          {
+            "created": "2026-12-08T08:29:34+00:00",
+            "modified": "2026-12-08T08:29:34+00:00",
+            "when": "2026-12-08T08:29:34+00:00",
+            "text": "Released the December 2026 spam update.",
+            "status": "SERVICE_INFORMATION"
+          }
+        ]
+      },
+      {
+        "id": "core",
+        "begin": "2026-11-24T15:02:00+00:00",
+        "end": "2026-12-18T10:09:00+00:00",
+        "external_desc": "December 2026 core update",
+        "service_name": "Ranking",
+        "uri": "incidents/core",
+        "updates": [
+          {
+            "created": "2026-12-18T10:09:53+00:00",
+            "modified": "2026-12-18T10:09:53+00:00",
+            "when": "2026-12-18T10:09:53+00:00",
+            "text": "The rollout was complete as of December 18, 2026.",
+            "status": "SERVICE_INFORMATION"
+          },
+          {
+            "created": "2026-12-16T16:35:47+00:00",
+            "modified": "2026-12-16T16:35:47+00:00",
+            "when": "2026-12-16T16:35:47+00:00",
+            "text": "Released the December 2026 core update on December 2, 2026.",
+            "status": "SERVICE_INFORMATION"
+          },
+          {
+            "created": "2026-11-24T15:03:11+00:00",
+            "modified": "2026-11-24T15:03:11+00:00",
+            "when": "2026-11-24T15:03:11+00:00",
+            "text": "Preannounced the December 2026 core update.",
+            "status": "SERVICE_INFORMATION"
+          }
+        ]
+      },
+      {
+        "id": "serving",
+        "begin": "2026-11-02T10:00:00+00:00",
+        "end": "2026-11-02T14:00:00+00:00",
+        "external_desc": "Serving was experiencing an issue",
+        "service_name": "Serving",
+        "uri": "incidents/serving",
+        "updates": [
+          {
+            "created": "2026-11-02T10:05:00+00:00",
+            "modified": "2026-11-02T10:05:00+00:00",
+            "when": "2026-11-02T10:05:00+00:00",
+            "text": "We are investigating an issue with serving.",
+            "status": "SERVICE_INFORMATION"
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -527,7 +527,10 @@ account's key: a week's searches, pages and daily totals, and, for each page in 
 site's sitemap, Google's verdict on whether it is indexed. Search Console has no API for
 its "Pages not indexed" report as a whole, so the plugin inspects each page instead.
 Google's numbers for a week settle three days after it ends, which is why the run is
-best on Thursdays.
+best on Thursdays. The plugin also reads Google's own status page for search
+(status.search.google.com): when Google confirmed a core update, a spam update or an
+issue with its search in the weeks the report compares, the report says so beside the
+numbers, so a rise or fall it brought is not taken for something your site did.
 
 **Asking the assistants.** Each question is sent as a buyer would type it, in their
 language, with web search on, the buyer's country given to the search where the API
@@ -551,9 +554,15 @@ competitor or another spelling of your product's name.
 Once a week the run also checks that the crawlers behind ChatGPT, Claude, Perplexity,
 Google and Bing may read your site: it reads your robots.txt the way those crawlers do,
 and each page written from a brief as it is served before any JavaScript runs, since
-some AI crawlers run none. The report lists what it found and changes nothing. A
-crawler that only gathers text to train models is listed, never flagged: turning it
-away is your choice, and keeps you in AI search.
+some AI crawlers run none. It also reads the "Content-Signal" lines a robots.txt may
+hold, which say whether your pages may be shown in search, used in AI answers or used
+to train models: a "no" to search or to AI answers is flagged. And it checks that each
+of those pages still carries what its brief asked for: its title, the article's
+structured data (the tags that tell search engines who wrote it and when), and no
+"canonical" tag pointing search engines at another page. A rebuild of the site can
+drop these quietly; the weekly read catches it. The report lists what it found and
+changes nothing. A crawler that only gathers text to train models is listed, never
+flagged, and so is a "no" to training: that is your choice, and keeps you in AI search.
 
 Once every four weeks the run also asks each assistant a few questions about your
 product by name ("How much does Wordbill cost?", "Can Wordbill translate my .docx

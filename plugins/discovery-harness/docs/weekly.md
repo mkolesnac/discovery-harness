@@ -328,11 +328,13 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
   the report's message, and go on with the rest.
 - `searchDue`: run `discovery-harness search-data`.
 - `indexDue`: run `discovery-harness index-status`. Once a week it also checks whether
-  the crawlers behind AI search may read the site (robots.txt, and each page with a
-  brief as served before JavaScript), before launch from the robots.txt in the site's
-  source folder. Its warnings go in the report as they are; the fix is the site's own
-  robots.txt or how its pages are built, so nothing here changes it. A crawler that
-  gathers text for training only is the owner's choice, never a warning.
+  the crawlers behind AI search may read the site (robots.txt with its
+  „Content-Signal" lines, and each page with a brief as served before JavaScript,
+  with the title, the Article structured data and the canonical its brief asked
+  for), before launch from the robots.txt in the site's source folder. Its warnings
+  go in the report as they are; the fix is the site's own robots.txt or how its
+  pages are built, so nothing here changes it. A crawler that gathers text for
+  training only, or „ai-train=no", is the owner's choice, never a warning.
 - `aiDue`: run `discovery-harness ai-check`. Where it reports failed answers, run it once
   more: it asks only those again. Once in 4 weeks it also asks the fact questions.
 - `factsDue` (this week holds fact answers not yet judged): step 10j.
