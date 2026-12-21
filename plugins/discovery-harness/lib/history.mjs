@@ -62,6 +62,7 @@ export function inventory(historyDir) {
       search: !!search,
       searchFinal: !!search?.final,
       index: existsSync(filePath(historyDir, week, 'index')),
+      access: existsSync(filePath(historyDir, week, 'access')),
       ai: existsSync(filePath(historyDir, week, 'ai')),
       candidates: existsSync(filePath(historyDir, week, 'candidates')),
       places: existsSync(filePath(historyDir, week, 'places')),

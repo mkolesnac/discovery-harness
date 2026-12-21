@@ -1242,6 +1242,12 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   not), or the error where the call failed.
   `ai.json`'s `citedUrls` are the cited addresses on the product's own domains.
   Written by `ai-check`.
+- `<week>/access.json` — whether the crawlers behind AI search may read the site:
+  where robots.txt came from (`robotsFrom`: the live site, or before launch the site's
+  source folder), the `routes` checked (the homepage and every page with a brief),
+  each crawler's `barred` routes with the rule that bars it, each such page's served
+  HTML before JavaScript (`words`, `title`, `h1`, `missing`: its brief's own lines not
+  in it, `noindex`), and the `warnings` in plain words. Written by `index-status`.
 - `<week>/ai.json` — each answer scored: `mentioned`, `cited`, `position` (among the
   products the answer names), `competitorsNamed`, `citedDomains`, `searches`, or `error`; with the
   question set's version, the names and competitors scored with, and the assistants
@@ -1330,6 +1336,14 @@ In `lib/defaults.mjs`, the same for every project:
 - `candidateMinAssistants`, `candidateMinImpressions` — `gaps save` takes a new page
   only where 2 assistants or more answer its question without naming the product, or
   its searches were shown 50 times or more in the newest search week.
+- `CRAWLERS` (a list, not a number) — the crawlers `index-status` reads robots.txt
+  for: OpenAI's OAI-SearchBot, ChatGPT-User and GPTBot; Anthropic's Claude-SearchBot,
+  Claude-User and ClaudeBot; Perplexity's PerplexityBot and Perplexity-User; Google's
+  Googlebot and Google-Extended; Microsoft's Bingbot; Common Crawl's CCBot. Search
+  crawlers and user fetchers barred from a page are a warning; training crawlers are
+  only listed.
+- `rawMinWords` — a page whose served HTML holds fewer than 50 words before JavaScript
+  runs counts as written by JavaScript, which some AI crawlers never run.
 - `generativeAiSince` — `search-data` asks what Google's AI answers sent only for
   weeks that end on or after 2026-05-18, the first day Search Console holds it.
 - `splitWeeks`, `splitMinImpressions`, `splitMinShare`, `splitMinFlips`,

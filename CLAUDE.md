@@ -34,6 +34,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/run.mjs                       a research run's pure half: sample commands filled in, costs counted, a model's page, the page checks a screenshot measures
   lib/app.mjs                       the app: finding its source, refusing a production address for screenshots, finding a browser
   lib/browser.mjs                   screenshots: a headless Chrome-family browser in a fresh profile, driven over its debugging protocol with Node's own WebSocket
+  lib/crawlers.mjs                  whether AI search crawlers may read the site: robots.txt by group, a page before JavaScript
   lib/sources.mjs                   reading the outside pages claims rest on, and whether they still hold their numbers
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/native.mjs                    the blind native reader's pure half: a text cut into lines, the reader's brief and call, runs folded by majority, the native examples' form and rules

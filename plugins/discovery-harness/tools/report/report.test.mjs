@@ -123,13 +123,18 @@ describe('two weeks in the fixture', () => {
     const s = JSON.parse(readFileSync(settingsPath, 'utf8'));
     writeFileSync(settingsPath, JSON.stringify({ ...s, siteUrl: null, searchConsole: { property: null } }));
     expect(run(['search-data'], { cwd: dir, env }).stdout.trim()).toBe('search data: the site is not in Search Console yet, nothing to fetch');
-    expect(run(['index-status'], { cwd: dir, env }).stdout.trim()).toBe('index status: the site has no public address in Search Console yet, nothing to check');
+    expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout)).toMatchObject({ searchDue: [], indexDue: true, aiDue: true });
+    // Before launch, the crawler check reads the robots.txt in the site's source folder.
+    expect(run(['index-status'], { cwd: dir, env }).stdout.trim().split('\n')).toEqual(['AI crawlers: may read the site', 'index status: the site has no public address in Search Console yet, nothing to check']);
     expect(JSON.parse(run(['history', '--json'], { cwd: dir, env }).stdout)).toMatchObject({ searchDue: [], indexDue: false, aiDue: true });
     run(['ai-check'], { cwd: dir, env });
     const r = run(['report', '--json'], { cwd: dir, env });
     const summary = JSON.parse(r.stdout);
     expect(summary.needsYou.some((n) => n.includes('Search Console'))).toBe(false);
     expect(summary.named.now).toBe(12);
+    const md = readFileSync(summary.path, 'utf8');
+    expect(md).toContain('### Can AI search read the site');
+    expect(md).toContain('Crawlers that gather text to train models are turned away (GPTBot, CCBot).');
     expect(readFileSync(summary.path, 'utf8')).toContain('The site has no public address yet, so there are no Google numbers');
   });
 

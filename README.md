@@ -548,6 +548,13 @@ top). In languages that change a name's ending, as Czech does ("ve
 Wordbillu"), the name still counts with its new ending. Every answer is kept, so it can be scored again when you add a
 competitor or another spelling of your product's name.
 
+Once a week the run also checks that the crawlers behind ChatGPT, Claude, Perplexity,
+Google and Bing may read your site: it reads your robots.txt the way those crawlers do,
+and each page written from a brief as it is served before any JavaScript runs, since
+some AI crawlers run none. The report lists what it found and changes nothing. A
+crawler that only gathers text to train models is listed, never flagged: turning it
+away is your choice, and keeps you in AI search.
+
 **Where things are kept.**
 
 - **In your site's repository**, committed: the settings file `discovery-harness.json`,

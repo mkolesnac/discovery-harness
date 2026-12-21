@@ -324,7 +324,12 @@ Run `discovery-harness doctor`, then `discovery-harness history --json`.
 - A key that was set and no longer is, or a Search Console key file gone: note it for
   the report's message, and go on with the rest.
 - `searchDue`: run `discovery-harness search-data`.
-- `indexDue`: run `discovery-harness index-status`.
+- `indexDue`: run `discovery-harness index-status`. Once a week it also checks whether
+  the crawlers behind AI search may read the site (robots.txt, and each page with a
+  brief as served before JavaScript), before launch from the robots.txt in the site's
+  source folder. Its warnings go in the report as they are; the fix is the site's own
+  robots.txt or how its pages are built, so nothing here changes it. A crawler that
+  gathers text for training only is the owner's choice, never a warning.
 - `aiDue`: run `discovery-harness ai-check`. Where it reports failed answers, run it once
   more: it asks only those again.
 - Always: `discovery-harness mention check`. It fetches the posts the owner made on

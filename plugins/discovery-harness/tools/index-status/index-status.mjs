@@ -11,17 +11,32 @@
  * API for its „Pages not indexed" report as a whole; this is how a project gets it.
  * Writes <history>/<this week>/index.json once a week; --force takes it again.
  *
- * A project with no public address or no property yet has nothing to check: it says so.
+ * Before that, once a week (and again with --force), it checks whether the crawlers
+ * behind AI search may read the site (`CRAWLERS` in lib/defaults.mjs): the live
+ * robots.txt, or before launch the one in the site's source folder, read for the
+ * homepage and every page with a brief; and, on the live site, each such page's served
+ * HTML before any JavaScript runs (its words, title, main heading, the brief's own
+ * lines, a "noindex"). It fetches as itself, never posing as a crawler, so a firewall
+ * that turns only the real crawlers away is not seen. Writes
+ * <history>/<this week>/access.json; changes nothing on the site.
+ *
+ * A project with no public address or no property yet has no index status to take: it
+ * says so, after the crawler check.
  *
  * Exit 0 done (or already taken this week, or nothing to check) · 1 no sitemap, or Search Console failed ·
  * 2 used wrongly · 3 no settings file.
  *
  * Tested by `index-status.test.mjs`.
  */
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { client } from '../../lib/apis/searchConsole.mjs';
-import { DEFAULTS } from '../../lib/defaults.mjs';
+import { resolveSite } from '../../lib/config.mjs';
+import { accessWarnings, crawlerAccess, rawPage } from '../../lib/crawlers.mjs';
+import { CRAWLERS, DEFAULTS } from '../../lib/defaults.mjs';
+import { request } from '../../lib/net.mjs';
+import { listBriefs } from '../brief/briefStore.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { filePath, writeWeek } from '../../lib/history.mjs';
 import { sitemapUrls } from '../../lib/sitePages.mjs';
@@ -29,16 +44,80 @@ import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
 import { weekOf } from '../../lib/weeks.mjs';
 import { indexRecord } from './indexStatusLib.mjs';
 
+/** A served page's HTML and its X-Robots-Tag header, or nulls where it could not be read. */
+async function served(url) {
+  try {
+    const res = await request({ url });
+    return res.status === 200 ? { html: res.text, robotsTag: res.robotsTag ?? null } : { html: null, robotsTag: null };
+  } catch (err) {
+    if (err instanceof HarnessError) return { html: null, robotsTag: null };
+    throw err;
+  }
+}
+
+/** The robots.txt in the site's source folder (its root, or a public or static folder within three levels), or null. */
+function sourceRobots(root) {
+  if (!root || !existsSync(root)) return null;
+  const walk = (dir, depth) => {
+    const here = join(dir, 'robots.txt');
+    if (existsSync(here)) return here;
+    if (depth >= 3) return null;
+    for (const n of readdirSync(dir).sort()) {
+      if (n.startsWith('.') || n === 'node_modules') continue;
+      const full = join(dir, n);
+      if (statSync(full).isDirectory()) {
+        const found = walk(full, depth + 1);
+        if (found) return found;
+      }
+    }
+    return null;
+  };
+  const p = walk(root, 0);
+  return p ? { text: readFileSync(p, 'utf8'), from: p } : null;
+}
+
+/** Whether the crawlers behind AI search may read the site: access.json. */
+async function takeAccess(cfg, week, today) {
+  const briefs = listBriefs(cfg.projectRoot);
+  const routes = ['/', ...new Set(briefs.map((b) => b.route).filter((r) => r && r !== '/'))];
+  let robots = null;
+  let from;
+  if (cfg.siteUrl) {
+    const r = await served(`${cfg.siteUrl.replace(/\/+$/, '')}/robots.txt`);
+    robots = r.html;
+    from = 'the live site';
+  } else {
+    const src = sourceRobots(resolveSite(cfg).root);
+    robots = src?.text ?? null;
+    from = src ? 'the source folder' : 'nowhere: the site has no robots.txt yet';
+  }
+  const crawlers = crawlerAccess(robots ?? '', routes, CRAWLERS);
+  const pages = [];
+  if (cfg.siteUrl) {
+    for (const b of briefs.filter((x) => x.route)) {
+      const { html, robotsTag } = await served(`${cfg.siteUrl.replace(/\/+$/, '')}${b.route}`);
+      if (html !== null) pages.push(rawPage(b.route, html, b, { robotsTag }));
+    }
+  }
+  const record = { week, takenAt: today, robotsFrom: from, robots: robots !== null, routes, crawlers, pages, warnings: accessWarnings({ crawlers, pages, minWords: DEFAULTS.rawMinWords }) };
+  writeWeek(cfg.historyDir, week, 'access', record);
+  return record;
+}
+
 async function main() {
   const { flags, positional } = parseFlags(process.argv.slice(2), { force: 'bool', json: 'bool' });
   if (positional.length) throw new UsageError(`unexpected argument "${positional[0]}"`);
   const cfg = config();
+  const today = todayFrom();
+  const week = weekOf(today);
+  if ((cfg.siteUrl || cfg.siteRoot) && (flags.force || !existsSync(filePath(cfg.historyDir, week, 'access')))) {
+    const access = await takeAccess(cfg, week, today);
+    if (!flags.json) console.log(`AI crawlers: ${access.warnings.length ? `${access.warnings.length} warning(s)` : 'may read the site'}${access.robots ? '' : ' (no robots.txt)'}`);
+  }
   if (!cfg.siteUrl || !cfg.searchConsole.property) {
     console.log('index status: the site has no public address in Search Console yet, nothing to check');
     return 0;
   }
-  const today = todayFrom();
-  const week = weekOf(today);
   if (!flags.force && existsSync(filePath(cfg.historyDir, week, 'index'))) {
     console.log(`index status: already taken in ${week}`);
     return 0;
