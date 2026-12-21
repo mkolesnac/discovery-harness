@@ -11,18 +11,41 @@ import { afterAll, describe, expect, test } from 'vitest';
 
 import { formatTuning, holdsWord, parseTuning, pageSlug, checkTuning } from '../../lib/tuning.mjs';
 import { cleanup, DRAFT, FIXTURE, git, makeProject, run, tempDir } from '../../tests/helpers.mjs';
-import { beforeAfter, checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, quietLine, staleLines, titleSignals } from './tuneLib.mjs';
+import { beforeAfter, checkPicks, linkSignals, pageEvidence, pageNumbers, pageSearches, quietLine, splitSignals, staleLines, titleSignals } from './tuneLib.mjs';
 
 afterAll(cleanup);
 
 const S = 'https://w.example';
+const DEFAULTS_SPLIT = { splitMinImpressions: 100, splitMinShare: 0.1, splitMinFlips: 2, splitBothTop: 5 };
 const week = (id, pages, queryPages = []) => ({ week: id, final: true, pages: pages.map(([p, impressions, clicks, position]) => ({ page: `${S}${p}`, impressions, clicks, position })), queryPages });
 
 describe('the pure half', () => {
   test("a page's numbers and searches over some weeks", () => {
     const ws = [week('2026-W49', [['/a', 100, 2, 4]], [{ query: 'x', page: `${S}/a`, impressions: 60, clicks: 1, position: 3 }]), week('2026-W50', [['/a/', 300, 4, 8]], [{ query: 'x', page: `${S}/a`, impressions: 40, clicks: 1, position: 5 }, { query: 'y', page: `${S}/a`, impressions: 70, clicks: 0, position: 9 }])];
-    expect(pageNumbers(ws, `${S}/a`)).toEqual({ impressions: 400, clicks: 6, ctr: 0.015, position: 7, weeks: 2 });
+    expect(pageNumbers(ws, `${S}/a`)).toEqual({ impressions: 400, clicks: 6, ctr: 0.015, position: 7, weeks: 2, inAiAnswers: null });
+    const withAi = [{ ...ws[0], generativeAi: { totals: {}, pages: [{ page: `${S}/a/`, impressions: 50, clicks: 1 }] } }, { ...ws[1], generativeAi: { error: 'failed' } }];
+    expect(pageNumbers(withAi, `${S}/a`).inAiAnswers).toEqual({ impressions: 50, clicks: 1, weeks: 1 });
     expect(pageSearches(ws, `${S}/a`)).toEqual([{ query: 'x', impressions: 100, clicks: 2, position: 3.8 }, { query: 'y', impressions: 70, clicks: 0, position: 9 }]);
+  });
+
+  test('a split: two pages take turns for one search, and neither holds it', () => {
+    const qp = (query, page, impressions, position) => ({ query, page: `${S}${page}`, impressions, clicks: 0, position });
+    const routeOf = (u) => (u.startsWith(S) ? u.slice(S.length) || '/' : null);
+    const turns = [[60, 20], [20, 60], [60, 20], [20, 60]].map(([a, b], i) => [`2026-W4${i + 1}`, { queryPages: [qp('minimum fee', '/a', a, 9), qp('minimum fee', '/b', b, 12), qp('other', '/a', 300, 3)] }]);
+    const out = splitSignals(turns, routeOf);
+    expect([...out.keys()].sort()).toEqual(['/a', '/b']);
+    expect(out.get('/a')).toEqual(['Shares the search "minimum fee" with /b over the 4 weeks to Nov 1: 50.0% of its showings on the site here, 50.0% there, at places 9.0 and 12.0, and the page Google showed most changed 3 times.']);
+    // Steady: the same page leads every week.
+    expect(splitSignals(turns.map(([w], i) => [w, { queryPages: [qp('minimum fee', '/a', 60, 9), qp('minimum fee', '/b', 20 + i, 12)] }]), routeOf).size).toBe(0);
+    // Both in the top five: Google shows both, which is fine.
+    expect(splitSignals(turns.map(([w, s]) => [w, { queryPages: s.queryPages.map((r) => ({ ...r, position: 3 })) }]), routeOf).size).toBe(0);
+    // Too few showings, or a second page with a sliver of them.
+    expect(splitSignals(turns.slice(0, 1), routeOf).size).toBe(0);
+    expect(splitSignals(turns.map(([w, s], i) => [w, { queryPages: [qp('minimum fee', '/a', 200, 9), qp('minimum fee', '/b', i % 2 ? 210 : 5, 12)] }]), routeOf, { ...DEFAULTS_SPLIT, splitMinShare: 0.6 }).size).toBe(0);
+    // A split may be fixed by a retire (merge and redirect) without a retire signal of its own.
+    const ev = [{ route: '/b', tuned: null, signals: [{ kind: 'split', why: out.get('/b') }] }];
+    expect(checkPicks([{ route: '/b', kind: 'retire' }], ev)).toEqual([]);
+    expect(checkPicks([{ route: '/b', kind: 'title' }], ev)).toEqual(["pick 1: the week's evidence gives /b no reason to change its title"]);
   });
 
   test("a title signal: on Google's first page, clicked at less than half its peers' rate", () => {

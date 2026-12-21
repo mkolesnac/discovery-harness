@@ -10,6 +10,9 @@
  *   refresh  a page written from a brief whose product facts, sources or question no
  *            longer hold, or that moved nothing for weeks
  *   retire   a page that moved nothing for weeks, or whose question was retired
+ *   split    two of the site's pages take turns for one search, so neither holds it:
+ *            the run reads both and picks links, an update or a retire (merge and
+ *            redirect) for the weaker one
  *   update   no signal of its own: the run reads a page against the product record and
  *            the app's recent changes, and quotes what no longer holds or what it lacks
  */
@@ -43,7 +46,26 @@ export function pageNumbers(weeks, urls) {
       weighted += (p.position ?? 0) * p.impressions;
     }
   }
-  return { impressions, clicks, ctr: impressions ? clicks / impressions : 0, position: impressions ? Number((weighted / impressions).toFixed(1)) : null, weeks: weeks.length };
+  let aiImpressions = 0;
+  let aiClicks = 0;
+  let aiWeeks = 0;
+  for (const w of weeks) {
+    if (!w.generativeAi?.pages) continue;
+    aiWeeks += 1;
+    for (const p of w.generativeAi.pages) if (want.has(norm(p.page))) {
+      aiImpressions += p.impressions;
+      aiClicks += p.clicks;
+    }
+  }
+  return {
+    impressions,
+    clicks,
+    ctr: impressions ? clicks / impressions : 0,
+    position: impressions ? Number((weighted / impressions).toFixed(1)) : null,
+    weeks: weeks.length,
+    // What Google's AI answers showed and sent, inside the numbers above; null with no such data.
+    inAiAnswers: aiWeeks ? { impressions: aiImpressions, clicks: aiClicks, weeks: aiWeeks } : null,
+  };
 }
 
 /** The searches Google showed a page for over some weeks, summed, most shown first. */
@@ -62,6 +84,46 @@ export function pageSearches(weeks, url, n = 5) {
     .map((s) => ({ query: s.query, impressions: s.impressions, clicks: s.clicks, position: s.impressions ? Number((s.weighted / s.impressions).toFixed(1)) : null }))
     .sort((a, b) => b.impressions - a.impressions || a.query.localeCompare(b.query))
     .slice(0, n);
+}
+
+/**
+ * The split signals: route → lines, one per search two of the site's pages take turns
+ * for. `weeks` are [week, search.json] pairs, oldest first; `routeOf` maps a page's
+ * address to its route (null where it is no page of the site). Each pair is named once
+ * on each page, with the other page, the shares, and how often Google's choice changed.
+ */
+export function splitSignals(weeks, routeOf, lim = DEFAULTS) {
+  const by = new Map();
+  for (const [w, s] of weeks) {
+    for (const r of s?.queryPages || []) {
+      const route = routeOf(r.page);
+      if (!route) continue;
+      const q = by.get(r.query) ?? by.set(r.query, { pages: new Map(), lead: new Map() }).get(r.query);
+      const p = q.pages.get(route) ?? q.pages.set(route, { impressions: 0, weighted: 0 }).get(route);
+      p.impressions += r.impressions;
+      p.weighted += (r.position ?? 0) * r.impressions;
+      const cur = q.lead.get(w);
+      if (!cur || r.impressions > cur.impressions) q.lead.set(w, { route, impressions: r.impressions });
+    }
+  }
+  const out = new Map();
+  const add = (route, line) => out.set(route, [...(out.get(route) || []), line]);
+  for (const [query, q] of [...by.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const total = [...q.pages.values()].reduce((n, p) => n + p.impressions, 0);
+    if (total < lim.splitMinImpressions) continue;
+    const ranked = [...q.pages.entries()].map(([route, p]) => ({ route, share: p.impressions / total, position: p.impressions ? p.weighted / p.impressions : null })).sort((a, b) => b.share - a.share || a.route.localeCompare(b.route));
+    const [a, b] = ranked;
+    if (!b || b.share < lim.splitMinShare) continue;
+    if (a.position !== null && b.position !== null && a.position <= lim.splitBothTop && b.position <= lim.splitBothTop) continue;
+    const leads = weeks.map(([w]) => q.lead.get(w)?.route).filter(Boolean);
+    const flips = leads.slice(1).filter((r, i) => r !== leads[i]).length;
+    if (flips < lim.splitMinFlips) continue;
+    const period = periodOf(weeks.map(([w]) => w));
+    const line = (me, other) => `Shares the search "${query}" with ${other.route} over ${period}: ${pct(me.share)} of its showings on the site here, ${pct(other.share)} there, at places ${me.position?.toFixed(1) ?? '–'} and ${other.position?.toFixed(1) ?? '–'}, and the page Google showed most changed ${flips} times.`;
+    add(a.route, line(a, b));
+    add(b.route, line(b, a));
+  }
+  return out;
 }
 
 /** The period some search weeks cover, in words: "the 4 weeks to Dec 13". */
@@ -154,10 +216,11 @@ export function quietLine({ liveSince, week, searchWeeks, impressions, answers =
  * Every page with its signals, as `tune` prints it. `pages` are the site's pages as read
  * (route, url, title, h1, description, links), `numbers` route → pageNumbers,
  * `searches` route → pageSearches, `briefs` the page briefs, `stale` route → lines,
- * `quiet` route → line, `titles` route → line, `links` route → lines, `tunings` the
+ * `quiet` route → line, `titles` route → line, `links` route → lines, `splits` route →
+ * lines (splitSignals), `tunings` the
  * tuning briefs, `today`.
  */
-export function pageEvidence({ pages, numbers, searches, briefs, stale, quiet, titles, links, tunings, today, lim = DEFAULTS }) {
+export function pageEvidence({ pages, numbers, searches, briefs, stale, quiet, titles, links, splits = new Map(), tunings, today, lim = DEFAULTS }) {
   const byRoute = new Map(briefs.map((b) => [b.route, b]));
   return pages.map((p) => {
     const brief = byRoute.get(p.route) ?? null;
@@ -165,6 +228,7 @@ export function pageEvidence({ pages, numbers, searches, briefs, stale, quiet, t
     const signals = [];
     if (titles.get(p.route)) signals.push({ kind: 'title', why: [titles.get(p.route)] });
     if (links.get(p.route)?.length) signals.push({ kind: 'links', why: links.get(p.route) });
+    if (splits.get(p.route)?.length) signals.push({ kind: 'split', why: splits.get(p.route) });
     const staleWhy = stale.get(p.route) || [];
     const q = quiet.get(p.route);
     if (brief && (staleWhy.length || q)) signals.push({ kind: 'refresh', why: [...staleWhy, ...(q ? [q] : [])] });
@@ -206,7 +270,8 @@ export function checkPicks(picks, evidence, { max = DEFAULTS.maxTuningPerWeek, w
     const page = evidence.find((e) => e.route === p.route);
     if (!page) errors.push(`${at}: ${p.route} is not a page of the site`);
     else if (page.tuned && page.tuned.again !== 'now' && p.kind !== 'update') errors.push(`${at}: ${p.route} was tuned on ${page.tuned.on}; it may be tuned again from ${page.tuned.again}`);
-    else if (!page.signals.some((s) => s.kind === p.kind) && p.kind !== 'links' && p.kind !== 'update') errors.push(`${at}: the week's evidence gives ${p.route} no reason to ${p.kind === 'title' ? 'change its title' : p.kind}`);
+    // A split is fixed by one of the fixes that exist: links, an update, or a retire (merge and redirect).
+    else if (!page.signals.some((s) => s.kind === p.kind || (s.kind === 'split' && p.kind === 'retire')) && p.kind !== 'links' && p.kind !== 'update') errors.push(`${at}: the week's evidence gives ${p.route} no reason to ${p.kind === 'title' ? 'change its title' : p.kind}`);
     // An update to what a page says may go beside one other fix; two of either kind may not.
     const key = `${p.route}|${p.kind === 'update' ? 'update' : 'fix'}`;
     if (seen.has(key)) errors.push(`${at}: ${p.route} is picked twice; a page takes one fix at a time`);

@@ -85,6 +85,9 @@ describe('two weeks in the fixture', () => {
     expect(md).toContain('This week is the baseline.');
     expect(md).toContain('| https://wordbill.example/blog/minimum-fees | Google read it and chose not to show it yet | this week |');
     expect(md).toContain('| Which invoicing apps count words in .docx and .xliff files? | named 1st, cited | named 1st, cited | named 1st, cited | failed |');
+    expect(md).toMatch(/\| Of them, from Google's AI answers \| 6 of \d+ \| 6 of \d+ \|/);
+    expect(md).toContain('| https://wordbill.example/features/word-counts |');
+    expect(md).toContain('| Page | Clicks | Shown | In AI answers: clicks | In AI answers: shown |');
     expect(md).toContain('- 2026-12-08: The Wordbill site');
 
     // A week later: last week's answers stand in for this week's (only the failed one is asked again), and the index is taken again.

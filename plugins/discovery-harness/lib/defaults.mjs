@@ -162,6 +162,8 @@ export const DEFAULTS = {
   questionCount: { min: 5, max: 40 },
   /** Complete ISO weeks of search data the first run fetches, so the first report has a trend. */
   backfillWeeks: 12,
+  /** The first day Search Console holds numbers for Google's AI answers (AI Overviews and AI Mode); a week ending before it is not asked. */
+  generativeAiSince: '2026-05-18',
   /** Days after a week ends before its search data counts as final. */
   searchLagDays: 3,
   /** Rows Search Console returns per call (its maximum). */
@@ -213,6 +215,18 @@ export const DEFAULTS = {
   tuningPath: 'discovery/tuning',
   /** Tuning briefs written in one ISO week at most, of every kind. */
   maxTuningPerWeek: 3,
+  /**
+   * Two of the site's pages split one search (`tune`'s `split` signal) where, over the
+   * last `splitWeeks` search weeks, the search was shown at least `splitMinImpressions`
+   * times on the site's pages, two pages each took at least `splitMinShare` of those
+   * showings, the page Google showed most changed at least `splitMinFlips` times from
+   * week to week, and the two were not both in Google's top `splitBothTop` places.
+   */
+  splitWeeks: 8,
+  splitMinImpressions: 100,
+  splitMinShare: 0.1,
+  splitMinFlips: 2,
+  splitBothTop: 5,
   /** Weeks before a page tuned once may be tuned again, so a change can be judged first. */
   tuneRepeatWeeks: 8,
   /** Search weeks a title is judged over, and a change compared over: this many before it went live and after. */

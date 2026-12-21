@@ -230,6 +230,9 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push('| | This week | Last week | Baseline |', '| --- | --- | --- | --- |');
   L.push(`| Shown in Google | ${search ? withChange(search.totals.impressions, prevSearch?.totals.impressions) : '–'} | ${num(prevSearch?.totals.impressions)} | ${num(baseSearch?.totals.impressions)} |`);
   L.push(`| Clicks from Google | ${search ? withChange(search.totals.clicks, prevSearch?.totals.clicks) : '–'} | ${num(prevSearch?.totals.clicks)} | ${num(baseSearch?.totals.clicks)} |`);
+  const aiOf = (x) => (x?.generativeAi?.totals ? x.generativeAi.totals : null);
+  const aiClicks = (x) => (aiOf(x) ? `${num(aiOf(x).clicks)} of ${num(x.totals.clicks)}` : '–');
+  if (aiOf(search) || aiOf(prevSearch)) L.push(`| Of them, from Google's AI answers | ${aiClicks(search)} | ${aiClicks(prevSearch)} | ${aiClicks(baseSearch)} |`);
   L.push(`| AI answers that name ${cell(product)} | ${namedOf(cur)} | ${namedOf(prev)} | ${namedOf(base)} |`);
   L.push(`| AI answers that cite the site | ${cur ? `${cur.cited} of ${cur.answers}` : '–'} | ${prev ? `${prev.cited} of ${prev.answers}` : '–'} | ${base ? `${base.cited} of ${base.answers}` : '–'} |`);
   L.push('');
@@ -385,8 +388,15 @@ export function buildReport(data, d = DEFAULTS.report) {
 
   L.push('## Pages', '');
   if (search?.pages?.length) {
-    L.push('| Page | Clicks | Shown |', '| --- | --- | --- |');
-    for (const p of search.pages.slice(0, d.topSearches)) L.push(`| ${cell(p.page)} | ${num(p.clicks)} | ${num(p.impressions)} |`);
+    const aiPages = search.generativeAi?.pages ? new Map(search.generativeAi.pages.map((p) => [p.page, p])) : null;
+    if (aiPages) {
+      L.push(`"In AI answers" counts the clicks and showings that came from Google's AI Overviews and AI Mode. They are already part of the page's own numbers, not added on top.`, '');
+      L.push('| Page | Clicks | Shown | In AI answers: clicks | In AI answers: shown |', '| --- | --- | --- | --- | --- |');
+      for (const p of search.pages.slice(0, d.topSearches)) L.push(`| ${cell(p.page)} | ${num(p.clicks)} | ${num(p.impressions)} | ${num(aiPages.get(p.page)?.clicks ?? 0)} | ${num(aiPages.get(p.page)?.impressions ?? 0)} |`);
+    } else {
+      L.push('| Page | Clicks | Shown |', '| --- | --- | --- |');
+      for (const p of search.pages.slice(0, d.topSearches)) L.push(`| ${cell(p.page)} | ${num(p.clicks)} | ${num(p.impressions)} |`);
+    }
     L.push('');
   }
   if (!idx) L.push(data.siteLive === false ? 'None until the site is live.' : 'No index status taken yet.', '');
@@ -463,7 +473,7 @@ export function buildReport(data, d = DEFAULTS.report) {
   L.push('## How far to trust this', '');
   L.push('- Google\'s numbers come in two to three days late, so the newest search week shown is the last full week before that.');
   L.push('- AI answers vary from one asking to the next. A change of one or two answers is noise; a change that holds for several weeks is news.');
-  L.push('- The AI check uses each assistant\'s API with web search on. It comes close to what a buyer sees, but the apps add memory and personal settings, and Google\'s AI Overviews are not checked.');
+  L.push('- The AI check uses each assistant\'s API with web search on. It comes close to what a buyer sees, but the apps add memory and personal settings. Google\'s AI Overviews and AI Mode are not asked: what they showed and sent comes from Search Console, which gives no searches for them.');
   L.push('');
 
   const summary = {

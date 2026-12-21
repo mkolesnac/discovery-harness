@@ -641,16 +641,26 @@ branch (`settings` → „The tuning briefs").
 
 1. Run `discovery-harness tune --fetch`. It prints, as JSON, every page of the site
    with its title, description, links in and out, its numbers in Google over the last
-   weeks, the searches it shows for, its page brief, when it was last tuned, and its
+   weeks (`inAiAnswers`: what Google's AI Overviews and AI Mode showed and sent of
+   them, already inside those numbers), the searches it shows for, its page brief,
+   when it was last tuned, and its
    **signals**: `title` (seen but rarely clicked, against the site's own pages),
    `links` (no page links to it; a link its brief asked for is missing), `refresh` (a
    page brief whose facts, sources or question no longer hold, or that moved nothing),
-   `retire` (moved nothing, or its question was retired). Its `comparisons` are step
+   `retire` (moved nothing, or its question was retired), `split` (two of the site's
+   pages take turns for one search, so neither holds it). Its `comparisons` are step
    10d's, not this step's; its `changes` are the changelog entries of the last weeks,
    for the updates below.
 2. **Pick** at most `cap.max` less `cap.writtenThisWeek`, strongest first, and none
    where no page needs a fix: a page that says what no longer holds first (an update or
-   a refresh), then a title whose page is shown most, then links and retires.
+   a refresh), then a title whose page is shown most, then splits, links and retires.
+   A `split` names both pages. Read both and fix the weaker one, never both: the one
+   kept is the page with the clicks and the brief behind it. Where the weaker page has
+   a question of its own, an `update` makes it about that question and drops the
+   search's words from its title and headings; where it answers the same question, a
+   `retire` merges what is worth keeping into the stronger page and redirects to it;
+   where both are worth keeping as they are, `links` has the weaker page point to the
+   stronger one for that search.
    An `update` has no signal: read each page that describes a feature one of `changes`
    touched, and each page this week's candidates `"extend"` (WebFetch, or the source
    file before launch), against the product record. Where the page now says something

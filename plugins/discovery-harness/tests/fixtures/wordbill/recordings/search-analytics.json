@@ -346,6 +346,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-09-21\",\"endDate\":\"2026-09-27\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-09-21"
+          ],
+          "impressions": 31,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-22"
+          ],
+          "impressions": 31,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-23"
+          ],
+          "impressions": 31,
+          "clicks": 6,
+          "ctr": 0.1935483870967742
+        },
+        {
+          "keys": [
+            "2026-09-24"
+          ],
+          "impressions": 31,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-25"
+          ],
+          "impressions": 31,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-26"
+          ],
+          "impressions": 31,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-27"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-09-21\",\"endDate\":\"2026-09-27\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 40,
+          "clicks": 2,
+          "ctr": 0.05
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 120,
+          "clicks": 1,
+          "ctr": 0.008333333333333333
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 60,
+          "clicks": 3,
+          "ctr": 0.05
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-09-28\",\"endDate\":\"2026-10-04\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -680,6 +792,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-09-28\",\"endDate\":\"2026-10-04\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-09-28"
+          ],
+          "impressions": 32,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-29"
+          ],
+          "impressions": 32,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-09-30"
+          ],
+          "impressions": 32,
+          "clicks": 6,
+          "ctr": 0.1875
+        },
+        {
+          "keys": [
+            "2026-10-01"
+          ],
+          "impressions": 32,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-02"
+          ],
+          "impressions": 32,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-03"
+          ],
+          "impressions": 32,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-04"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-09-28\",\"endDate\":\"2026-10-04\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 42,
+          "clicks": 2,
+          "ctr": 0.047619047619047616
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 125,
+          "clicks": 1,
+          "ctr": 0.008
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 62,
+          "clicks": 3,
+          "ctr": 0.04838709677419355
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
@@ -1032,6 +1256,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-05\",\"endDate\":\"2026-10-11\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-10-05"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-06"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-07"
+          ],
+          "impressions": 34,
+          "clicks": 6,
+          "ctr": 0.17647058823529413
+        },
+        {
+          "keys": [
+            "2026-10-08"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-09"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-10"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-11"
+          ],
+          "impressions": 34,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-05\",\"endDate\":\"2026-10-11\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 43,
+          "clicks": 2,
+          "ctr": 0.046511627906976744
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 130,
+          "clicks": 1,
+          "ctr": 0.007692307692307693
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 65,
+          "clicks": 3,
+          "ctr": 0.046153846153846156
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-10-12\",\"endDate\":\"2026-10-18\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -1366,6 +1702,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-12\",\"endDate\":\"2026-10-18\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-10-12"
+          ],
+          "impressions": 35,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-13"
+          ],
+          "impressions": 35,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-14"
+          ],
+          "impressions": 35,
+          "clicks": 6,
+          "ctr": 0.17142857142857143
+        },
+        {
+          "keys": [
+            "2026-10-15"
+          ],
+          "impressions": 35,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-16"
+          ],
+          "impressions": 35,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-17"
+          ],
+          "impressions": 35,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-18"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-12\",\"endDate\":\"2026-10-18\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 45,
+          "clicks": 2,
+          "ctr": 0.044444444444444446
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 134,
+          "clicks": 1,
+          "ctr": 0.007462686567164179
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 67,
+          "clicks": 3,
+          "ctr": 0.04477611940298507
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
@@ -1718,6 +2166,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-19\",\"endDate\":\"2026-10-25\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-10-19"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-20"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-21"
+          ],
+          "impressions": 36,
+          "clicks": 6,
+          "ctr": 0.16666666666666666
+        },
+        {
+          "keys": [
+            "2026-10-22"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-23"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-24"
+          ],
+          "impressions": 36,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-25"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-19\",\"endDate\":\"2026-10-25\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 46,
+          "clicks": 2,
+          "ctr": 0.043478260869565216
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 139,
+          "clicks": 1,
+          "ctr": 0.007194244604316547
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 70,
+          "clicks": 3,
+          "ctr": 0.04285714285714286
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-10-26\",\"endDate\":\"2026-11-01\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -2052,6 +2612,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-26\",\"endDate\":\"2026-11-01\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-10-26"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-27"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-28"
+          ],
+          "impressions": 37,
+          "clicks": 6,
+          "ctr": 0.16216216216216217
+        },
+        {
+          "keys": [
+            "2026-10-29"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-30"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-10-31"
+          ],
+          "impressions": 37,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-01"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-10-26\",\"endDate\":\"2026-11-01\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 48,
+          "clicks": 2,
+          "ctr": 0.041666666666666664
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 144,
+          "clicks": 1,
+          "ctr": 0.006944444444444444
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 72,
+          "clicks": 3,
+          "ctr": 0.041666666666666664
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
@@ -2404,6 +3076,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-02\",\"endDate\":\"2026-11-08\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-11-02"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-03"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-04"
+          ],
+          "impressions": 39,
+          "clicks": 6,
+          "ctr": 0.15384615384615385
+        },
+        {
+          "keys": [
+            "2026-11-05"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-06"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-07"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-08"
+          ],
+          "impressions": 39,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-02\",\"endDate\":\"2026-11-08\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 50,
+          "clicks": 2,
+          "ctr": 0.04
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 149,
+          "clicks": 1,
+          "ctr": 0.006711409395973154
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 74,
+          "clicks": 3,
+          "ctr": 0.04054054054054054
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-11-09\",\"endDate\":\"2026-11-15\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -2738,6 +3522,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-09\",\"endDate\":\"2026-11-15\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-11-09"
+          ],
+          "impressions": 40,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-10"
+          ],
+          "impressions": 40,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-11"
+          ],
+          "impressions": 40,
+          "clicks": 6,
+          "ctr": 0.15
+        },
+        {
+          "keys": [
+            "2026-11-12"
+          ],
+          "impressions": 40,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-13"
+          ],
+          "impressions": 40,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-14"
+          ],
+          "impressions": 40,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-15"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-09\",\"endDate\":\"2026-11-15\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 51,
+          "clicks": 2,
+          "ctr": 0.0392156862745098
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 154,
+          "clicks": 1,
+          "ctr": 0.006493506493506494
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 77,
+          "clicks": 3,
+          "ctr": 0.03896103896103896
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
@@ -3109,6 +4005,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-16\",\"endDate\":\"2026-11-22\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-11-16"
+          ],
+          "impressions": 41,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-17"
+          ],
+          "impressions": 41,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-18"
+          ],
+          "impressions": 41,
+          "clicks": 6,
+          "ctr": 0.14634146341463414
+        },
+        {
+          "keys": [
+            "2026-11-19"
+          ],
+          "impressions": 41,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-20"
+          ],
+          "impressions": 41,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-21"
+          ],
+          "impressions": 41,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-22"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-16\",\"endDate\":\"2026-11-22\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 53,
+          "clicks": 2,
+          "ctr": 0.03773584905660377
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 158,
+          "clicks": 1,
+          "ctr": 0.006329113924050633
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 79,
+          "clicks": 3,
+          "ctr": 0.0379746835443038
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-11-23\",\"endDate\":\"2026-11-29\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -3462,6 +4470,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-23\",\"endDate\":\"2026-11-29\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-11-23"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-24"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-25"
+          ],
+          "impressions": 42,
+          "clicks": 6,
+          "ctr": 0.14285714285714285
+        },
+        {
+          "keys": [
+            "2026-11-26"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-27"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-28"
+          ],
+          "impressions": 42,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-11-29"
+          ],
+          "impressions": 47,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-23\",\"endDate\":\"2026-11-29\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 54,
+          "clicks": 2,
+          "ctr": 0.037037037037037035
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 163,
+          "clicks": 1,
+          "ctr": 0.006134969325153374
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 82,
+          "clicks": 3,
+          "ctr": 0.036585365853658534
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
@@ -3852,6 +4972,118 @@
     "match": {
       "method": "POST",
       "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-30\",\"endDate\":\"2026-12-06\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-11-30"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-01"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-02"
+          ],
+          "impressions": 44,
+          "clicks": 6,
+          "ctr": 0.13636363636363635
+        },
+        {
+          "keys": [
+            "2026-12-03"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-04"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-05"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-06"
+          ],
+          "impressions": 44,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-11-30\",\"endDate\":\"2026-12-06\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 56,
+          "clicks": 2,
+          "ctr": 0.03571428571428571
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 168,
+          "clicks": 1,
+          "ctr": 0.005952380952380952
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 84,
+          "clicks": 3,
+          "ctr": 0.03571428571428571
+        }
+      ],
+      "responseAggregationType": "byPage",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
       "body": "\"startDate\":\"2026-12-07\",\"endDate\":\"2026-12-13\",\"dimensions\":[\"date\"]"
     },
     "status": 200,
@@ -4224,6 +5456,118 @@
         }
       ],
       "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-12-07\",\"endDate\":\"2026-12-13\",\"scope\":\"generativeAi\",\"dimensions\":[\"date\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "2026-12-07"
+          ],
+          "impressions": 45,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-08"
+          ],
+          "impressions": 45,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-09"
+          ],
+          "impressions": 45,
+          "clicks": 6,
+          "ctr": 0.13333333333333333
+        },
+        {
+          "keys": [
+            "2026-12-10"
+          ],
+          "impressions": 45,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-11"
+          ],
+          "impressions": 45,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-12"
+          ],
+          "impressions": 45,
+          "clicks": 0,
+          "ctr": 0
+        },
+        {
+          "keys": [
+            "2026-12-13"
+          ],
+          "impressions": 47,
+          "clicks": 0,
+          "ctr": 0
+        }
+      ],
+      "responseAggregationType": "byProperty",
+      "metadata": {
+        "firstIncompleteDate": "2026-12-15"
+      }
+    }
+  },
+  {
+    "match": {
+      "method": "POST",
+      "url": "https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Awordbill.example/searchAnalytics/query",
+      "body": "\"startDate\":\"2026-12-07\",\"endDate\":\"2026-12-13\",\"scope\":\"generativeAi\",\"dimensions\":[\"page\"]"
+    },
+    "status": 200,
+    "body": {
+      "rows": [
+        {
+          "keys": [
+            "https://wordbill.example/"
+          ],
+          "impressions": 58,
+          "clicks": 2,
+          "ctr": 0.034482758620689655
+        },
+        {
+          "keys": [
+            "https://wordbill.example/features/word-counts"
+          ],
+          "impressions": 173,
+          "clicks": 1,
+          "ctr": 0.005780346820809248
+        },
+        {
+          "keys": [
+            "https://wordbill.example/blog/invoice-per-word"
+          ],
+          "impressions": 86,
+          "clicks": 3,
+          "ctr": 0.03488372093023256
+        }
+      ],
+      "responseAggregationType": "byPage",
       "metadata": {
         "firstIncompleteDate": "2026-12-15"
       }
