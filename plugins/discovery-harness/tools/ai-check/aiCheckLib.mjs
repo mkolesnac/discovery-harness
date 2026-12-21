@@ -12,6 +12,8 @@
  *   competitorsNamed  the competitors the text names (or whose domain it cites)
  *   citedDomains      every cited source's domain, once each, in the order cited
  *   citedUrls         the cited addresses on the product's own domains
+ *   searches          the web searches the assistant ran to build the answer, as its
+ *                     API reported them (none from an answer stored before they were kept)
  */
 import { domainOf } from '../../lib/apis/assistants.mjs';
 import { DEFAULTS } from '../../lib/defaults.mjs';
@@ -82,7 +84,7 @@ export function aiRecord({ week, takenAt, set, answers, skipped, scoring }) {
       kind: ans.kind,
       assistant: ans.assistant,
       model: ans.model,
-      ...(ans.error ? { error: ans.error, mentioned: null, cited: null, position: null, competitorsNamed: [], citedDomains: [], citedUrls: [] } : scoreAnswer(ans, scoring)),
+      ...(ans.error ? { error: ans.error, mentioned: null, cited: null, position: null, competitorsNamed: [], citedDomains: [], citedUrls: [], searches: [] } : { ...scoreAnswer(ans, scoring), searches: ans.searches ?? [] }),
     }))
     .sort((a, b) => a.question.localeCompare(b.question) || a.assistant.localeCompare(b.assistant));
   return {

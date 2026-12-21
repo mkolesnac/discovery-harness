@@ -62,7 +62,7 @@ async function main() {
     const model = modelOf(assistant);
     try {
       const got = await ask(assistant, question.text, { model, key: process.env[ASSISTANTS[assistant].key], country: cfg.market });
-      writeAnswer(cfg.historyDir, week, { ...base, model: got.model, text: got.text, citations: got.citations });
+      writeAnswer(cfg.historyDir, week, { ...base, model: got.model, text: got.text, citations: got.citations, searches: got.searches ?? [] });
     } catch (err) {
       if (!(err instanceof HarnessError)) throw err;
       failed += 1;

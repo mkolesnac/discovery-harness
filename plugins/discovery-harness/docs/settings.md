@@ -1229,11 +1229,13 @@ folder as `historyDir`; git ignores `.discovery-harness/` through the clone's
   report's words), the crawl and canonical fields, and `counts`. Written by
   `index-status`.
 - `<week>/answers/<assistant>/<question id>.json` — each raw answer: the question, the
-  model, the answer's text and its cited sources, or the error where the call failed.
+  model, the answer's text, its cited sources and the web searches the assistant ran
+  to build it (`searches`: ChatGPT, Claude and Gemini report them, Perplexity does
+  not), or the error where the call failed.
   `ai.json`'s `citedUrls` are the cited addresses on the product's own domains.
   Written by `ai-check`.
 - `<week>/ai.json` — each answer scored: `mentioned`, `cited`, `position` (among the
-  products the answer names), `competitorsNamed`, `citedDomains`, or `error`; with the
+  products the answer names), `competitorsNamed`, `citedDomains`, `searches`, or `error`; with the
   question set's version, the names and competitors scored with, and the assistants
   left out for want of a key. Written by `ai-check`, again by `rescore`.
 - `<week>/gaps.json` — the site's pages as `gaps` read them that week (`route`, `title`,
@@ -1320,6 +1322,11 @@ In `lib/defaults.mjs`, the same for every project:
 - `candidateMinAssistants`, `candidateMinImpressions` — `gaps save` takes a new page
   only where 2 assistants or more answer its question without naming the product, or
   its searches were shown 50 times or more in the newest search week.
+- `gapWeeks`, `gapWindowWeeks` — answers vary from run to run, so that bar must also
+  have held in 2 of the last 4 ISO weeks (AI checks for a question, search weeks for
+  searches) before `gaps save` takes a new page; an addition to a page the site has
+  needs this week alone. `gaps` lists, per question, the web searches the assistants
+  ran behind its answers that came back in 2 of those weeks.
 - `mentionsPath` — where the mention drafts go, under the state folder, outside git:
   `mentions`.
 - `maxMentionsPerWeek` — `mention write` refuses a fourth draft in one ISO week, and

@@ -184,6 +184,19 @@ describe('the assistants', () => {
     expect(answer('claude').citations.map((c) => c.domain)).toEqual(['wordbill.example', 'ledgerly.example']);
   });
 
+  test('the web searches an assistant ran are kept, each once; Perplexity reports none', () => {
+    for (const a of ['chatgpt', 'claude', 'gemini']) expect(answer(a).searches, a).toEqual([q]);
+    expect(answer('perplexity').searches).toEqual([]);
+    const calls = { output: [
+      { type: 'web_search_call', action: { type: 'search', query: 'Wordbill  price', queries: ['wordbill price', 'wordbill minimum fee'] } },
+      { type: 'web_search_call', action: { type: 'open_page', url: 'https://wordbill.example/' } },
+      { type: 'message', content: [{ type: 'output_text', text: 'x', annotations: [] }] },
+    ] };
+    expect(PARSE.chatgpt(calls).searches).toEqual(['Wordbill price', 'wordbill minimum fee']);
+    expect(PARSE.claude({ content: [{ type: 'server_tool_use', name: 'web_search', input: {} }, { type: 'text', text: 'x' }] }).searches).toEqual([]);
+    expect(PARSE.gemini({ candidates: [{ content: { parts: [{ text: 'x' }] } }] }).searches).toEqual([]);
+  });
+
   test("Gemini's redirect links take the cited site from their title", () => {
     expect(answer('gemini').citations.map((c) => c.domain)).toEqual(['ledgerly.example', 'invoicing-reviews.example']);
     expect(domainOf('https://www.Wordbill.example/x')).toBe('wordbill.example');

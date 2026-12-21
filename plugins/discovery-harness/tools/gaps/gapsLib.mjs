@@ -3,10 +3,19 @@
  * and the candidates a run saves for the report.
  */
 
-/** Per question of the set, what the week's AI answers showed: who answered without naming the product, and whom they cited instead. */
-export function questionEvidence(set, ai) {
+const okFor = (ai, id) => (ai?.results || []).filter((r) => r.question === id && !r.error);
+
+/**
+ * Per question of the set, what the week's AI answers showed: who answered without
+ * naming the product, and whom they cited instead. With `history` (the ai.json records
+ * of the last `gapWindowWeeks` weeks, this week's among them), also `weeksNotNamed`:
+ * in how many of those weeks at least `minAssistants` assistants answered without
+ * naming the product; and `searchesRun`: the web searches the assistants ran behind its
+ * answers that came back in at least `minWeeks` of those weeks, most weeks first.
+ */
+export function questionEvidence(set, ai, { history = null, minAssistants = 0, minWeeks = 1 } = {}) {
   return set.questions.map((q) => {
-    const rs = (ai?.results || []).filter((r) => r.question === q.id && !r.error);
+    const rs = okFor(ai, q.id);
     const instead = new Map();
     for (const r of rs.filter((x) => !x.mentioned && !x.cited)) for (const d of r.citedDomains) instead.set(d, (instead.get(d) || 0) + 1);
     return {
@@ -18,8 +27,52 @@ export function questionEvidence(set, ai) {
       notNamedBy: rs.filter((r) => !r.mentioned).map((r) => r.assistant),
       competitorsNamed: [...new Set(rs.flatMap((r) => r.competitorsNamed))],
       citedInstead: [...instead.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d),
+      ...(history ? { weeksNotNamed: weeksNotNamed(history, q.id, minAssistants), searchesRun: searchesRun(history, q.id, minWeeks) } : {}),
     };
   });
+}
+
+/** In how many of the weeks' AI checks at least `minAssistants` assistants answered question `id` without naming the product. */
+export function weeksNotNamed(history, id, minAssistants) {
+  return history.filter((ai) => {
+    const rs = okFor(ai, id);
+    return rs.length > 0 && rs.filter((r) => !r.mentioned).length >= minAssistants;
+  }).length;
+}
+
+/**
+ * The web searches the assistants ran behind question `id`'s answers, over the weeks'
+ * AI checks: [{ query, weeks, assistants }] for those that came back in at least
+ * `minWeeks` weeks, most weeks first. Searches are matched without regard to case.
+ */
+export function searchesRun(history, id, minWeeks = 1) {
+  const by = new Map();
+  for (const ai of history) {
+    const seen = new Set();
+    for (const r of okFor(ai, id)) for (const query of r.searches || []) {
+      const k = query.toLowerCase();
+      const cur = by.get(k) || { query, weeks: 0, assistants: new Set() };
+      cur.assistants.add(r.assistant);
+      if (!seen.has(k)) {
+        cur.weeks += 1;
+        seen.add(k);
+      }
+      by.set(k, cur);
+    }
+  }
+  return [...by.values()]
+    .filter((x) => x.weeks >= minWeeks)
+    .sort((a, b) => b.weeks - a.weeks || b.assistants.size - a.assistants.size || a.query.localeCompare(b.query))
+    .map((x) => ({ query: x.query, weeks: x.weeks, assistants: [...x.assistants].sort() }));
+}
+
+/**
+ * In how many of the search weeks (search.json records) the searches named were shown,
+ * together, at least `minImpressions` times.
+ */
+export function weeksShown(searchWeeks, queries, minImpressions) {
+  if (!queries?.length) return 0;
+  return searchWeeks.filter((w) => queries.reduce((n, q) => n + ((w?.queries || []).find((x) => x.query === q)?.impressions ?? 0), 0) >= minImpressions).length;
 }
 
 /**
@@ -71,9 +124,14 @@ export function competitorEvidence(competitors, { ai, search, records = new Map(
  * (`questions`, as `questionEvidence` gives them), or searches (`searches`, their
  * words) shown at least `minImpressions` times in the newest search week (`search`, as
  * `searchEvidence` gives it); and no page added before that moved nothing (`held`).
+ * Answers vary from run to run, so the bar must also have held in at least `minWeeks`
+ * weeks of the window: a question's `weeksNotNamed` (as `questionEvidence` gives it
+ * with its history), or the weeks of `searchWeeks` (the window's search.json records)
+ * in which the candidate's searches were shown `minImpressions` times. An addition to
+ * a page the site has keeps the one-week bar.
  * An empty list is a good week's answer: nothing passed the bar.
  */
-export function checkCandidates(list, { max, questionIds, briefedIds, competitors = [], kinds = [], articlesRoute = null, inArticles = () => true, sitePages = null, questions = [], search = [], held = [], minAssistants = 0, minImpressions = 0 }) {
+export function checkCandidates(list, { max, questionIds, briefedIds, competitors = [], kinds = [], articlesRoute = null, inArticles = () => true, sitePages = null, questions = [], search = [], held = [], minAssistants = 0, minImpressions = 0, minWeeks = 1, searchWeeks = null }) {
   const errors = [];
   if (!Array.isArray(list)) return ['give a JSON list of candidates'];
   if (list.length > max) errors.push(`${list.length} candidates; a week suggests at most ${max}, and none where none passes the bar`);
@@ -100,9 +158,13 @@ export function checkCandidates(list, { max, questionIds, briefedIds, competitor
     else if (known && known.has(c.route)) errors.push(`${at}: ${c.route} is a page the site has: give it as "extend"`);
     const q = c.questionId ? questions.find((x) => x.id === c.questionId) : null;
     const strongAi = !!q && q.answers > 0 && q.notNamedBy.length >= minAssistants;
+    const aiWeeks = q?.weeksNotNamed ?? (strongAi ? 1 : 0);
     const shown = (c.searches || []).reduce((n, s) => n + (search.find((x) => x.query === s)?.impressions ?? 0), 0);
+    const strongSearch = shown >= minImpressions;
+    const searchHeld = searchWeeks ? weeksShown(searchWeeks, c.searches, minImpressions) : strongSearch ? 1 : 0;
     for (const s of c.searches || []) if (!search.some((x) => x.query === s)) errors.push(`${at}: "${s}" is not a search of the newest search week`);
-    if (!strongAi && shown < minImpressions) errors.push(`${at}: the evidence is too weak for a new page: fewer than ${minAssistants} assistants answer its question without naming the product${c.searches?.length ? `, and its searches were shown ${shown} times, fewer than ${minImpressions}` : ', and it names no search shown ' + minImpressions + ' times or more'}`);
+    if (!strongAi && !strongSearch) errors.push(`${at}: the evidence is too weak for a new page: fewer than ${minAssistants} assistants answer its question without naming the product${c.searches?.length ? `, and its searches were shown ${shown} times, fewer than ${minImpressions}` : ', and it names no search shown ' + minImpressions + ' times or more'}`);
+    else if (!(strongAi && aiWeeks >= minWeeks) && !(strongSearch && searchHeld >= minWeeks)) errors.push(`${at}: the evidence held in one week only: a new page needs its bar met in at least ${minWeeks} of the last weeks (${strongAi ? `its question in ${aiWeeks}` : `its searches in ${searchHeld}`}). Suggest it again once it holds, or as an addition to a page the site has`);
     if (c.competitor !== undefined && c.competitor !== null) {
       if (!competitors.some((n) => n.toLowerCase() === String(c.competitor).toLowerCase())) errors.push(`${at}: ${c.competitor} is not a watched competitor`);
       if (!kinds.includes(c.comparison)) errors.push(`${at}: a comparison page is one of ${kinds.join(', ')} ("comparison")`);

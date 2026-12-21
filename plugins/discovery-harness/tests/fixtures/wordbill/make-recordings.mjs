@@ -238,7 +238,7 @@ for (const [id, byAssistant] of Object.entries(ANSWERS)) {
       body = {
         id: `resp_${id}`,
         output: [
-          { type: 'web_search_call', id: `ws_${id}`, status: 'completed' },
+          { type: 'web_search_call', id: `ws_${id}`, status: 'completed', action: { type: 'search', query: Q[id] } },
           { type: 'message', role: 'assistant', content: [{ type: 'output_text', text, annotations: cites.map((u) => ({ type: 'url_citation', url: u, title: title(u), start_index: 0, end_index: 10 })) }] },
         ],
       };
