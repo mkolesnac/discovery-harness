@@ -27,14 +27,25 @@
  *       the owner posted it there
  *   discovery-harness posts dropped <slug> --why <text>
  *       the owner will not post it
+ *   discovery-harness posts send <slug> --approved
+ *       hands one draft the owner approved, in the words of this run, to the scheduler
+ *       the settings name (`scheduler`), as a draft there on the channel of the
+ *       settings' profile: nothing is scheduled or published, the owner does that in
+ *       the scheduler. Never in a scheduled run
+ *   discovery-harness posts check [--json]
+ *       asks the scheduler where each post handed to it stands: a draft or scheduled
+ *       there, failed, removed (the draft waits again), or sent (posted, with its
+ *       address where the scheduler gives one)
  *
- * Exit 0 · 1 the draft has problems · 2 used wrongly · 3 no settings file.
+ * Exit 0 · 1 the draft has problems, or the scheduler refused · 2 used wrongly · 3 no
+ * settings file.
  *
  * Tested by `posts.test.mjs`.
  */
 
+import { client as bufferClient, matchChannel } from '../../lib/apis/buffer.mjs';
 import { resolveSite } from '../../lib/config.mjs';
-import { DEFAULTS, SOCIAL_NETWORKS } from '../../lib/defaults.mjs';
+import { DEFAULTS, SCHEDULERS, SOCIAL_NETWORKS } from '../../lib/defaults.mjs';
 import { HarnessError, UsageError } from '../../lib/errors.mjs';
 import { checkPost, formatPost, postRecord, postSlug, statusLine, subjectOf, versionOf } from '../../lib/post.mjs';
 import { config, parseFlags, runMain, todayFrom } from '../../lib/tool.mjs';
@@ -48,12 +59,21 @@ const readStdin = async () => {
   return s;
 };
 
-const SUBS = ['due', 'write', 'list', 'show', 'posted', 'dropped'];
+const SUBS = ['due', 'write', 'list', 'show', 'posted', 'dropped', 'send', 'check'];
+
+/** The scheduler's client, for the settings' scheduler and its key. */
+function schedulerClient(name) {
+  const sch = SCHEDULERS[name];
+  if (!sch) throw new HarnessError('the settings send no post to a scheduler: setup --set scheduler=buffer turns it on');
+  const key = (process.env[sch.key] || '').trim();
+  if (!key) throw new HarnessError(`no ${sch.label} key: put ${sch.key} in the key file (\`discovery-harness doctor\` says where)`);
+  return bufferClient({ key });
+}
 
 async function main() {
   const [sub, ...rest] = process.argv.slice(2);
   if (!SUBS.includes(sub)) throw new UsageError(`posts takes ${SUBS.join(', ')}`);
-  const { flags, positional } = parseFlags(rest, { json: 'bool', url: 'string', date: 'string', why: 'string' });
+  const { flags, positional } = parseFlags(rest, { json: 'bool', url: 'string', date: 'string', why: 'string', approved: 'bool' });
   const cfg = config();
   const today = flags.date ?? todayFrom();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new UsageError('--date takes YYYY-MM-DD');
@@ -86,6 +106,8 @@ async function main() {
       articles: networks.length ? articles : [],
       news: networks.length ? news : [],
       waiting: existing.filter((e) => e.status === 'drafted').map((e) => e.slug),
+      scheduler: { name: cfg.scheduler, keySet: cfg.scheduler !== 'none' && !!cfg.schedulerKeysSet?.[cfg.scheduler] },
+      inScheduler: existing.filter((e) => e.status === 'in-scheduler').map((e) => ({ slug: e.slug, state: e.scheduler.state, ...(e.scheduler.error ? { error: e.scheduler.error } : {}) })),
     };
     if (flags.json) console.log(JSON.stringify(out, null, 2));
     else if (social === null) console.log('no social profiles set yet: the weekly run asks the owner which networks the product posts on');
@@ -133,6 +155,36 @@ async function main() {
     return 0;
   }
 
+  if (sub === 'check') {
+    if (positional.length) throw new UsageError(`unexpected argument "${positional[0]}"`);
+    const handed = listPosts(state).filter((e) => e.status === 'in-scheduler');
+    const results = [];
+    const clients = {};
+    for (const p of handed) {
+      const c = (clients[p.scheduler.name] ||= schedulerClient(p.scheduler.name));
+      const got = await c.postState(p.scheduler.id);
+      p.scheduler.checked = today;
+      if (got.state === 'sent') {
+        p.status = 'posted';
+        p.posted = { url: got.url, on: got.on ?? today, via: p.scheduler.name };
+      } else if (got.state === 'gone') {
+        p.status = 'drafted';
+        p.scheduler = { name: p.scheduler.name, gone: today };
+      } else if (got.state === 'error') {
+        p.scheduler.state = 'error';
+        p.scheduler.error = got.message;
+      } else if (got.state === 'waiting') {
+        p.scheduler.state = got.status;
+        delete p.scheduler.error;
+      }
+      savePost(state, p, profileOf(p.network));
+      results.push({ slug: p.slug, state: got.state, status: p.status, line: got.state === 'unknown' ? `${statusLine(p)} (the scheduler said: ${got.message})` : statusLine(p) });
+    }
+    if (flags.json) console.log(JSON.stringify(results, null, 2));
+    else console.log(results.length ? results.map((r) => `${r.slug}: ${r.line}`).join('\n') : 'no post waits in a scheduler');
+    return 0;
+  }
+
   if (sub === 'list') {
     const all = listPosts(state);
     if (flags.json) console.log(JSON.stringify(all.map((p) => ({ slug: p.slug, kind: p.kind, network: p.network, about: p.kind === 'article' ? p.route : p.itemUrl, written: p.written, status: p.status, posted: p.posted ?? null })), null, 2));
@@ -146,6 +198,21 @@ async function main() {
   if (!p) throw new HarnessError(`there is no draft ${slug}`);
   if (sub === 'show') {
     console.log(formatPost(p, profileOf(p.network)));
+    return 0;
+  }
+  if (sub === 'send') {
+    if (!flags.approved) throw new UsageError('posts send hands over only a post the owner approved in this run: add --approved once they have');
+    if (p.status !== 'drafted') throw new HarnessError(`${slug} is ${statusLine(p)}: only a draft not posted yet is handed over`);
+    const profile = profileOf(p.network);
+    if (!profile) throw new HarnessError(`the settings name no ${SOCIAL_NETWORKS[p.network]?.name ?? p.network} profile any more: --set social=… first`);
+    const c = schedulerClient(cfg.scheduler);
+    const found = matchChannel(await c.channels(), p.network, profile);
+    if (found.problem) throw new HarnessError(found.problem);
+    const got = await c.createDraft(p.text, found.channel.id);
+    p.status = 'in-scheduler';
+    p.scheduler = { name: cfg.scheduler, id: got.id, channel: found.channel.externalLink || profile, sent: today, state: got.status || 'draft' };
+    savePost(state, p, profile);
+    console.log(`${slug}: ${statusLine(p)}`);
     return 0;
   }
   if (sub === 'posted') {

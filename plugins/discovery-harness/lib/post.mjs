@@ -25,7 +25,7 @@
  * the item's own page. `checkPost` holds a draft to the plugin's rules; `formatPost` is
  * the copy the owner reads.
  */
-import { DEFAULTS, POST_KINDS, SOCIAL_NETWORKS } from './defaults.mjs';
+import { DEFAULTS, POST_KINDS, SCHEDULERS, SOCIAL_NETWORKS } from './defaults.mjs';
 import { basisText, checkPage, claimProblems, says } from './brief.mjs';
 import { newsSourceProblems } from './watch.mjs';
 import { weekOf } from './weeks.mjs';
@@ -204,10 +204,22 @@ export function postRecord(p, { brief = null, live = null, item = null, today, s
   return out;
 }
 
+/** The scheduler's name as the owner reads it. */
+const schedulerName = (p) => SCHEDULERS[p.scheduler?.name]?.label ?? p.scheduler?.name ?? 'the scheduler';
+
 /** Where a draft stands, in words. */
 export function statusLine(p) {
-  if (p.status === 'posted') return `posted ${p.posted.on} at ${p.posted.url}`;
+  if (p.status === 'posted') return `posted ${p.posted.on} ${p.posted.url ? `at ${p.posted.url}` : `through ${schedulerName(p)}`}`;
   if (p.status === 'dropped') return `dropped ${p.dropped.on}: ${p.dropped.why}`;
+  if (p.status === 'in-scheduler') {
+    const sc = p.scheduler;
+    const where = `in ${schedulerName(p)} since ${sc.sent}`;
+    if (sc.state === 'error') return `${where}, where it failed: ${sc.error}`;
+    if (sc.state === 'scheduled' || sc.state === 'sending') return `${where}, scheduled there`;
+    if (sc.state === 'needs_approval') return `${where}, waiting for approval there`;
+    return `${where} as a draft: schedule it there`;
+  }
+  if (p.scheduler?.gone) return `not posted yet (removed from ${schedulerName(p)} ${p.scheduler.gone})`;
   return 'not posted yet';
 }
 
@@ -220,7 +232,7 @@ export function formatPost(p, profile = null) {
   if (p.kind === 'article') L.push(`- The page: ${p.link}`);
   else L.push(`- The item: ${p.itemUrl}`);
   L.push('', '## The text to post', '', p.text.trim(), '');
-  if (p.linkInComment) L.push('## The first comment', '', p.link, '');
+  if (p.linkInComment) L.push('## The first comment', '', p.link, '', ...(p.status === 'in-scheduler' ? [`${schedulerName(p)} holds the text alone: add this comment yourself once the post is up.`, ''] : []));
   L.push('## What it rests on', '', ...p.claims.map((c, i) => `- ${i === 0 ? '(the finding) ' : ''}${c.text} ${basisText(c)}`), '');
   if (p.mustNot?.length) L.push('## What it must not say', '', ...p.mustNot.map((c) => `- ${c.text} ${basisText(c)}`), '');
   return L.join('\n');

@@ -39,7 +39,7 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   lib/sitePages.mjs                 the site's pages: sitemaps and served pages, or the source folder before launch
   lib/native.mjs                    the blind native reader's pure half: a text cut into lines, the reader's brief and call, runs folded by majority, the native examples' form and rules
   lib/net.mjs                       every network call; replays recorded responses under DISCOVERY_HARNESS_REPLAY
-  lib/apis/                         Search Console, the four assistants and Google Search's status dashboard: request builders and pure parsers
+  lib/apis/                         Search Console, the four assistants, Google Search's status dashboard and Buffer: request builders and pure parsers
   lib/history.mjs, lib/weeks.mjs, lib/questions.mjs   the history's layout, ISO weeks, the question set's file
   lib/tool.mjs                      what every tool's CLI shares (flags, settings, errors, the day)
   schema/discovery-harness.schema.json   the settings file's schema (version 1)
@@ -94,7 +94,10 @@ plugins/discovery-harness/          the plugin root (${CLAUDE_PLUGIN_ROOT} at in
   site has updated before a new one is added, every new page one level under the
   site's articles folder, and a ceiling on volume that is never a target. Drafts for other sites are
   the owner's to post: they stay outside git, and no command signs in, posts, sends or
-  fills a form anywhere. What a competitor offers comes only from its own or another
+  fills a form anywhere. The one exception: where the owner chose a scheduler
+  (`scheduler`), `posts send` hands one post draft they approved in that run to it,
+  saved there as a draft; nothing is scheduled, published or replied to, and a
+  scheduled run sends nothing. What a competitor offers comes only from its own or another
   public page, read on a named date, never from an AI answer; a comparison page states
   those dates. What the app changed comes only from its commits, and its screenshots
   only from a copy with demo data (`appUrl`, never a production address), taken in an
